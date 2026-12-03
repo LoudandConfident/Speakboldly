@@ -1,0 +1,96 @@
+[
+  {
+    "id": "before-you-begin",
+    "title": "Before you begin",
+    "items": [
+      {
+        "question": "Do I need to know English before joining?",
+        "answer": "We assess your current level and recommend a suitable program based on your needs.",
+        "id": "starting-english"
+      },
+      {
+        "question": "How long is each session?",
+        "answer": "General English private sessions last 60–80 minutes. Workshops last 60 minutes; other online sessions follow the duration shown in their program. In-person and group sessions last 60–120 minutes. English Day Out is arranged on a one-day basis.",
+        "id": "session-length"
+      },
+      {
+        "question": "Are sessions online or in person?",
+        "answer": "Online sessions are held via Zoom. You can also request a quote for in-person sessions or group sessions. English Day Out is an outing arranged on a one-day basis.",
+        "id": "session-format"
+      },
+      {
+        "question": "Will I have the same instructor?",
+        "answer": "Yes. Your instructor stays with you throughout the course.",
+        "id": "your-instructor"
+      },
+      {
+        "question": "How much does a course cost?",
+        "answer": "General English is 4,000 EGP per complete level, with a choice of two or three private sessions a week. Other programs have their own prices, and selected services require a personalised quote.",
+        "id": "pricing",
+        "links": [
+          {
+            "label": "Explore the programs",
+            "href": "/programs/"
+          }
+        ]
+      },
+      {
+        "question": "Can I reschedule a session?",
+        "answer": "Rescheduling is subject to the cancellation policy explained during registration.",
+        "id": "rescheduling"
+      },
+      {
+        "question": "How do I register?",
+        "answer": "Explore the programs, share your goals, complete the English placement and learner-type tests, then book a 30-minute spoken and written placement session with needs analysis. Your instructor will help you agree a suitable plan.",
+        "id": "registration",
+        "links": [
+          {
+            "label": "Find your starting point",
+            "href": "/assessments/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "learning-along-the-way",
+    "title": "Learning along the way",
+    "items": [
+      {
+        "question": "How will I know I'm improving?",
+        "answer": "You'll receive individual feedback, a mid-level progress report and an end-of-level assessment where applicable.",
+        "id": "your-progress"
+      },
+      {
+        "question": "Will I receive homework?",
+        "answer": "Yes. You'll be encouraged to practise between sessions through speaking tasks and other activities.",
+        "id": "homework"
+      },
+      {
+        "question": "Should I memorise every grammar rule?",
+        "answer": "Start with the patterns you need to express your ideas. Practise them in a few meaningful sentences, then use them in a real situation.",
+        "id": "grammar-rules"
+      },
+      {
+        "question": "Why do I know a rule but still make mistakes?",
+        "answer": "Recognising a rule and using it while speaking are different skills. Short, repeated practice helps you use it more naturally.",
+        "id": "grammar-in-practice"
+      },
+      {
+        "question": "How can I remember new words?",
+        "answer": "Learn a useful phrase with the word, write your own example and revisit it over several days. Use it in a message or conversation.",
+        "id": "remembering-words"
+      },
+      {
+        "question": "Should I translate every word?",
+        "answer": "Use a translation when it helps you understand, then connect the word to an example, image or situation in English.",
+        "id": "translation"
+      },
+      {
+        "question": "What should I do when I forget a word while speaking?",
+        "answer": "Describe its meaning using words you know. You can look it up afterwards and practise using it in a sentence.",
+        "id": "forgetting-a-word"
+      }
+    ]
+  }
+]

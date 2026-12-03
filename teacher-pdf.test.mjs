@@ -10,7 +10,7 @@ test('all three supplied PDF templates remain editable and agree with their on-s
  const progressFields=catalog.progress.pages.flatMap(page=>page.fields);assert.equal(progressFields.length,13);assert(progressFields.every(field=>!/behavior|attitude|punctual|attendance|participation|homework/i.test(field.name)));
 });
 test('PDF filling preserves editable values; final exports flatten filled fields for sending',async()=>{
- for(const template of Object.values(catalog)){const bytes=readFileSync(new URL(template.url,import.meta.url)),field=template.pages[0].fields[0],values={[field.name]:'Test Student — French café'};const editable=await PDFDocument.load(await fillTeacherPdf(bytes,values,{fontBytes}));assert.equal(editable.getForm().getTextField(field.name).getText(),values[field.name]);assert.equal(editable.getForm().getTextField(field.name).getAlignment(),1);assert(Number(editable.getForm().getTextField(field.name).acroField.getDefaultAppearance().match(/([\d.]+)\s+Tf/)[1])<=8);assert.equal(editable.getPageCount(),template.pages.length);const final=await PDFDocument.load(await fillTeacherPdf(bytes,values,{fontBytes,flatten:true}));assert.equal(final.getForm().getFields().length,0);assert.equal(final.getPageCount(),template.pages.length);}
+ for(const template of Object.values(catalog)){const bytes=readFileSync(new URL(template.url,import.meta.url)),field=template.pages[0].fields[0],values={[field.name]:'Test Student — French café'};const editable=await PDFDocument.load(await fillTeacherPdf(bytes,values,{fontBytes}));assert.equal(editable.getForm().getTextField(field.name).getText(),values[field.name]);assert.equal(editable.getForm().getTextField(field.name).getAlignment(),1);assert(Number(editable.getForm().getTextField(field.name).acroField.getDefaultAppearance().match(/([\d.]+)\s+Tf/)[1])<=11);assert.equal(editable.getPageCount(),template.pages.length);const final=await PDFDocument.load(await fillTeacherPdf(bytes,values,{fontBytes,flatten:true}));assert.equal(final.getForm().getFields().length,0);assert.equal(final.getPageCount(),template.pages.length);assert.equal(final.getPage(0).node.Annots(),undefined);}
 });
 
 test('long report comments are preserved and auto-sized instead of rejected at 100 characters',async()=>{
@@ -21,11 +21,11 @@ test('long report comments are preserved and auto-sized instead of rejected at 1
  const final=await PDFDocument.load(await fillTeacherPdf(bytes,{[meta.name]:value},{fontBytes,flatten:true}));assert.equal(final.getForm().getFields().length,0);
 });
 
-test('every report template uses the dark green theme and light field text',async()=>{
+test('every report template uses Session Notes paper and dark green field text',async()=>{
  for(const template of Object.values(catalog)){
   const pdf=await PDFDocument.load(readFileSync(new URL(template.url,import.meta.url)));
-  assert.match(pdf.getKeywords(),/sb-dark-report-v1/);
+  assert.match(pdf.getKeywords(),/sb-session-notes-report-v2/);
   const field=pdf.getForm().getTextField(template.pages[0].fields[0].name);
-  assert.match(field.acroField.getDefaultAppearance(),/0\.980/);
+  assert.match(field.acroField.getDefaultAppearance(),/0\.098/);
  }
 });

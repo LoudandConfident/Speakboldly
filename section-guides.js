@@ -1,3 +1,4 @@
+import {initializeFixedPageHelp} from './fixed-page-help.js?v=public-guide-132';
 const GUIDES={
  'portal-accent':['Accent','This space is being prepared. More details are coming soon.'],
  'portal-exams':['Test Yourself','Take the interactive examination for your level. Enter the details requested before starting. Submit your answers when you finish; your instructor reviews the writing and sends your final report separately.'],
@@ -16,7 +17,7 @@ export function initializeSectionGuides(doc){const root=doc.querySelector('#port
  doc.addEventListener('click',event=>{const help=event.target.closest?.('.dashboard-help-circle,.section-guide');if(help&&root.contains(help)&&typeof help.onclick==='function'){event.preventDefault();event.stopImmediatePropagation();help.onclick(event);}},{capture:true});
  decorate();new doc.defaultView.MutationObserver(decorate).observe(root,{childList:true,subtree:true});
 }
-if(typeof document!=='undefined')initializeSectionGuides(document);
+if(typeof document!=='undefined'){initializeSectionGuides(document);initializeFixedPageHelp(document);}
 
 
 

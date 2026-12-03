@@ -55,6 +55,7 @@ export const courses = [
     "level": "All levels · tailored to your needs",
     "duration": "4 sessions",
     "category": "Workshops",
+    "catalogHidden": true,
     "comingSoon": false,
     "dimmed": false,
     "art": "story",
@@ -91,9 +92,9 @@ export const courses = [
     "art": "general",
     "summary": "Build practical English, one level at a time.",
     "detailDescription": "The fee is 4,000 EGP for one complete level, including the 12 chapter sessions and end-of-level exam. Your placement helps identify the right starting level. Session dates are agreed with your instructor.",
-    "viewDescription": "Build everyday English through a 12-level curriculum. Each level has 12 chapters, taught across 12 sessions, plus one end-of-level exam. Choose one or two sessions a week to suit your routine.",
+    "viewDescription": "Build everyday English through a 12-level curriculum. Each level has 12 chapters, taught across 12 sessions, plus one end-of-level exam. Choose two or three sessions a week to suit your routine.",
     "outcomes": "You’ll develop clearer ways to express your ideas and take part in everyday conversations. You’ll also build a practical routine for recognising mistakes and continuing your progress between sessions.",
-    "sessionDuration": "60–90 minutes",
+    "sessionDuration": "60–80 minutes",
     "programKind": "Ongoing coaching",
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
@@ -106,17 +107,16 @@ export const courses = [
     "audienceBadge": "12-level curriculum",
     "studyOptions": [
       {
+        "id": "three-weekly",
+        "label": "Three times a week",
+        "sessionsPerWeek": 3,
+        "bookingCourseId": "general-8"
+      },
+      {
         "id": "twice-weekly",
         "label": "Twice a week",
         "sessionsPerWeek": 2,
         "bookingCourseId": "general-8"
-      },
-      {
-        "id": "once-weekly",
-        "label": "Once a week",
-        "sessionsPerWeek": 1,
-        "bookingCourseId": "general-4",
-        "durationNote": "about 3 months"
       }
     ]
   },
@@ -153,6 +153,7 @@ export const courses = [
   },
   {
     "id": "english-momentum",
+    "catalogHidden": true,
     "dimmed": false,
     "title": "English Momentum",
     "level": "Beginner, Intermediate, Advanced",
@@ -327,7 +328,7 @@ export const courses = [
     "detailDescription": "Work through typical task formats and timed practice while identifying which skills need the most attention. Sessions cover organising written answers, explaining opinions in speaking tasks and approaching listening and reading questions.",
     "viewDescription": "Prepare for IELTS through focused practice in listening, reading, writing, and speaking. Explore typical task formats, timed activities, and strategies shaped around the areas you need to strengthen.",
     "outcomes": "You’ll build familiarity with exam tasks and practise organising answers within the available time. You’ll also learn how to review your performance and plan more focused independent preparation.",
-    "catalogHidden": false,
+    "catalogHidden": true,
     "retired": true,
     "sessionDuration": "60–90 minutes",
     "programKind": "In planning",
@@ -352,7 +353,7 @@ export const courses = [
     ],
     "art": "ielts",
     "comingSoon": true,
-    "catalogHidden": false,
+    "catalogHidden": true,
     "retired": true,
     "sessionDuration": "60–90 minutes",
     "programKind": "In planning",
@@ -424,7 +425,7 @@ export const courses = [
     "viewDescription": "Children aged 6–14 explore English through stories, games, picture prompts, and playful conversations. Activities are adapted to the child’s age and level across eight sessions.",
     "outcomes": "Children will practise asking questions, sharing ideas, and responding in familiar situations. They’ll also discover enjoyable activities they can repeat outside lessons with age-appropriate support.",
     "sessionDuration": "60–90 minutes",
-    "catalogHidden": false,
+    "catalogHidden": true,
     "programKind": "In planning",
     "dimmed": true,
     "plannedYear": 2027

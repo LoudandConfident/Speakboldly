@@ -521,32 +521,86 @@ html body dialog.blog-word-dialog blockquote{background:#284d41;border-color:#d5
 .course-study-note{font-size:12px!important;line-height:1.6;color:#61705f;margin:10px 0 20px}
 @media(max-width:540px){.course-study-options{grid-template-columns:minmax(0,1fr);gap:9px}.course-study-options>article{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:11px}.course-study-options h4{font-size:14px}.course-study-options p{grid-column:1;font-size:12px;margin:0}.course-study-options .button{grid-column:2;grid-row:1/3;font-size:11px;padding:8px 9px}}
 
-/* The active reward wheel keeps the established contact launcher and FAQ placement. */
+/* Monthly offers: a stationary centre and counter-rotating, readable labels. */
 .reward-wheel-active{width:min(820px,calc(100vw - 28px));padding:28px!important}
 .reward-wheel-active>h2{font:600 24px/1.3 'DM Sans',Arial,sans-serif!important;margin:0 24px 8px 0}
 .reward-wheel-intro{margin:0 0 20px;font-size:14px;line-height:1.6;color:#61705f}
 .reward-wheel-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;gap:26px}
-.reward-wheel-stage{position:relative;width:min(100%,300px);aspect-ratio:1;margin:auto;padding:7px;box-sizing:border-box}
-.reward-wheel-stage:before{content:'';position:absolute;top:0;left:calc(50% - 10px);z-index:2;width:0;height:0;border-inline:10px solid transparent;border-top:22px solid #193c32;filter:drop-shadow(0 2px 1px #fff9)}
-.reward-wheel-disc{position:relative;width:100%;height:100%;border:5px solid #193c32;border-radius:50%;box-sizing:border-box;background:conic-gradient(#d5ed98 0deg 60deg,#e8e5d6 60deg 120deg,#acc4a5 120deg 180deg,#f0ecd9 180deg 240deg,#d5ed98 240deg 300deg,#cad9bf 300deg);box-shadow:0 7px 0 #193c3212;will-change:transform}
-.reward-wheel-disc>span{position:absolute;left:50%;top:50%;width:76px;margin-left:-38px;margin-top:-14px;text-align:center;white-space:pre-line;font:600 13px/1.2 'DM Sans',Arial,sans-serif;color:#193c32;transform:rotate(calc(var(--sector)*60deg + 30deg)) translateY(-99px) rotate(calc(var(--sector)*-60deg - 30deg))}
-.reward-wheel-disc>strong{position:absolute;inset:36%;display:grid;place-items:center;border:1px solid #193c32;border-radius:50%;background:#fffdf7;color:#193c32;font:800 26px/1 'DM Sans',Arial,sans-serif;box-shadow:0 2px 6px #193c321a}
+.reward-wheel-stage{position:relative;width:min(100%,300px);aspect-ratio:1;margin:auto;padding:7px;box-sizing:border-box;--wheel-label-radius:98px}
+.reward-wheel-stage:before{content:'';position:absolute;top:0;left:calc(50% - 10px);z-index:3;width:0;height:0;border-inline:10px solid transparent;border-top:22px solid #193c32;filter:drop-shadow(0 2px 1px #fff9)}
+.reward-wheel-disc{--wheel-rotation:0deg;--wheel-duration:0s;--wheel-ease:cubic-bezier(.14,.72,.12,1);position:relative;width:100%;height:100%;border:5px solid #193c32;border-radius:50%;box-sizing:border-box;background:conic-gradient(#d5ed98 0deg 72deg,#e7eadc 72deg 144deg,#acc4a5 144deg 216deg,#e5dbb9 216deg 288deg,#c8d8bb 288deg);box-shadow:0 7px 0 #193c3212;transform:rotate(var(--wheel-rotation));transition:transform var(--wheel-duration) var(--wheel-ease)}
+.reward-wheel-disc>.reward-wheel-label{position:absolute;left:50%;top:50%;width:80px;text-align:center;color:#193c32;transform:translate(-50%,-50%) rotate(var(--sector-angle)) translateY(calc(-1 * var(--wheel-label-radius))) rotate(calc(-1 * var(--sector-angle) - var(--wheel-rotation)));transition:transform var(--wheel-duration) var(--wheel-ease)}
+.reward-wheel-label b{display:block;font:700 13px/1.25 'DM Sans',Arial,sans-serif}.reward-wheel-label small{display:block;font:500 12px/1.3 'DM Sans',Arial,sans-serif;margin-top:3px}.reward-wheel-label[data-eligible=false]{opacity:.45}
+.reward-wheel-hub{position:absolute;inset:36%;z-index:2;display:grid;place-items:center;border:1px solid #193c32;border-radius:50%;background:#fffdf7;box-shadow:0 2px 6px #193c321a;pointer-events:none;transform:none!important;rotate:none!important;animation:none!important;transition:none!important}.reward-wheel-hub>img{display:block;width:84%;height:84%;object-fit:contain;aspect-ratio:1;transform:none!important;rotate:none!important;animation:none!important;transition:none!important}
 .reward-wheel-controls{min-width:0;display:flex;align-items:flex-start;flex-direction:column;gap:10px}
-.reward-wheel-prizes{margin:0 0 5px;padding-left:18px;font-size:14px;line-height:1.7}
+.reward-enrolment{border:0;padding:0;margin:0;width:100%;min-width:0}.reward-enrolment legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}.reward-enrolment-options{display:flex;gap:8px}.reward-enrolment-options label{display:flex!important;align-items:center;gap:7px;padding:9px 10px;min-height:42px;box-sizing:border-box;border:1px solid #c0cdb2;border-radius:9px;font-size:12px;cursor:pointer;background:#f5f6f0}.reward-enrolment-options label:has(input:checked){background:#e3edce;border-color:#809c61}.reward-enrolment-options input{width:15px;height:15px;margin:0;accent-color:#193c32;flex:none}
+.reward-eligibility-note{font-size:12px;line-height:1.6;color:#61705f;margin:0}
+.reward-wheel-offers{width:100%;font-size:12px}.reward-wheel-offers summary{cursor:pointer;padding:6px 0;text-underline-offset:3px;color:#3d6244}.reward-wheel-prizes{margin:8px 0 3px;padding-left:18px;font-size:12px;line-height:1.6}.reward-wheel-prizes li{margin-bottom:7px}.reward-wheel-prizes small{display:inline-block;font-size:10px;margin-left:7px;padding:1px 5px;border-radius:4px;background:#e6eddd;color:#53644f}.reward-wheel-prizes [data-eligible=false]{opacity:.55}
 .reward-share-link{font-size:12px;color:#496f43;text-underline-offset:3px}
 .reward-shared-confirmation{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:9px;font-size:12px;line-height:1.6;cursor:pointer;margin:2px 0}
 .reward-shared-confirmation input{width:16px;height:16px;flex:none;margin:2px 0 0;accent-color:#193c32}
 .reward-wheel-status{font-size:12px;line-height:1.6;min-height:20px;margin:0;color:#61705f}
 .reward-wheel-result{padding:12px 14px;border-left:3px solid #9fbd72;background:#edf2e2;border-radius:0 10px 10px 0;max-width:100%;box-sizing:border-box}
 .reward-wheel-result h3{font:600 17px/1.4 'DM Sans',Arial,sans-serif;margin:0 0 6px}
-.reward-wheel-result p{font-size:12px;line-height:1.6;margin:0 0 9px}
-.reward-wheel-result .reward-result-reference{font-size:10px;overflow-wrap:anywhere;color:#61705f}
-.reward-wheel-result .button{font-size:12px;padding:9px 12px}
-.reward-wheel-rules{font-size:11px;line-height:1.7;color:#61705f;margin:20px 0 0}
-@media(max-width:680px){.reward-wheel-active{padding:24px 18px!important}.reward-wheel-active>h2{font-size:21px!important}.reward-wheel-layout{grid-template-columns:minmax(0,1fr);gap:20px}.reward-wheel-stage{max-width:238px}.reward-wheel-disc>span{font-size:12px;transform:rotate(calc(var(--sector)*60deg + 30deg)) translateY(-74px) rotate(calc(var(--sector)*-60deg - 30deg))}.reward-wheel-disc>strong{font-size:23px}.reward-wheel-controls{gap:9px}.reward-wheel-prizes{font-size:13px}.reward-wheel-rules{margin-top:15px;font-size:10.5px}}
-
-.reward-wheel-disc>strong>img{display:block;width:84%;height:84%;object-fit:contain}
+.reward-wheel-result p{font-size:13px;line-height:1.6;margin:0 0 9px}.reward-wheel-result .reward-result-reference{font-size:11px;overflow-wrap:anywhere;color:#61705f}.reward-wheel-result .button{font-size:12px;padding:9px 12px}
+.reward-wheel-rules{font-size:11px;line-height:1.7;color:#61705f;margin:18px 0 0}.reward-wheel-active :is(button,input,a,summary):focus-visible{outline:2px solid #668a44;outline-offset:3px}
+@media(max-width:680px){.reward-wheel-active{padding:24px 18px!important}.reward-wheel-active>h2{font-size:21px!important}.reward-wheel-layout{grid-template-columns:minmax(0,1fr);gap:17px}.reward-wheel-stage{max-width:238px;--wheel-label-radius:75px}.reward-wheel-disc>.reward-wheel-label{width:72px}.reward-wheel-label b{font-size:11px}.reward-wheel-label small{font-size:11px;margin-top:2px}.reward-wheel-controls{gap:8px}.reward-wheel-rules{margin-top:14px;font-size:11px}}
 
 #portal-calendar .booking-selected-course{font-size:12px;line-height:1.5;color:#4f6947;margin:4px 0 10px}
 
 .study-choose-short{display:none}@media(max-width:540px){.study-choose-full{display:none}.study-choose-short{display:inline}.course-study-options .button{min-height:42px}}
+
+/* FAQ opens its own page while retaining the compact contact control. */
+html body main #contact .contact-faq-footer>.contact-faq-link{box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;width:74px!important;max-width:74px!important;height:64px;min-height:64px;margin:0 0 0 auto!important;padding:9px!important;border:1px solid #c2cfb8!important;border-radius:10px!important;background:#edf0e6!important;color:#193c32;font:500 13px/1.3 'DM Sans',Arial,sans-serif;text-decoration:none;overflow:hidden!important}
+html body main #contact .contact-faq-footer>.contact-faq-link:hover{background:#dfe8d4!important}html body main #contact .contact-faq-link:focus-visible{outline:2px solid #355b3b;outline-offset:3px}
+
+.reward-wheel-label small{white-space:pre-line}.booking-routine-note{font-size:13px;line-height:1.6;color:#536b4b}
+
+/* Email vouchers use the existing compact Share & Earn form. */
+.reward-voucher-email{display:grid;gap:6px;margin:10px 0;color:#193c32;font-size:13px;font-weight:600}
+.reward-voucher-email input{box-sizing:border-box;min-width:0;width:100%;padding:10px 12px;border:1px solid #bdcbb0;border-radius:10px;background:#fffef8;color:#193c32;font:inherit;font-size:16px;font-weight:400}
+.reward-voucher-email input:focus-visible{outline:2px solid #486b35;outline-offset:2px}
+.reward-voucher-email small,.reward-delivery-note{font-size:12px;line-height:1.6;font-weight:400;color:#5e705a}
+.reward-voucher-email[hidden]{display:none}
+.wheel-voucher-tools-launcher{margin-inline-start:auto;align-self:center}
+.wheel-voucher-tools-launcher[hidden]{display:none!important}
+.wheel-voucher-admin{width:min(540px,calc(100vw - 28px));box-sizing:border-box}
+.wheel-voucher-admin form,.wheel-voucher-admin form label{display:grid;gap:10px}
+.wheel-voucher-admin input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;border:1px solid #bdcbb0;border-radius:10px;font:inherit;background:#fffef8;color:#193c32}
+.wheel-voucher-admin section{border-top:1px solid #d7dfcb;margin-top:16px;padding-top:12px}
+.wheel-voucher-admin p{line-height:1.65}
+.wheel-voucher-admin .wheel-voucher-confirmation{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.55;margin:14px 0 10px}
+.wheel-voucher-confirmation input{flex:0 0 auto;margin-top:4px}
+
+/* Interactive curriculum exams: one question at a time, with private coach tools. */
+.exam-curriculum-folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:780px}
+.exam-curriculum-folders .portal-level-button{display:grid;justify-items:center;gap:9px;padding:20px 14px}
+.exam-curriculum-folders .material-program-illustration svg{width:90px;height:80px}
+.exam-curriculum-folders strong,.exam-curriculum-folders small{white-space:normal;text-align:center}
+.other-exam-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:760px}
+.other-exam-levels .portal-level-button{min-height:100px;padding:14px;font-size:16px}
+.other-exam-statusbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid #d2ddc6;border-radius:12px;background:#edf1e4;margin:12px 0}
+.other-exam-timer{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.other-exam-form{max-width:1100px;margin:12px 0}.other-exam-progress{font-size:13px;color:#61705c;margin:8px 0}
+.other-question-page{padding:18px 0}.other-question-page[hidden]{display:none!important}
+.other-question-page h3{font-size:21px;margin:0 0 16px}.other-question-page legend{font-size:18px;line-height:1.6;margin-bottom:14px}
+.other-question-page fieldset{border:0;padding:0;margin:0}.other-question-page fieldset label{display:flex;align-items:center;gap:12px;margin:9px 0;padding:12px 14px;border:1px solid #c9d6bc;border-radius:11px;background:#f5f6ef;cursor:pointer}
+.other-question-page label{display:grid;gap:14px;font-size:17px;line-height:1.65;white-space:pre-line}
+.other-question-page input:not([type=radio]),.other-question-page textarea,.other-exam-entry input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #bdcbb0;border-radius:10px;padding:12px;font:inherit;font-size:16px;background:#fffef8;color:#193c32}
+.other-question-page textarea{resize:vertical;line-height:1.65}.other-question-page input:focus-visible,.other-question-page textarea:focus-visible{outline:2px solid #486b35;outline-offset:2px}
+.other-reading-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px}.other-reading-passage{background:#eef2e7;padding:18px;border-radius:12px}.other-reading-passage p{white-space:pre-line;font-size:16px;line-height:1.7}
+.other-exam-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}.other-exam-navigation select{max-width:150px;padding:8px;border:1px solid #bdcbb0;border-radius:10px;font:inherit;background:#fffef8;color:#193c32}
+.other-word-count{display:block;font-size:12px;color:#61705c;margin-top:8px}.other-speaking-section{border-bottom:1px solid #d8e0cf;padding:12px 0}.other-speaking-section h4{margin:5px 0}.other-speaking-section li{margin:8px 0;line-height:1.65}
+.instructor-exam-launcher[hidden]{display:none!important}.instructor-exam-dialog{width:min(1100px,calc(100vw - 28px));box-sizing:border-box;max-height:90dvh;overflow:auto}.instructor-exam-dialog>div>button{margin:4px 8px 8px 0}
+.other-exam-attempt-row{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:14px 0;border-bottom:1px solid #d2ddc6}.other-exam-attempt-row p{margin:0}.other-exam-attempt-row button{grid-column:2;grid-row:1/4;align-self:center}
+.other-final-marks{white-space:pre-line;padding:14px;background:#edf1e4;border-radius:12px;font-weight:600}
+.other-marking-section{border:1px solid #d2ddc6;border-radius:12px;margin:12px 0;padding:12px}.other-marking-section summary{cursor:pointer;font-weight:600}.other-marking-question{padding:14px 0;border-bottom:1px solid #dce3d3}.other-marking-question h4{font-size:15px;line-height:1.6}.other-marking-question label{display:grid;gap:6px;font-size:13px;margin:10px 0}.other-saved-answer{white-space:pre-wrap;background:#f0f3e9;padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.other-marking-form input[type=number]{width:100px}.other-marking-form textarea,.other-marking-section textarea{width:100%;box-sizing:border-box;min-height:70px}.other-marking-form button{margin:6px}.other-marking-section input,.other-marking-section textarea{font:inherit;padding:9px;border:1px solid #bdcbb0;border-radius:8px;background:#fffef8;color:#193c32}
+@media(max-width:680px){.exam-curriculum-folders{gap:10px}.exam-curriculum-folders .portal-level-button{padding:13px 8px;font-size:14px}.exam-curriculum-folders .material-program-illustration svg{width:68px;height:60px}.other-exam-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.other-exam-levels .portal-level-button{min-height:80px;font-size:14px}.other-question-page{padding:10px 0}.other-question-page h3{font-size:18px}.other-question-page legend,.other-question-page label{font-size:15px}.other-reading-layout{grid-template-columns:1fr;gap:15px}.other-reading-passage{padding:13px}.other-reading-passage p{font-size:14px}.other-exam-statusbar{padding:9px;gap:8px}.other-exam-statusbar .button{font-size:11px;padding:9px}.other-exam-timer{font-size:16px}.other-exam-navigation{gap:6px}.other-exam-navigation .button{font-size:12px;padding:8px}.other-exam-navigation select{max-width:115px;font-size:13px}.other-exam-attempt-row{grid-template-columns:1fr}.other-exam-attempt-row button{grid-column:1;grid-row:auto;justify-self:start}.instructor-exam-dialog{padding:20px 14px}}
+.other-exam-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 20px;margin:10px 0}
+.other-exam-heading h3,.other-exam-heading p{margin:0!important}.other-exam-heading p{font-size:13px}
+.other-exam-form{margin-top:6px}.other-exam-form .other-question-page{padding-top:8px}.other-question-page h3{margin-bottom:10px}
+.other-reading-layout>label{align-self:start}.other-reading-passage h4{margin:0 0 12px}.other-reading-passage p{margin:0;font-size:15px;line-height:1.65}
+.other-marking-form>label{display:grid;gap:7px;font-size:13px;margin:12px 0}
+.other-marking-form>label>textarea{box-sizing:border-box;font:inherit;line-height:1.6;padding:10px;border:1px solid #bdcbb0;border-radius:10px;background:#fffef8;color:#193c32}
+@media(max-width:680px){.other-exam-heading{gap:6px;margin-top:9px}.other-exam-heading p{font-size:12px}.other-question-page textarea[name=E1]{height:230px;min-height:230px}.other-reading-passage p{font-size:14px}}

@@ -452,3 +452,14 @@ html body main #placement .assessment-folio{flex:none;line-height:12px!important
 html body main #placement .level-stair{height:54px!important;flex:0 0 54px}
 html body main #placement .assessment-visual svg{height:58px!important;max-height:58px!important;flex:0 0 58px}
 @media(max-width:680px){#placement .section-seasonal-decoration .seasonal-thanksgiving .monthly-theme-note{font-size:12px;line-height:1.2;word-break:normal;overflow-wrap:normal}}
+
+/* A small Christmas gift tag, drawn in the site’s own green, cream and lettering. */
+.section-seasonal-decoration .monthly-home-theme.seasonal-christmas{width:128px;transform:rotate(-1deg);filter:drop-shadow(0 3px 3px #193c321a)}
+.section-seasonal-decoration:has(.seasonal-christmas){justify-content:center}
+.section-seasonal-decoration:has(.seasonal-christmas) .section-seasonal-flourish{display:none}
+.section-seasonal-decoration .monthly-home-theme.seasonal-christmas .monthly-theme-copy{inset:27% 12% 22%;display:flex;align-items:center;justify-content:center;text-align:center}
+.section-seasonal-decoration .monthly-home-theme.seasonal-christmas.seasonal-greeting[data-theme=christmas] .monthly-theme-note{display:grid;gap:2px;font:500 12px/1.1 'DM Sans',Arial,sans-serif;color:#fff9e9;letter-spacing:0;margin:0}
+.christmas-sign-merry{display:block;font-size:11px;font-weight:400;letter-spacing:.6px;color:#ebdfbc}
+.christmas-sign-word{display:block;font-size:17px;font-weight:600;letter-spacing:-.5px;color:#fff9e9}
+.section-seasonal-decoration .seasonal-christmas:not(.seasonal-greeting) .monthly-theme-note{color:#fff9e9;font-size:11px}.section-seasonal-decoration .seasonal-christmas:not(.seasonal-greeting) .monthly-theme-message{color:#ebdfbc;font:500 9px/1.25 'DM Sans',Arial,sans-serif}
+@media(max-width:680px){.section-seasonal-decoration .monthly-home-theme.seasonal-christmas{width:120px}.christmas-sign-word{font-size:16px}.christmas-sign-merry{font-size:10px}}

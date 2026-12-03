@@ -6,26 +6,27 @@ export const clientSheetConnected = () => !!(endpoint && key);
 export function clearClientSheet() {endpoint = '';key = '';}
 const pendingReads=new Map();
 const SHARED_READ_ACTIONS=new Set(['listClients','listSessions','calendarSlots','instructorOverview','listRegistrationRequests']);
-function sheetRequest(url,secret,payload,fetcher=globalThis.fetch){
- if(!SHARED_READ_ACTIONS.has(payload.action))return performSheetRequest(url,secret,payload,fetcher);
+function sheetRequest(url,secret,payload,fetcher=globalThis.fetch,options={}){
+ if(!SHARED_READ_ACTIONS.has(payload.action))return performSheetRequest(url,secret,payload,fetcher,options);
  const identity=JSON.stringify([url,secret,payload]);
  const active=pendingReads.get(identity);if(active&&active.fetcher===fetcher)return active.promise;
- const promise=performSheetRequest(url,secret,payload,fetcher);pendingReads.set(identity,{promise,fetcher});
+ const promise=performSheetRequest(url,secret,payload,fetcher,options);pendingReads.set(identity,{promise,fetcher});
  const clear=()=>{if(pendingReads.get(identity)?.promise===promise)pendingReads.delete(identity);};promise.then(clear,clear);
  return promise;
 }
-async function performSheetRequest(url,secret,payload,fetcher = globalThis.fetch) {
- const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),30000);
+async function performSheetRequest(url,secret,payload,fetcher = globalThis.fetch,{timeoutMs=30000}={}) {
+ const timeout=Math.max(1,Math.min(30000,Number(timeoutMs)||30000));
+ const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),timeout);
  try {
   const response = await fetcher(url,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...payload,key:secret}),signal:controller.signal});
   let result;
-  try {result = await response.json();} catch {throw new Error('We couldn’t load your information just now. Please try again in a moment.');}
+  try {result = await response.json();} catch(error) {if(controller.signal.aborted||error.name==='AbortError')throw error;const failure=new Error('We couldn’t load your information just now. Please try again in a moment.');failure.retryable=response.status!==401&&response.status!==403&&response.status!==429;throw failure;}
   if(result.error==='Invalid action.'&&payload.action==='sendClientEmail')throw new Error('Your connected Clients Apps Script deployment does not support email sending yet. Update the script and deploy a New version, then retry. No email was sent.');
-  if (!response.ok || !result.ok) throw new Error(result.error || 'We couldn’t finish that request just now. Please try again.');
+  if (!response.ok || !result?.ok) {const failure=new Error(result?.error || 'We couldn’t finish that request just now. Please try again.');failure.retryable=response.status>=500;throw failure;}
   return result;
  } catch(error) {
-  if(error.name === 'AbortError') throw new Error('This is taking longer than usual. Please try again in a moment. Keep your details unchanged when retrying.');
-  if(error instanceof TypeError) throw new Error('We couldn’t connect just now. Check your internet connection and try again.');
+  if(controller.signal.aborted||error.name === 'AbortError') {const failure=new Error('This is taking longer than usual. Please try again in a moment. Keep your details unchanged when retrying.');failure.retryable=true;throw failure;}
+  if(error instanceof TypeError||error.name==='TypeError') {const failure=new Error('We couldn’t connect just now. Check your internet connection and try again.');failure.retryable=true;throw failure;}
   throw error;
  } finally {clearTimeout(timer);}
 }
@@ -73,10 +74,10 @@ export function initializeClientSheet(doc) {
   }catch{}
  }
  change?.addEventListener('click',()=>{form.hidden = true;form.elements.endpoint.value = endpoint||form.elements.endpoint.defaultValue;form.elements.key.value = '';form.elements.key.focus();});
- async function connect(secretValue){
+ async function connect(secretValue,{timeoutMs=30000}={}){
   const url=form.elements.endpoint.value.trim(),secret=String(secretValue||'').trim();
   if(!validUrl(url)||!secret)throw new Error('Enter your private connection key.');
-  const result=await sheetRequest(url,secret,{action:'checkConnection'});
+  const result=await sheetRequest(url,secret,{action:'checkConnection'},globalThis.fetch,{timeoutMs});
   if(result.connected!==true)throw new Error('The Clients sheet did not confirm the connection.');
   endpoint=url;key=secret;form.elements.key.value='';
   try{doc.defaultView.localStorage.setItem(CONNECTION_STORAGE_KEY,JSON.stringify({endpoint,key}));}catch{}

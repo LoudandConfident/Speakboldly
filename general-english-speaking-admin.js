@@ -1,6 +1,6 @@
 import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
-export function initializeGeneralEnglishSpeaking(doc,isUnlocked,getClients=()=>[]){
- const host=doc.querySelector('#admin-dashboard');if(!host)return{lock(){}};
+export function initializeGeneralEnglishSpeaking(doc,isUnlocked,getClients=()=>[],hostOverride){
+ const host=hostOverride||doc.querySelector('#admin-dashboard');if(!host)return{lock(){}};
  const win=doc.defaultView,el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
  const root=el('details');root.id='general-english-speaking-admin';root.className='admin-detail';root.append(el('summary','General English · speaking assessments'));
  const content=el('div');content.className='speaking-admin';root.append(content);host.append(root);

@@ -50,3 +50,10 @@ html.report-editor-document{height:auto!important;min-height:100%;overflow-y:scr
 /* Match the restrained, centered text in the emailed report. */
 .teacher-pdf-overlay{text-align:center}
 .teacher-pdf-fields input,.teacher-pdf-fields textarea{font-family:Arial,sans-serif;font-size:13px;font-weight:400;text-align:center}
+/* Reports share the existing Session Notes paper, ink and illustration style. */
+#teacher-pdf-editor .teacher-pdf-page>.teacher-pdf-overlay{color:#193c32!important;background:#fffef8ed!important;border-color:#b9cbb0!important;caret-color:#193c32}
+#teacher-pdf-editor .teacher-pdf-page>textarea.teacher-pdf-overlay{text-align:left}
+#teacher-pdf-editor .teacher-pdf-page>.teacher-pdf-overlay:focus{outline-color:#486b35}
+#teacher-pdf-editor.teacher-report-page{background:#fff url('./document-templates/session-whiteboard.png?v=1') 0 0/640px!important}
+#teacher-pdf-editor .teacher-report-header{background:#f6f8eff2}
+#teacher-pdf-editor .teacher-pdf-pages{background:#f1f3e9}

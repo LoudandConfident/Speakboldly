@@ -147,3 +147,13 @@ body:has(.notes-editor-page[data-document-kind=notes]:not([hidden])){max-width:n
 #client-notes-dialog .notes-task-file>span{overflow-wrap:anywhere;font-size:13px}
 #client-notes-dialog .notes-task-file>.notes-task-comment{grid-column:1/-1;font-size:12px;font-weight:500}
 #client-notes-dialog .notes-task-comment textarea{display:block;box-sizing:border-box;width:100%;min-height:88px;height:auto;max-height:none;padding:10px;border:1px solid #9fb28d;border-radius:6px 14px 6px 14px;background:#f6f8ef!important;color:#193c32;font:400 14px/1.6 'DM Sans',Arial,sans-serif;resize:vertical;margin-top:6px}
+
+/* Client state stays visible, with a reversible action beside Edit and Actions. */
+#admin-students-list .admin-client-state{display:block;width:fit-content;margin-top:5px;padding:2px 7px;border:1px solid #b7c9a6;border-radius:999px;background:#e7efd9;color:#355838;font:500 11px/1.5 'DM Sans',Arial,sans-serif;white-space:nowrap}
+#admin-students-list .admin-client-state[data-active=false]{background:#eeece3;border-color:#c8c7bb;color:#605f50}
+#admin-students-list .admin-client-inactive td:first-child{opacity:1}#admin-students-list .admin-client-inactive .admin-client-name{opacity:.65}#admin-students-list .admin-client-inactive td:first-child::after{content:none}
+#admin-students-list .admin-client-status-toggle{border-color:#aabf98;color:#355838}
+#admin-students-list .admin-clients-table td.admin-client-actions{flex-wrap:wrap!important}
+@media(pointer:coarse){#admin-students-list .admin-clients-table td.admin-client-actions>.button{min-height:42px!important;height:auto!important;padding:8px 10px!important}}
+
+#admin-login-error[data-state=pending]{color:#53674c}

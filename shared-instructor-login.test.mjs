@@ -8,3 +8,14 @@ test('a fresh device signs into shared records with its private key, without sep
  try{for(let i=0;i<2;i++){clearClientSheet();const d=device();assert(!clientSheetConnected());await d.connection.connect('private-test-key');assert(clientSheetConnected());assert.equal((await loadClientsFromSheet())[0].id,'shared-1');assert.equal(d.saved.size,1);assert(d.events.includes('client-sheet-configured'));}}finally{globalThis.fetch=old;clearClientSheet();}
 });
 test('invalid sign-in never establishes or saves a connection',async()=>{const old=globalThis.fetch;clearClientSheet();globalThis.fetch=async()=>({ok:true,json:async()=>({ok:false,error:'Incorrect connection key.'})});try{const d=device();await assert.rejects(d.connection.connect('wrong-key'),/Incorrect connection key/);assert(!clientSheetConnected());assert.equal(d.saved.size,0);assert.equal(d.events.length,0);}finally{globalThis.fetch=old;clearClientSheet();}});
+
+test('a short connection deadline interrupts body parsing and keeps failed connections unsaved',async()=>{
+ const old=globalThis.fetch;clearClientSheet();const d=device();
+ globalThis.fetch=async(url,options)=>({ok:true,json:()=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new DOMException('timeout','AbortError'))))});
+ try{await assert.rejects(d.connection.connect('private-test-key',{timeoutMs:5}),error=>error.retryable===true);assert(!clientSheetConnected());assert.equal(d.saved.size,0);assert.equal(d.events.length,0);}finally{globalThis.fetch=old;clearClientSheet();}
+});
+test('connection transport never automatically retries operations that change client records',async()=>{
+ const {sheetLibraryRequest}=await import('./client-sheet.js');const old=globalThis.fetch;clearClientSheet();let updates=0;const d=device();
+ globalThis.fetch=async(url,options)=>{const data=JSON.parse(options.body);if(data.action==='checkConnection')return{ok:true,json:async()=>({ok:true,connected:true})};updates++;throw new TypeError('connection interrupted');};
+ try{await d.connection.connect('private-test-key');await assert.rejects(sheetLibraryRequest('setClientActive',{clientId:'shared-1',active:false}),error=>error.retryable===true);assert.equal(updates,1);}finally{globalThis.fetch=old;clearClientSheet();}
+});

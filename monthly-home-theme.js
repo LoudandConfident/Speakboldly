@@ -9,7 +9,7 @@ export function createSeasonalSign(doc,theme){
  if(thanksgiving)decoration.classList.add('seasonal-thanksgiving');
  const greeting=thanksgiving||(theme.art==='christmas'&&/^merry christmas$/i.test(theme.label.trim()));if(greeting)decoration.classList.add('seasonal-greeting');
  const message=decoration.querySelector('.monthly-theme-message');message.textContent=greeting?'':theme.message;message.hidden=greeting;
- if(theme.art!=='thanksgiving'){
+ if(theme.art!=='thanksgiving'&&!(theme.art==='christmas'&&greeting)){
  const art=decoration.querySelector('svg');
  const icons={
  christmas:'<path d="m134 137-24 27h13l-23 25h68l-23-25h13Z" fill="#59754a"/><path d="M134 185v17" stroke="#88663e" stroke-width="5"/><path d="m134 128 3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1Z" fill="#c49b4b"/><circle cx="126" cy="173" r="3" fill="#c88664"/><circle cx="143" cy="182" r="3" fill="#e6cf8c"/>',
@@ -22,6 +22,11 @@ export function createSeasonalSign(doc,theme){
  spring:'<path d="M134 204v-35m0 23q-25-4-21-23 21 2 21 23m0-12q24 0 22-19-20-1-22 19" stroke="#809762" fill="#99ae75"/>',
  autumn:'<path d="M134 202q-38-32-13-47l13 13 13-13q25 15-13 47Z" fill="#c08b56"/><path d="M134 170v36" stroke="#7b7747" stroke-width="2"/>'};
  art.insertAdjacentHTML('beforeend','<g transform="translate(67 90) scale(.5)">'+(icons[theme.art]||icons.spring)+'</g>');
+ }
+ if(theme.art==='christmas'&&greeting){
+  decoration.classList.add('seasonal-christmas');
+  decoration.querySelector('svg').innerHTML='<path d="M72 0v40M198 0v40" stroke="#a99a72" stroke-width="1.5"/><rect x="16" y="34" width="238" height="132" rx="20" fill="#f5f0df" stroke="#c5b58a" stroke-width="1.2"/><rect x="24" y="42" width="222" height="116" rx="14" fill="#193c32"/><rect x="30" y="48" width="210" height="104" rx="10" stroke="#c4aa71" stroke-width=".7" opacity=".65"/><circle cx="72" cy="40" r="3" fill="#a58d5b"/><circle cx="198" cy="40" r="3" fill="#a58d5b"/><g fill="#9aaf7a"><path d="M26 52q18-17 27-8-6 13-27 8Z"/><path d="M27 52q0-21 12-22 7 13-12 22Z"/><path d="M28 54q20-2 23 10-14 8-23-10Z"/><path d="M244 52q-18-17-27-8 6 13 27 8Z"/><path d="M243 52q0-21-12-22-7 13 12 22Z"/><path d="M242 54q-20-2-23 10 14 8 23-10Z"/></g><g fill="#b65f4d"><circle cx="30" cy="52" r="4"/><circle cx="38" cy="56" r="3.7"/><circle cx="240" cy="52" r="4"/><circle cx="232" cy="56" r="3.7"/></g><g fill="#dbc48d"><path d="m49 100 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="m222 100 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><circle cx="63" cy="127" r="1.5"/><circle cx="207" cy="127" r="1.5"/></g><path d="M135 159c-28-20-38-2-9 6-27 14-5 21 9-6Zm0 0c28-20 38-2 9 6 27 14 5 21-9-6Z" fill="#b65f4d"/><circle cx="135" cy="161" r="4.5" fill="#d6b575"/><path d="m132 165-8 18 10-4 4 5 3-20" fill="#b65f4d"/>';
+  if(greeting){const merry=doc.createElement('span'),christmas=doc.createElement('strong');merry.className='christmas-sign-merry';christmas.className='christmas-sign-word';merry.textContent='Merry';christmas.textContent='Christmas';label.replaceChildren(merry,christmas);}
  }
  return decoration;
 }

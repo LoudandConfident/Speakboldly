@@ -1,6 +1,6 @@
 import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
-export function initializeGeneralEnglishExamsAdmin(doc,isUnlocked){
- const host=doc.querySelector('#admin-dashboard');if(!host)return{lock(){}};
+export function initializeGeneralEnglishExamsAdmin(doc,isUnlocked,hostOverride){
+ const host=hostOverride||doc.querySelector('#admin-dashboard');if(!host)return{lock(){}};
  const root=doc.createElement('details');root.className='admin-detail';root.id='general-english-exams-admin';const summary=doc.createElement('summary');summary.textContent='General English exams · passwords and submissions';const note=doc.createElement('p');note.setAttribute('role','status');const help=doc.createElement('p');help.textContent='45-minute exams. Listening is read live by you. Submitted answers go to Submissions@speakboldly.space. Each available level uses its own monthly exam password.';const refresh=doc.createElement('button');refresh.type='button';refresh.className='button light small';refresh.textContent='Refresh exams';const levels=doc.createElement('div');levels.className='ge-exam-owner-levels';const attempts=doc.createElement('div'),detail=doc.createElement('div');root.append(summary,help,refresh,note,levels,attempts,detail);host.append(root);let generation=0,busy=false,settings=null;
  const text=(tag,value)=>{const n=doc.createElement(tag);n.textContent=value;return n;};const valid=t=>t===generation&&isUnlocked();
  async function request(action,data={}){if(!isUnlocked()||!clientSheetConnected())throw Error('Connect your existing Clients sheet first.');return sheetLibraryRequest(action,data);}

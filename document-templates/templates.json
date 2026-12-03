@@ -4,345 +4,381 @@
     "url": "./document-templates/progress-report.pdf",
     "pages": [
       {
-        "width": 595.2755737304688,
-        "height": 841.8897705078125,
+        "width": 595.28,
+        "height": 841.89,
         "fields": [
           {
             "name": "p1_Student information_Student name",
             "label": "Student name",
-            "x": 0.06047619218506725,
-            "y": 0.17223157363289812,
-            "width": 0.41997355684074483,
-            "height": 0.026131687033956956,
+            "x": 0.07391479639833357,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "p1_Student information_Age / Level",
             "label": "Level",
-            "x": 0.5174074220277977,
-            "y": 0.17223157363289812,
-            "width": 0.41997355684074483,
-            "height": 0.026131687033956956,
+            "x": 0.5151189356269319,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "p1_Student information_Course / Program",
             "label": "Course / Program",
-            "x": 0.06047619218506725,
-            "y": 0.2328095753934347,
-            "width": 0.41997355684074483,
-            "height": 0.026131687033956956,
+            "x": 0.07391479639833357,
+            "y": 0.25537778094525415,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "p1_Student information_Session date",
             "label": "Report date",
-            "x": 0.5174074220277977,
-            "y": 0.2328095753934347,
-            "width": 0.41997355684074483,
-            "height": 0.026131687033956956,
+            "x": 0.5151189356269319,
+            "y": 0.25537778094525415,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Comments_Speaking",
             "label": "Speaking / pronunciation",
-            "x": 0.31917990319896605,
-            "y": 0.3171436562757503,
-            "width": 0.6203439046159667,
-            "height": 0.04513655033138019,
+            "x": 0.07391479639833357,
+            "y": 0.35277767879414174,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Listening",
             "label": "Listening",
-            "x": 0.31917990319896605,
-            "y": 0.3729704422119311,
-            "width": 0.6203439046159667,
-            "height": 0.045136514082480164,
+            "x": 0.5151189356269319,
+            "y": 0.35277767879414174,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Reading",
             "label": "Reading",
-            "x": 0.31917990319896605,
-            "y": 0.42879719189921184,
-            "width": 0.6203439046159667,
-            "height": 0.04513655033138019,
+            "x": 0.07391479639833357,
+            "y": 0.41098005677701366,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Writing",
             "label": "Writing",
-            "x": 0.31917990319896605,
-            "y": 0.48462397783539257,
-            "width": 0.6203439046159667,
-            "height": 0.04513655033138019,
+            "x": 0.5151189356269319,
+            "y": 0.41098005677701366,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Vocabulary",
             "label": "Vocabulary",
-            "x": 0.31917990319896605,
-            "y": 0.5404507637715733,
-            "width": 0.6203439046159667,
-            "height": 0.04513655033138019,
+            "x": 0.07391479639833357,
+            "y": 0.4691824347598855,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Grammar",
             "label": "Grammar",
-            "x": 0.31917990319896605,
-            "y": 0.5962775497077542,
-            "width": 0.6203439046159667,
-            "height": 0.04513658658028022,
+            "x": 0.5151189356269319,
+            "y": 0.4691824347598855,
+            "width": 0.41096626797473457,
+            "height": 0.0320706980721947,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Strengths",
             "label": "Progress and strengths",
-            "x": 0.06047619218506725,
-            "y": 0.6889262945315925,
-            "width": 0.8790476156298654,
-            "height": 0.04988776615573601,
+            "x": 0.07391479639833357,
+            "y": 0.5523286890211311,
+            "width": 0.8521704072033329,
+            "height": 0.07364382520281747,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Areas for improvement",
             "label": "Development points",
-            "x": 0.06047619218506725,
-            "y": 0.7708847675017302,
-            "width": 0.8790476156298654,
-            "height": 0.04988776615573601,
+            "x": 0.07391479639833357,
+            "y": 0.6604188195607502,
+            "width": 0.8521704072033329,
+            "height": 0.07364382520281747,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
             "name": "Comments_Next steps",
             "label": "Next steps",
-            "x": 0.06047619218506725,
-            "y": 0.8528432404718679,
-            "width": 0.8790476156298654,
-            "height": 0.04988776615573601,
+            "x": 0.07391479639833357,
+            "y": 0.7685089501003695,
+            "width": 0.8521704072033329,
+            "height": 0.07364382520281747,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           }
         ]
       }
-    ]
+    ],
+    "design": "session-notes-whiteboard-v2"
   },
   "final": {
     "title": "Final exam report",
     "url": "./document-templates/final-report.pdf",
     "pages": [
       {
-        "width": 595.2755737304688,
-        "height": 841.8897705078125,
+        "width": 595.28,
+        "height": 841.89,
         "fields": [
           {
             "name": "Student name",
             "label": "Student name",
-            "x": 0.2687830763780767,
-            "y": 0.2279274285421809,
-            "width": 0.6304232699801445,
-            "height": 0.029695098902223813,
+            "x": 0.07391479639833357,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Current level",
             "label": "Current level",
-            "x": 0.11927249014277153,
-            "y": 0.3170127252488523,
-            "width": 0.21670635532982432,
-            "height": 0.02850729494613486,
+            "x": 0.5151189356269319,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Final exam grade",
             "label": "Final exam grade",
-            "x": 0.39309524920293715,
-            "y": 0.3170127252488523,
-            "width": 0.21670635532982432,
-            "height": 0.02850729494613486,
+            "x": 0.07391479639833357,
+            "y": 0.25537778094525415,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Next level",
             "label": "Next level",
-            "x": 0.6669180082631028,
-            "y": 0.3170127252488523,
-            "width": 0.21670635532982432,
-            "height": 0.02850729494613486,
+            "x": 0.5151189356269319,
+            "y": 0.25537778094525415,
+            "width": 0.41096626797473457,
+            "height": 0.02969509080758769,
             "multiline": false,
             "maxLength": 300
           },
           {
-            "name": "Comprehension",
-            "label": "Comprehension",
-            "x": 0.10079365364177875,
-            "y": 0.400159002175079,
-            "width": 0.7984126927164424,
-            "height": 0.03325851077049067,
+            "name": "p1_Exam sections_Choose the Correct Answer",
+            "label": "Choose the Correct Answer",
+            "x": 0.07391479639833357,
+            "y": 0.3254581952511611,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
-            "name": "Vocabulary",
-            "label": "Vocabulary",
-            "x": 0.10079365364177875,
-            "y": 0.4654882197599714,
-            "width": 0.7984126927164424,
-            "height": 0.03325851077049067,
+            "name": "p1_Exam sections_Correct the Mistakes",
+            "label": "Correct the Mistakes",
+            "x": 0.07391479639833357,
+            "y": 0.39791421682167505,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
-            "name": "Structure and grammar",
-            "label": "Structure and grammar",
-            "x": 0.10079365364177875,
-            "y": 0.5308174373448638,
-            "width": 0.7984126927164424,
-            "height": 0.03325851077049067,
+            "name": "p1_Exam sections_Reading Comprehension",
+            "label": "Reading Comprehension",
+            "x": 0.07391479639833357,
+            "y": 0.470370238392189,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
-            "name": "Pronunciation",
-            "label": "Pronunciation",
-            "x": 0.10079365364177875,
-            "y": 0.5961466549297562,
-            "width": 0.7984126927164424,
-            "height": 0.03325851077049067,
+            "name": "p1_Exam sections_Listening & Summary",
+            "label": "Listening & Summary",
+            "x": 0.07391479639833357,
+            "y": 0.542826259962703,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           },
           {
-            "name": "Fluency",
-            "label": "Fluency",
-            "x": 0.10079365364177875,
-            "y": 0.6614758725146486,
-            "width": 0.7984126927164424,
-            "height": 0.03325851077049067,
+            "name": "p1_Exam sections_Writing Task",
+            "label": "Writing Task",
+            "x": 0.07391479639833357,
+            "y": 0.615282281533217,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
+          },
+          {
+            "name": "p1_Exam sections_Speaking",
+            "label": "Speaking",
+            "x": 0.07391479639833357,
+            "y": 0.6877383031037309,
+            "width": 0.8521704072033329,
+            "height": 0.04513653802753329,
+            "multiline": true,
+            "maxLength": 4000
           },
           {
             "name": "Development points",
-            "label": "Development points",
-            "x": 0.10079365364177875,
-            "y": 0.7315563059238968,
-            "width": 0.7984126927164424,
-            "height": 0.09621212044320515,
+            "label": "Coach feedback / development points",
+            "x": 0.07391479639833357,
+            "y": 0.7720723609972799,
+            "width": 0.8521704072033329,
+            "height": 0.09858770148119113,
             "multiline": true,
-            "maxLength": 2000
+            "maxLength": 4000
           }
         ]
       }
-    ]
+    ],
+    "legacyFields": [
+      {
+        "name": "Comprehension",
+        "label": "Comprehension"
+      },
+      {
+        "name": "Vocabulary",
+        "label": "Vocabulary"
+      },
+      {
+        "name": "Structure and grammar",
+        "label": "Structure and grammar"
+      },
+      {
+        "name": "Pronunciation",
+        "label": "Pronunciation"
+      },
+      {
+        "name": "Fluency",
+        "label": "Fluency"
+      }
+    ],
+    "legacyFeedbackField": "Development points",
+    "design": "session-notes-whiteboard-v2"
   },
   "registration": {
     "title": "Registration & payment confirmation",
     "url": "./document-templates/registration-payment-confirmation.pdf",
     "pages": [
       {
-        "width": 595.2755737304688,
-        "height": 841.8897705078125,
+        "width": 595.28,
+        "height": 841.89,
         "fields": [
           {
             "name": "Student name",
             "label": "Student name",
-            "x": 0.10079365364177875,
-            "y": 0.2613168703395695,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.07391479639833357,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Program",
             "label": "Program",
-            "x": 0.10079365364177875,
-            "y": 0.32308267605619506,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.5151189356269319,
+            "y": 0.19479979569777525,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Total duration",
             "label": "Total duration",
-            "x": 0.10079365364177875,
-            "y": 0.3848484817728206,
-            "width": 0.7984126927164424,
-            "height": 0.029695062653323785,
+            "x": 0.07391479639833357,
+            "y": 0.27200703179750324,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Session format",
             "label": "Session format",
-            "x": 0.10079365364177875,
-            "y": 0.4466142512405461,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.5151189356269319,
+            "y": 0.27200703179750324,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Amount paid",
             "label": "Amount paid",
-            "x": 0.10079365364177875,
-            "y": 0.5083800569571716,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.07391479639833357,
+            "y": 0.34921426789723126,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Payment method",
             "label": "Payment method",
-            "x": 0.10079365364177875,
-            "y": 0.5701458626737972,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.5151189356269319,
+            "y": 0.34921426789723126,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Date",
             "label": "Date",
-            "x": 0.10079365364177875,
-            "y": 0.6319117046393227,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.07391479639833357,
+            "y": 0.4264215039969592,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           },
           {
             "name": "Time",
             "label": "Time",
-            "x": 0.10079365364177875,
-            "y": 0.6936775103559483,
-            "width": 0.7984126927164424,
-            "height": 0.029695098902223813,
+            "x": 0.5151189356269319,
+            "y": 0.4264215039969592,
+            "width": 0.41096626797473457,
+            "height": 0.03563410896910523,
             "multiline": false,
             "maxLength": 300
           }
         ]
       }
-    ]
+    ],
+    "design": "session-notes-whiteboard-v2"
   }
 }
