@@ -6,9 +6,9 @@ import './program-offer.js?v=christmas-122';
 import './beyond-brand.js?v=monthly-edit-122';
 import './learning-card-groups.js?v=balanced-60';
 import './teaching-refinements.js?v=same-tab-112';
-import {initializeFixedPageHelp} from './fixed-page-help.js?v=70';
+import {initializeFixedPageHelp} from './fixed-page-help.js?v=viewport-help-134';
 import {helpIcon} from './ui-help.js';
-import './site-guide.js?v=compact-bot-133';
+import './site-guide.js?v=conversation-bot-134';
 const doc=document;
 // Reuse established artwork, retaining the original SVG speech bubbles.
 const rail=doc.querySelector('.contact-promotion-rail');if(rail&&!rail.querySelector('.sb-help'))rail.append(helpIcon(doc,'About Share & Earn','Share a public Speak Boldly link, choose your learner status, and take one spin per browser each calendar month. Send any offer and sharing proof to your coach on WhatsApp. One approved offer per person per month; offers cannot be combined.'));

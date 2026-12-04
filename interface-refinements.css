@@ -604,3 +604,5 @@ html body main #contact .contact-faq-footer>.contact-faq-link:hover{background:#
 .other-marking-form>label{display:grid;gap:7px;font-size:13px;margin:12px 0}
 .other-marking-form>label>textarea{box-sizing:border-box;font:inherit;line-height:1.6;padding:10px;border:1px solid #bdcbb0;border-radius:10px;background:#fffef8;color:#193c32}
 @media(max-width:680px){.other-exam-heading{gap:6px;margin-top:9px}.other-exam-heading p{font-size:12px}.other-question-page textarea[name=E1]{height:230px;min-height:230px}.other-reading-passage p{font-size:14px}}
+
+.exam-curriculum-home{color:inherit;font:inherit;text-decoration:none}.exam-curriculum-home:hover{text-decoration:underline;text-underline-offset:4px}.exam-curriculum-home:focus-visible{outline:2px solid #719b4d;outline-offset:4px}

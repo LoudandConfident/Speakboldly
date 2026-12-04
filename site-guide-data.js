@@ -1,25 +1,65 @@
-// A free website guide: answers come from public site content, not an AI service.
+// Free website guidance: public information, clarification and user-chosen contact links.
 const link=(label,href)=>({label,href});
-export const GUIDE_TOPICS=['Find a program','How do I start?','Prices & sessions','I’m already enrolled','FAQs','Talk to the team'];
+export const GUIDE_CONTACT={phone:'+20 128 378 6904',whatsapp:'https://wa.me/201283786904',instagram:'https://ig.me/m/speakboldly.space',email:'Contactus@speakboldly.space'};
+export const GUIDE_TOPICS=['Which program is right for me?','How much is General English?','How do I book a session?','How long is a level?','Where is my Learning Hub?','How can I contact the team?'];
+export function guideContactLinks(question=''){
+ const body='Hi, my inquiry is: '+String(question).trim().slice(0,500);
+ return [link('WhatsApp · '+GUIDE_CONTACT.phone,GUIDE_CONTACT.whatsapp+'?text='+encodeURIComponent(body)),link('Message on Instagram',GUIDE_CONTACT.instagram),link('Email Speak Boldly','mailto:'+GUIDE_CONTACT.email+'?subject='+encodeURIComponent('Speak Boldly inquiry')+'&body='+encodeURIComponent(body))];
+}
+export function safeGuideHref(href,origin){
+ try{const url=new URL(href,origin);if(url.protocol==='mailto:')return url.pathname.toLowerCase()===GUIDE_CONTACT.email.toLowerCase()?url.href:null;if(url.protocol!=='https:'&&url.origin!==origin)return null;if([origin,'https://speakboldly.space'].includes(url.origin))return url.href;if(url.origin==='https://wa.me'&&url.pathname==='/201283786904')return url.href;if(url.origin==='https://ig.me'&&url.pathname==='/m/speakboldly.space')return url.href;if(url.origin==='https://www.instagram.com'&&url.pathname==='/speakboldly.space/')return url.href;}catch{}return null;
+}
 const replies={
- programs:{text:'Start with your goals. General English builds everyday communication; focused workshops support interview preparation, business writing, presentations and pronunciation.',links:[link('Explore programs','/programs/')]},
- start:{text:'Choose a program that interests you, take the English placement and learner-type tests, then book a 30-minute spoken and written placement session with needs analysis. We’ll agree a suitable starting point and plan together.',links:[link('Find your starting point','/assessments/')]},
- price:{text:'General English is 4,000 EGP per complete level: 12 chapter sessions and one exam. Choose two or three private sessions a week, lasting 60–80 minutes. Other programs show their own prices; selected services require a quote.',links:[link('See programs & prices','/programs/')]},
- enrolled:{text:'Your Learning Hub brings together your calendar, learning materials, practice, exams and Ask Your Coach. Use the folder passwords shared by your instructor. Daily Challenge and Culture Corner also offer independent practice.',links:[link('Open the Learning Hub','/learn/'),link('Session Calendar','/learn/session-calendar/')]},
- faq:{text:'Our FAQs open in a separate tab, so you can keep your place here.',links:[link('Read the FAQs','/faqs/')]},
- team:{text:'For a personal recommendation, booking or a question about your account, contact the Speak Boldly team on WhatsApp.',links:[link('Talk on WhatsApp','https://wa.me/201283786904?text=Hi%2C%20my%20inquiry%20is%20about%20Speak%20Boldly.') ]},
- studio:{text:'SB Studio is a space to practise independently. Try the free conversation experience on a supported browser, or explore the guided speaking practice.',links:[link('Try SB Studio','/learn/sb-studio/')]}
+ programs:{text:'Start with what you want to do in English. General English develops everyday communication across 12 levels. Focused workshops support interviews, business writing, presentations and pronunciation.',links:[link('Explore the programs','/programs/')],choices:['How much is General English?','How do I start?','Are sessions online or in person?']},
+ start:{text:'Take the English placement and learner-type tests, then book a 30-minute spoken and written placement session with needs analysis. We’ll review your results, goals and the program that interests you to agree a suitable starting point.',links:[link('Find your starting point','/assessments/')],choices:['How do I book a session?','How much is General English?']},
+ price:{text:'General English is 4,000 EGP for one complete level: 12 chapter sessions and one exam. Choose two or three private sessions a week, lasting 60–80 minutes. Other programs show their own prices; selected services need a personalised quote.',links:[link('See programs and prices','/programs/')],choices:['How long is a level?','How do I start?','How do I book a session?']},
+ duration:{text:'A General English level includes 13 sessions: 12 chapters and one exam. At two sessions a week, allow about seven weeks; at three a week, about five weeks. Private General English sessions last 60–80 minutes. Your instructor confirms the dates with you.',links:[link('View General English','/programs/general-english/')],choices:['How much is General English?','How do I book a session?']},
+ booking:{text:'New to Speak Boldly? Complete the two online assessments, then use Session Calendar to request your 30-minute placement session and needs analysis. Already enrolled? Open the calendar to request a session with your instructor. Bookings are subject to confirmation.',links:[link('Take the assessments','/assessments/'),link('Open Session Calendar','/learn/session-calendar/')],choices:['How do I start?','Can I reschedule a session?']},
+ enrolled:{text:'Your Learning Hub brings together your calendar, course practice, exams, learning materials and Ask Your Coach. Use the passwords your instructor shares with you. Daily Challenge and Culture Corner also offer independent practice.',links:[link('Open the Learning Hub','/learn/'),link('Ask Your Coach','/learn/ask-your-coach/')],choices:['How do I book a session?','I forgot my folder password','Will I receive homework?']},
+ password:{text:'Use the current folder password shared by your instructor. I can explain where to enter it, but I can’t retrieve or reset private passwords here. Ask your coach for the correct level or folder password.',links:[link('Ask Your Coach','/learn/ask-your-coach/'),...guideContactLinks('I need help with my learning-folder password.')],choices:['Where is my Learning Hub?']},
+ faq:{text:'The full FAQs cover getting started, sessions and practical learning questions. They open in another tab so you can keep your place here.',links:[link('Read all FAQs','/faqs/')],choices:['How do I start?','How much is General English?']},
+ studio:{text:'SB Studio offers guided conversation scenes and an optional free AI trial that runs on a supported device. The AI reads typed replies and requires a model download the first time. Guided practice works without that download.',links:[link('Try SB Studio','/learn/sb-studio/')],choices:['Where is my Learning Hub?','How can I contact the team?']},
+ quote:{text:'In-person, group and corporate arrangements need a personalised quote. Tell the team your goals, preferred format and group size so they can advise you accurately.',links:[link('Explore Pro Services','/programs/'),...guideContactLinks('I would like a personalised quote.')],choices:['Are sessions online or in person?','How can I contact the team?']}
 };
-const patterns=[['enrolled',/enrolled|already|password|library|homework|calendar|exam|student|طالب|باسورد|باسوورد|امتحان|جدول/],['price',/price|cost|fee|pay|schedule|duration|session|كم|بكام|سعر|فلوس|مدة|سيشن/],['start',/start|assessment|placement|begin|register|book|level|ابد|حجز|تسجيل|مستوى/],['studio',/studio|conversation|ai\b|محادث/],['faq',/faq|frequently/],['team',/team|contact|whatsapp|human|coach|واتس|تواصل|مدرب/],['programs',/program|course|workshop|learn|كورس|برنامج|تعلم/]];
-const words=text=>String(text).normalize('NFKC').toLowerCase().replace(/[’']/g,'').match(/[\p{L}\p{N}]+/gu)||[];
-export function guideReply(message,faqGroups=[]){
- const query=String(message).trim().toLowerCase();
- const exact=faqGroups.flatMap(group=>group.items||[]).find(item=>item.question.toLowerCase()===query);
- if(exact)return {text:exact.answer,links:exact.links||[]};
- for(const [key,pattern]of patterns)if(pattern.test(query))return replies[key];
- const stop=new Set(['i','a','the','to','do','how','can','is','it','my','you','and','in','of','will','what','me','with']);const queryWords=words(query).filter(word=>word.length>2&&!stop.has(word));let best=null,score=0;
- for(const item of faqGroups.flatMap(group=>group.items||[])){const title=new Set(words(item.question));const value=queryWords.filter(word=>title.has(word)).length;if(value>score){score=value;best=item;}}
- if(best&&score>=2)return {text:best.answer,links:best.links||[]};
- if(/^(hi|hello|hey|اهلا|أهلا|مرحبا)[!. ]*$/.test(query))return {text:'Hi! What would you like help with? Choose a topic below or ask about programs, prices, booking or your Learning Hub.',links:[]};
- return {text:'I can help with programs, prices, getting started and the Learning Hub. For your specific question, the team can help you on WhatsApp.',links:[link('Read the FAQs','/faqs/'),...replies.team.links]};
+const normalise=text=>String(text).normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').trim();
+const words=text=>normalise(text).match(/[\p{L}\p{N}]+/gu)||[];
+const stop=new Set(['i','a','the','to','do','how','can','is','it','my','you','and','in','of','will','what','me','with','does','for','are','on','we','be']);
+const faqIntents=[
+ ['rescheduling',/\breschedul\w*|\bcancel\w*|\bpostpon\w*|تاجيل|الغاء|اغير.*(?:معاد|موعد)/],
+ ['forgetting-a-word',/(?:forget|forgot|forgetting).*(?:word|vocab)|نسيت.*كلم|انسي.*كلم/],
+ ['remembering-words',/\bvocab\w*|(?:remember|learn|memor\w*).*(?:word|phrase)|حفظ.*كلم|احفظ.*كلم/],
+ ['translation',/\btranslat\w*|ترجم/],
+ ['grammar-in-practice',/(?:grammar|rule).*(?:mistake|speaking|use)|(?:know|understand).*rule.*still|قواعد.*غلط/],
+ ['grammar-rules',/\bgrammar\b|\bgrammatical\b|memor\w*.*rule|جرامر|قواعد/],
+ ['homework',/\bhomework\b|\bassignment\b|واجب/],
+ ['your-progress',/\bprogress\b|improv\w*.*(?:know|measure)|(?:know|measure).*improv|تحسن|تقدم/],
+ ['your-instructor',/same.*(?:teacher|instructor)|(?:change|different).*(?:teacher|instructor)|نفس.*مدرس/],
+ ['session-format',/\bonline\b|\bin person\b|\bin-person\b|\bzoom\b|where.*(?:located|based|classes|lessons)|اونلاين|حضوري|فين.*(?:مكان|جلس)/],
+ ['session-length',/how long.*(?:session|lesson|class)|(?:session|lesson|class).*(?:duration|length|minutes)|مده.*(?:سيشن|جلسه|حصه)/],
+ ['starting-english',/\bbeginner\b|no english|don.?t (?:know|speak).*english|مبتدئ|مش.*بعرف.*انجليزي/]
+];
+function answer(value,topic){return {kind:'answer',...value,topic,next:{topic,clarificationPending:false}};}
+export function guideReply(message,faqGroups=[],context={}){
+ const raw=String(message).trim(),query=normalise(raw),items=faqGroups.flatMap(group=>group.items||[]),exact=items.find(item=>normalise(item.question)===query);
+ if(exact)return answer({text:exact.answer,links:exact.links||[],choices:['How do I start?','How can I contact the team?']},exact.id);
+ if(/^(?:hi|hello|hey|اهلا|مرحبا)[!. ]*$/.test(query))return answer({text:'Hi! I’m SB Bot, your automated website guide. Choose a suggested question or type your own about Speak Boldly.',links:[],choices:GUIDE_TOPICS},'hello');
+ if(/(?:are you|is this).*(?:bot|robot|human|ai)|انت.*(?:روبوت|بوت|انسان)/.test(query))return answer({text:'I’m SB Bot, an automated guide using Speak Boldly’s website information. I can help with common questions and connect you to the team when you need a person.',links:guideContactLinks(),choices:GUIDE_TOPICS.slice(0,3)},'identity');
+ if(/\bpassword\b|\bpasscode\b|باسورد|باسوورد|كلمه.*سر/.test(query))return answer(replies.password,'password');
+ if(/\bcontact\b|\bwhatsapp\b|\binstagram\b|\bemail\b|\be-mail\b|\bhuman\b|\btalk to (?:the team|someone)\b|واتس|انستجرام|ايميل|تواصل/.test(query))return answer({text:'Contact the Speak Boldly team using whichever works best for you. WhatsApp: '+GUIDE_CONTACT.phone+'. Email: '+GUIDE_CONTACT.email+'.',links:guideContactLinks(context.clarificationQuestion||raw),choices:[]},'team');
+ for(const [id,pattern]of faqIntents){if(!pattern.test(query))continue;const item=items.find(value=>value.id===id);if(item)return answer({text:item.answer,links:item.links||[],choices:id==='rescheduling'?['How do I book a session?','How can I contact the team?']:['Where is my Learning Hub?','How can I contact the team?']},id);}
+ if(/\b(?:ielts|toefl|write boldly|english momentum)\b|(?:kids|children).*(?:course|program|english)/.test(query))return answer({text:'That program isn’t currently listed among our available programs. You can explore the current options or ask the team about a suitable alternative.',links:[link('View current programs','/programs/'),...guideContactLinks(raw)],choices:['Which program is right for me?']},'unavailable');
+ if(/\b(?:quote|corporate|group|in person|in-person)\b|شرك|مجموع|عرض.*سعر/.test(query))return answer(replies.quote,'quote');
+ if(/\b(?:book|booking|reserve|reservation|appointment)\b|حجز|احجز/.test(query))return answer(replies.booking,'booking');
+ if(/how long|how many.*(?:session|week|month)|times a week|per week|level.*(?:duration|length)|مده.*(?:كورس|مستوي)|كام.*(?:اسبوع|شهر|سيشن)/.test(query))return answer(replies.duration,'duration');
+ if(/\b(?:price|prices|cost|costs|fee|fees|pay|payment|tuition)\b|how much|بكام|سعر|اسعار|تكلف|فلوس/.test(query))return answer(replies.price,'price');
+ if(/\b(?:start|begin|assessment|assessments|placement|register|registration)\b|learner.?type|ابد|تسجيل|تحديد.*مستوي/.test(query))return answer(replies.start,'start');
+ if(/\b(?:studio|conversation|ai)\b|محادث/.test(query))return answer(replies.studio,'studio');
+ if(/\b(?:enrolled|library|calendar|exam|exams|student|hub)\b|already.*(?:course|learn)|ليرنينج|طالب|مكتبه|امتحان|جدول/.test(query))return answer(replies.enrolled,'enrolled');
+ if(/\bfaqs?\b|frequently asked/.test(query))return answer(replies.faq,'faq');
+ if(/\b(?:program|programs|course|courses|workshop|workshops|learn)\b|كورس|برنامج|برامج|تعلم/.test(query))return answer(replies.programs,'programs');
+ const tokens=words(query).filter(word=>word.length>2&&!stop.has(word));let best=null,score=0;
+ for(const item of items){const title=new Set(words(item.question));const matching=tokens.filter(word=>title.has(word)).length;const value=matching/Math.max(2,tokens.length);if(matching>=2&&value>score){score=value;best=item;}}
+ if(best&&score>=.6)return answer({text:best.answer,links:best.links||[],choices:['Read all FAQs','How can I contact the team?']},best.id);
+ if(context.clarificationPending)return {kind:'handoff',text:'I couldn’t find a reliable answer to that in our website information. The team can help with your specific question.\nWhatsApp: '+GUIDE_CONTACT.phone+'\nEmail: '+GUIDE_CONTACT.email,links:guideContactLinks((context.clarificationQuestion||'')+'\nFollow-up: '+raw),choices:['Read all FAQs'],next:{clarificationPending:true,clarificationQuestion:context.clarificationQuestion||raw}};
+ return {kind:'clarify',text:'Let me make sure I point you to the right place. Is this about joining a program, your current lessons, or something else? Choose a question below, or add a little more detail. You can also message the team directly.',links:guideContactLinks(raw),choices:['Which program is right for me?','Where is my Learning Hub?','How can I contact the team?'],next:{clarificationPending:true,clarificationQuestion:raw}};
 }
