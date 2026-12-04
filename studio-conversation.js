@@ -39,5 +39,5 @@ export function createStudioConversation(doc,{engineFactory=createLocalStudioEng
   finally{if(loadController===controller){loadController=null;loading=false;progress.hidden=true;ai.disabled=false;if(ticket===generation||!engine)idle(false);}}
  };
  guided.onclick=()=>{generation++;loadController?.abort();loadController=null;loading=false;ai.disabled=false;progress.hidden=true;engine?.interrupt();mode='guided';status.textContent='Guided practice · follow the character’s prompts and try your own replies.';choices.hidden=false;reset();};
- const stop=()=>{generation++;loadController?.abort();loadController=null;engine?.interrupt();if(engine){engine.dispose().catch(()=>{});engine=null;}loading=false;mode='guided';ai.disabled=false;ai.textContent='Try free AI';progress.hidden=true;idle(false);};reset();return {root,stop};
+ const stop=()=>{const paused=mode==='ai'||loading;generation++;loadController?.abort();loadController=null;engine?.interrupt();if(engine){engine.dispose().catch(()=>{});engine=null;}loading=false;mode='guided';ai.disabled=false;ai.textContent='Try free AI';progress.hidden=true;idle(false);status.textContent=paused?'AI paused. Guided practice is ready; choose Try free AI to start it again.':'Guided practice · ready when you are.';};reset();return {root,stop};
 }
