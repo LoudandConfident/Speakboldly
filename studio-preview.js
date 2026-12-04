@@ -16,7 +16,7 @@ export function initializeStudioPreview(doc){
   if(key==='roleplay'){if(!conversation){conversation=createStudioConversation(doc);roleHost.append(conversation.root);}return;}
   if(voice){voice.open();return;}
   voiceHost.replaceChildren(el('p','Opening Voice Lab…','studio-room-loading'));
-  try{voiceModule||=import('./studio-voice-lab.js?v=voice-daily-137');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
+  try{voiceModule||=import('./studio-voice-lab.js?v=voice-daily-138');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
   catch{voiceModule=null;if(ticket===selection)voiceHost.replaceChildren(el('p','Voice Lab could not load. Go back and try opening it again.','studio-room-loading'));}
  }
  function build(){

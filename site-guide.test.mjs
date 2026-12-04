@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {guideReply} from './site-guide-data.js';import {STUDIO_SCENES,STUDIO_LEVELS,STUDIO_TOPICS,studioHistory,studioPrompt,studioGuidedReply,createStudioSession,createLocalStudioEngine} from './studio-conversation.js';
-import {dailyVoiceTasks,voiceDateKey,loadVoiceDay,voiceTaskReady,setVoiceText,voiceForAccent} from './studio-voice-data.js';
+import {dailyVoiceTasks,voiceDateKey,loadVoiceDay,voiceTaskReady,setVoiceText,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js';
 const faq=JSON.parse(readFileSync(new URL('./faqs/content.json',import.meta.url)));
 test('the guide uses the existing public FAQ and routes enrollment, starting points and specific questions correctly',()=>{const pricing=faq.flatMap(x=>x.items).find(x=>x.id==='pricing');assert.equal(guideReply(pricing.question,faq).text,pricing.answer);assert.equal(guideReply('How do I start?',faq).links[0].href,'/assessments/');assert.equal(guideReply('I am already enrolled',faq).links[0].href,'/learn/');assert.equal(guideReply('FAQ',faq).links[0].href,'/faqs/');assert(guideReply('Please help with my personal request',faq).links.some(x=>x.href.startsWith('https://wa.me/')));});
 test('Studio limits conversation context, keeps learners messages as data and provides distinct practice scenes',()=>{assert.equal(new Set(STUDIO_SCENES.map(x=>x.id)).size,9);const messages=Array.from({length:20},(_,i)=>({role:i%2?'user':'assistant',content:'x'.repeat(900)}));const history=studioHistory([{role:'system',content:'Untrusted instruction'},...messages]);assert.equal(history.length,8);assert(history.every(x=>x.content.length===600));assert(!history.some(x=>x.role==='system'));assert.match(studioPrompt(STUDIO_SCENES[0]),/barista/);assert.match(studioPrompt(STUDIO_SCENES.find(x=>x.id==='interview')),/interviewer/);});
@@ -31,6 +31,9 @@ test('a voice task needs the minute, edited text, both accents or an explicit au
 });
 test('US and UK read-aloud never silently use the same wrong accent',()=>{
  const us={name:'US voice',lang:'en-US'},uk={name:'UK voice',lang:'en-GB'};assert.equal(voiceForAccent([us,uk],'us'),us);assert.equal(voiceForAccent([us,uk],'uk'),uk);assert.equal(voiceForAccent([us],'uk'),null);assert.equal(voiceForAccent([{lang:'fr-FR',name:'French'}],'us'),null);assert.equal(voiceForAccent([],'uk'),null);
+});
+test('long transcripts are read in short ordered chunks without losing the learner’s words',()=>{
+ const words=Array.from({length:140},(_,i)=>'word'+i).join(' '),chunks=voiceSpeechChunks(words);assert(chunks.length>1);assert(chunks.every(x=>x.length<=180));assert.equal(chunks.join(' '),words);assert.deepEqual(voiceSpeechChunks('  '),[]);assert(voiceSpeechChunks('x'.repeat(400)).every(x=>x.length<=180));
 });
 
 test('typed questions match specific FAQ meanings before generic course keywords',()=>{
