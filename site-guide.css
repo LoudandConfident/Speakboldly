@@ -16,3 +16,7 @@ html body.sb-site-guide-ready main #home:not([hidden])>.home-bottom-row{padding-
 @media(max-width:680px){body>.sb-site-guide{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + var(--sb-guide-keyboard-offset,0px))}.sb-guide-launcher{box-sizing:border-box;flex-direction:column;justify-content:center;gap:1px;width:40px;height:40px;min-height:40px;padding:3px;border-radius:12px}.sb-guide-launcher>.sb-bot-mark{width:20px;height:20px}.sb-guide-launcher-label{display:block;font-size:9px;line-height:1.1;white-space:nowrap}.sb-guide-panel{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 50px + var(--sb-guide-keyboard-offset,0px));width:min(300px,calc(100vw - 32px));height:min(620px,calc(var(--sb-guide-viewport-height,100dvh) - 88px));max-height:calc(var(--sb-guide-viewport-height,100dvh) - 80px);padding:12px}.sb-guide-panel h2{font-size:17px}.sb-guide-message{font-size:14px;line-height:1.6}.sb-guide-topics button{font-size:12px}.sb-guide-note{font-size:10px}html body.sb-site-guide-ready main #home:not([hidden])>.home-bottom-row{padding-right:76px!important}}
 
 html body.sb-bot-open>.sb-site-guide{z-index:2147483000}
+
+/* Inset the bot from page borders while keeping the phone version in Contact. */
+body>.sb-site-guide,.sb-guide-panel{right:max(clamp(28px,3vw,48px),env(safe-area-inset-right,0px))}
+@media(max-width:680px){body>.sb-site-guide,.sb-guide-panel{right:max(20px,env(safe-area-inset-right,0px))}}

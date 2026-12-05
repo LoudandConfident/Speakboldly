@@ -11,19 +11,21 @@ export function createStudioRoleplay(doc,{engineFactory}){
  scene.setAttribute('aria-label','Conversation scene');level.setAttribute('aria-label','Conversation level');for(const value of STUDIO_LEVELS)level.append(new win.Option(value.title,value.id));sceneLabel.append(scene);levelLabel.append(level);settings.append(sceneLabel,levelLabel);
  const goal=el('p',null,'studio-conversation-goal'),proNote=el('p','Professional scenario · Free to try for now.','studio-professional-note');proNote.hidden=true;
  const timerRow=el('div',null,'studio-session-clock'),timer=el('strong','5:00'),timerHint=el('span','Starts with your first reply.');timer.setAttribute('role','timer');timer.setAttribute('aria-live','off');timer.setAttribute('aria-label','Practice time remaining');timerRow.append(timer,timerHint);
- const controls=el('div',null,'studio-conversation-controls'),ai=el('button','Try free AI','button small'),guided=el('button','Guided practice','button light small'),restart=el('button','Start again','button light small');for(const button of [ai,guided,restart])button.type='button';guided.setAttribute('aria-pressed','true');ai.setAttribute('aria-pressed','false');controls.append(ai,guided,restart);
+ const controls=el('div',null,'studio-conversation-controls'),ai=el('button','Try free AI','button small'),guided=el('button','Guided practice','button light small'),restart=el('button','Start again','button light small');for(const button of [ai,guided,restart])button.type='button';guided.setAttribute('aria-pressed','true');ai.setAttribute('aria-pressed','false');controls.append(ai,restart);
  const note=el('details',null,'studio-ai-details');note.append(el('summary','About free AI & guided practice'),el('p','Guided practice uses prepared prompts and works without an AI download. For replies that adapt to your words, try free AI: it runs on supported devices, with no paid account. First use downloads several hundred MB; Wi-Fi and an up-to-date Chrome or Edge browser are recommended. AI replies can be imperfect.','studio-ai-note'));
- const status=el('p','Guided practice · ready when you are.','studio-ai-status');status.setAttribute('role','status');const progress=el('progress');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Downloading conversation model');
+ const status=el('p','Ready to practise. Suggested replies are in Need help?.','studio-ai-status');status.setAttribute('role','status');const progress=el('progress');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Downloading conversation model');
  const audioAvailable=Boolean(win.speechSynthesis&&win.SpeechSynthesisUtterance),audio=el('div',null,'studio-audio-controls'),accentLabel=el('label','Audio accent'),accent=el('select');accent.setAttribute('aria-label','Conversation audio accent');accent.append(new win.Option('British English','en-GB'),new win.Option('American English','en-US'));accentLabel.append(accent);accent.disabled=!audioAvailable;
  const autoLabel=el('label',null,'studio-auto-listen'),auto=el('input');auto.type='checkbox';auto.disabled=!audioAvailable;autoLabel.append(auto,doc.createTextNode('Read character replies aloud'));audio.append(accentLabel,autoLabel);
  const audioNote=el('p',audioAvailable?'Tap Listen on either side to hear the words. Audio uses your device’s available English voices.':'Read-aloud is unavailable in this browser. You can still type and practise aloud.','studio-audio-note');
  const log=el('div',null,'studio-conversation-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.setAttribute('aria-label','Practice conversation');
- const choices=el('div',null,'studio-response-choices'),form=el('form'),input=el('textarea'),send=el('button','Send reply','button small');input.rows=2;input.maxLength=600;input.required=true;input.placeholder='Your reply in English…';input.setAttribute('aria-label','Your conversation reply');send.type='submit';form.append(input,send);
+ const choices=el('div',null,'studio-response-choices'),form=el('form'),input=el('textarea'),send=el('button','Send reply','button small');input.rows=2;input.maxLength=600;input.required=true;input.placeholder='Your reply in English…';input.setAttribute('aria-label','Your conversation reply');send.type='submit';
+ const help=el('details',null,'studio-guided-help');help.append(el('summary','Need help?'),el('p','Use a suggested reply, or switch back to prepared conversation practice.'),guided,choices);
+ const replyActions=el('div',null,'studio-reply-actions');replyActions.append(help,send);form.append(input,replyActions);
  const dictation=el('p',null,'studio-dictation-tip'),mic=el('span',null,'studio-keyboard-mic');mic.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
  const dictationText=el('span');dictationText.append(el('strong','Prefer speaking? '),doc.createTextNode('Tap the microphone on your phone’s keyboard, speak English, check the text, then send. Available keyboards vary.'));dictation.append(mic,dictationText);
  const end=el('div',null,'studio-session-end');end.setAttribute('role','status');end.hidden=true;end.append(el('strong','That’s your practice, wrapped.'),el('p','Keep one useful expression. Try the scene again, or explore another situation.'));
  const audioSettings=el('details',null,'studio-audio-settings');audioSettings.append(el('summary','Audio options'),audio,audioNote);const sessionTools=el('div',null,'studio-session-tools');sessionTools.append(timerRow,audioSettings);
- root.append(topics,settings,goal,proNote,sessionTools,controls,note,status,progress,log,choices,form,dictation,end);
+ root.append(topics,settings,goal,proNote,sessionTools,controls,note,status,progress,log,form,dictation,end);
  let loadController=null,engine=null,loading=false,busy=false,mode='guided',turn=0,generation=0,messages=[],tickHandle=null,ended=false,speakingButton=null,speechGeneration=0;
  const session=createStudioSession(level.value,{now:()=>win.Date.now()}),selected=()=>STUDIO_SCENES.find(value=>value.id===scene.value)||STUDIO_SCENES[0];
  function stopSpeech(){speechGeneration++;if(audioAvailable)win.speechSynthesis.cancel();if(speakingButton){speakingButton.textContent='Listen';speakingButton.setAttribute('aria-pressed','false');speakingButton=null;}}
@@ -54,7 +56,7 @@ export function createStudioRoleplay(doc,{engineFactory}){
   catch(error){if(ticket===generation)status.textContent='The conversation paused. Try again, or choose Guided practice.';}finally{if(ticket===generation)idle(false);}
  }
  form.onsubmit=event=>{event.preventDefault();if(form.reportValidity())submit();};input.onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit();}};scene.onchange=level.onchange=reset;
- restart.onclick=()=>{if(loading){generation++;loadController?.abort();loadController=null;loading=false;ai.disabled=false;progress.hidden=true;status.textContent='Guided practice · ready when you are.';}reset();};
+ restart.onclick=()=>{if(loading){generation++;loadController?.abort();loadController=null;loading=false;ai.disabled=false;progress.hidden=true;status.textContent='Ready to practise. Suggested replies are in Need help?.';}reset();};
  function modeButtons(){guided.setAttribute('aria-pressed',String(mode==='guided'));ai.setAttribute('aria-pressed',String(mode==='ai'));}
  ai.onclick=async()=>{
   if(loading)return;pauseClock();if(engine){mode='ai';modeButtons();status.textContent='On-device AI · AI replies can be imperfect.';reset();return;}loading=true;const controller=new win.AbortController();loadController=controller;const ticket=++generation;ai.disabled=true;progress.hidden=false;status.textContent='Checking your device…';idle(true);stopSpeech();
@@ -64,7 +66,7 @@ export function createStudioRoleplay(doc,{engineFactory}){
  };
  guided.onclick=()=>{generation++;loadController?.abort();loadController=null;loading=false;ai.disabled=false;progress.hidden=true;engine?.interrupt();mode='guided';modeButtons();status.textContent='Guided practice · prepared prompts to help you keep speaking.';reset();};
  auto.onchange=()=>{if(!auto.checked)stopSpeech();};accent.onchange=stopSpeech;
- const stop=()=>{const paused=mode==='ai'||loading;generation++;loadController?.abort();loadController=null;engine?.interrupt();if(engine){engine.dispose().catch(()=>{});engine=null;}loading=false;mode='guided';modeButtons();ai.disabled=false;ai.textContent='Try free AI';progress.hidden=true;pauseClock();stopSpeech();idle(false);status.textContent=paused?'AI paused. Guided practice is ready; choose Try free AI to start it again.':'Guided practice · ready when you are.';};
+ const stop=()=>{const paused=mode==='ai'||loading;generation++;loadController?.abort();loadController=null;engine?.interrupt();if(engine){engine.dispose().catch(()=>{});engine=null;}loading=false;mode='guided';modeButtons();ai.disabled=false;ai.textContent='Try free AI';progress.hidden=true;pauseClock();stopSpeech();idle(false);status.textContent=paused?'AI paused. Guided practice is ready; choose Try free AI to start it again.':'Ready to practise. Suggested replies are in Need help?.';};
  function open(){
   topic=STUDIO_TOPICS[0].id;
   level.value=STUDIO_LEVELS[0].id;
@@ -72,6 +74,7 @@ export function createStudioRoleplay(doc,{engineFactory}){
   auto.checked=false;
   audioSettings.open=false;
   note.open=false;
+  help.open=false;
   fillScenes();
   reset();
  }

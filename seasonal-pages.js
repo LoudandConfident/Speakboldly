@@ -3,8 +3,9 @@ import {renderSeasonalFlourish} from './seasonal-flourish.js?v=christmas-119';
 import {themeForDate} from './seasonal-theme-data.js?v=christmas-122';
 import {seasonalThemeSettings,refreshSeasonalThemes} from './seasonal-theme-settings.js?v=christmas-122';
 
-const headings=['#courses .courses-heading','#portal-content .learning-space-heading'];
+const headings=['#portal-content .learning-space-heading'];
 export function initializeSeasonalPages(doc,now=new Date()){
+ doc.querySelector('#courses .section-seasonal-decoration')?.remove();doc.querySelector('#courses .seasonal-page-heading')?.classList.remove('seasonal-page-heading');
  const theme=themeForDate(now,seasonalThemeSettings());
  for(const selector of headings){
   const heading=doc.querySelector(selector);if(!heading)continue;

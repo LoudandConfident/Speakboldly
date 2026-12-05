@@ -1,0 +1,160 @@
+/* Story practice adds two rooms to the existing Studio, using its original palette. */
+html body #portal-studio .studio-room-card{min-height:208px;gap:7px;padding:15px 20px}
+html body #portal-studio .studio-room-art{width:82px;height:68px;margin:0}
+html body #portal-studio .studio-room-art svg{width:100%;height:100%}
+html body #portal-studio .studio-room-title{font:600 20px/1.3 'DM Sans',Arial,sans-serif}
+html body #portal-studio .studio-room-copy{font-size:12px;line-height:1.6;max-width:34ch}
+html body #portal-studio .studio-room-action{font-size:11px;margin-top:auto}
+html body #portal-studio .studio-room-card-story{border-radius:20px 20px 40px 20px;background:#f3f3e7}
+html body #portal-studio .studio-room-card-shorter{border-radius:20px 20px 20px 40px;background:#e8eedb}
+.studio-story-room{width:100%;max-width:1080px;margin:0 auto;color:#193c32}
+.story-room-heading h3{font:600 25px/1.3 'DM Sans',Arial,sans-serif;margin:0 0 7px}
+.story-room-heading>p{font-size:13px;line-height:1.65;max-width:78ch;margin:0 0 14px}
+.story-stepper{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:12px;margin:0 0 20px}
+html body #portal-studio .story-step{border:0;border-bottom:2px solid #d4dec6;border-radius:0;background:none;box-shadow:none;color:#67795c;font:500 12px/1.5 'DM Sans',Arial,sans-serif;text-align:left;padding:8px 0;min-height:36px;cursor:pointer}
+html body #portal-studio .story-step[aria-pressed=true]{border-color:#557836;color:#193c32;font-weight:700}
+html body #portal-studio .story-step:disabled{opacity:.45;cursor:default}
+.story-room-layout{display:grid;grid-template-columns:1.12fr 1fr;gap:28px;align-items:start}
+.story-room-layout>*{min-width:0}.story-source-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.studio-story-room h4{font:600 18px/1.4 'DM Sans',Arial,sans-serif;margin:0}
+html body #portal-studio .studio-story-room h4{font:600 19px/1.4 'DM Sans',Arial,sans-serif!important}
+.story-start-mobile{display:none!important}
+.story-scene-arrow svg{display:block;margin:auto}
+.studio-room-nav button svg{display:block;flex:none;margin-right:6px}
+.story-source-title>span{font-size:8px;letter-spacing:1.2px;white-space:nowrap;color:#718363}
+.story-scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;position:relative}
+.story-scene{margin:0;min-width:0}.story-scene-art{width:100%;aspect-ratio:1;overflow:hidden;border-radius:10px}.story-scene-art svg{display:block;width:100%;height:100%}
+.story-scene figcaption{display:flex;align-items:baseline;gap:6px;font:500 10px/1.45 'DM Sans',Arial,sans-serif;padding:7px 1px 0;min-height:36px}
+.story-scene-number{display:grid;place-items:center;flex:none;min-width:17px;height:17px;border-radius:50%;background:#dce7c6;color:#193c32;font-size:9px}
+.story-scene-nav{display:none}
+html body #portal-studio .story-source{border:0;border-top:1px solid #d3ddc8;padding:12px 0 0;margin:13px 0 0;background:none;box-shadow:none;border-radius:0}
+.story-source>summary{font:600 12px/1.5 'DM Sans',Arial,sans-serif;cursor:pointer}
+.story-source>p{font-size:12px;line-height:1.8;margin:9px 0;white-space:pre-wrap}
+.story-source>small,.story-credit{display:block;font-size:9px;line-height:1.6;color:#718363;margin-top:7px}
+.story-source-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+html body #portal-studio .story-source-chip{font:11px/1.4 'DM Sans',Arial,sans-serif;border:1px solid #bccdac;border-radius:999px;padding:7px 10px;background:#faf9f4;color:#193c32;cursor:pointer}
+.story-source-chip[aria-pressed=true]{background:#e0e9ce!important}.story-source-chip:disabled{opacity:.45;cursor:default}
+.story-example{border:0!important;background:none!important;box-shadow:none!important;margin:10px 0 0!important;padding:0!important}.story-example>summary{font-size:11px;cursor:pointer}.story-example>p{font-size:12px;line-height:1.8;margin:8px 0}
+.story-task-kicker{font-size:9px;letter-spacing:1.3px;color:#718363;display:block;margin-bottom:12px}
+.story-read-panel{padding:18px 20px;border-left:2px solid #bed29d;background:#f1f4e8;border-radius:0 16px 16px 0}
+.story-read-panel>p{font-size:13px;line-height:1.8;margin:10px 0 16px}
+.studio-story-room :is(.story-write-panel,.story-listen-panel)>label{display:grid;gap:8px;font-size:14px;font-weight:500}
+html body #portal-studio .studio-story-room textarea{box-sizing:border-box;width:100%;height:170px!important;min-height:130px!important;max-height:300px!important;resize:vertical;border:1px solid #b5c79f;border-radius:12px;background:#fffef8;padding:12px 14px;color:#193c32;font:16px/1.65 'DM Sans',Arial,sans-serif}
+.story-listen-panel>label>strong{font-size:13px;font-weight:600}
+html body #portal-studio .studio-story-room .button{font-size:12px;min-height:39px;padding:9px 13px;margin:0}
+.studio-story-room .story-word-count{font-size:11px;line-height:1.6;color:#617157;margin:7px 0}
+.story-small-note,.story-ai-note{font-size:11px!important;line-height:1.65!important;color:#617157;margin:8px 0}
+.story-ai-note{margin:10px 0 0}.story-ai-actions{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 10px}
+.story-auto-check{display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.6;margin:9px 0}
+.story-auto-check input{margin:0;width:16px;height:16px;accent-color:#557836}
+.studio-story-room progress{display:block;box-sizing:border-box;width:100%;height:6px;accent-color:#557836;margin:10px 0}
+.story-room-status{font-size:12px;line-height:1.65;color:#3f6636;margin:12px 0;min-height:1.6em}
+.story-about{border:0!important;padding:0!important;background:none!important;box-shadow:none!important;margin:10px 0 0!important}
+.story-about summary{font-size:10px;line-height:1.6;color:#617157;cursor:pointer}.story-about p{font-size:11px;line-height:1.8;color:#617157;margin:8px 0}
+.story-compare{border:0!important;border-top:1px solid #d3ddc8!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:10px 0 0!important;margin:12px 0 16px!important}
+.story-compare>summary{font-size:11px;font-weight:600;cursor:pointer}.story-compare>strong{display:block;font-size:10px;font-weight:600;margin-top:12px}
+.story-compare>p{font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0}
+.story-compare mark{background:#dcebb9;color:#193c32;border-radius:2px;padding:0 2px}
+.story-listen-panel>h4{font-size:15px;margin:16px 0 10px}
+.story-voice-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:stretch}
+.story-accent-button,.story-voice-stop{border:1px solid #adbf98;border-radius:10px;padding:10px 11px;min-height:40px;background:#e5edd6;color:#193c32;font:500 12px/1.4 'DM Sans',Arial,sans-serif;cursor:pointer}
+.story-voice-stop{background:none;font-size:11px;padding-inline:9px}.studio-story-room button:disabled{opacity:.45;cursor:default}
+.story-repeat-guide{font-size:12px;line-height:1.7;margin:10px 0;color:#3b5738}
+.story-listen-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.story-short-timer{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;border-top:1px solid #d3ddc8;padding-top:13px;margin-top:15px}
+.story-short-timer>strong{font:600 24px/1.2 'DM Sans',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.story-short-timer>p{grid-column:1/-1;font-size:10px;line-height:1.6;color:#718363;margin:0}
+.studio-story-room [hidden]{display:none!important}
+.studio-story-room :is(button,textarea,summary,input):focus-visible{outline:2px solid #70914c;outline-offset:3px}
+@media(max-width:850px) and (min-width:681px){.story-room-layout{grid-template-columns:1fr 1fr;gap:18px}.story-scenes{grid-template-columns:repeat(2,minmax(0,1fr))}.story-source-title{flex-wrap:wrap;gap:4px}.story-source-title>span{font-size:7px}}
+@media(max-width:680px){
+ .studio-room-grid{gap:10px}.studio-room-intro{font-size:12px!important}
+ html body #portal-studio .studio-room-card{padding:12px 9px;min-height:192px;gap:7px}
+ html body #portal-studio .studio-room-art{width:63px;height:53px}
+ html body #portal-studio .studio-room-title{font-size:16px}
+ html body #portal-studio .studio-room-copy{font-size:10.5px;line-height:1.55}
+ html body #portal-studio .studio-room-action{font-size:10px}
+ .story-room-heading h3{font-size:21px}.story-room-heading>p{font-size:12px;margin-bottom:12px}
+ .story-stepper{gap:8px;margin-bottom:15px}html body #portal-studio .story-step{font-size:10px;min-height:38px}
+ .story-room-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .story-start-mobile:not([hidden]){display:inline-flex!important;margin:0 0 14px!important}
+ .story-read-panel{display:none!important}
+ .story-source-title{margin-bottom:9px}.studio-story-room h4{font-size:17px}.story-source-title>span{font-size:7px}
+ html body #portal-studio .studio-story-room h4{font-size:19px!important}.story-source-title>span{display:none}
+ .story-scenes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;padding:0 16px 0 0}
+ .story-scenes::-webkit-scrollbar{display:none}.story-scene{flex:0 0 calc(100% - 16px);scroll-snap-align:start}
+ .story-scene-art{max-height:184px;aspect-ratio:3/2}
+ .story-scene figcaption{font-size:12px;padding-top:8px;min-height:24px;align-items:center;gap:8px}.story-scene-number{width:20px;height:20px;font-size:10px}
+ .story-scene-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 0;font-size:11px;color:#617157}
+ .story-scene-arrow{width:34px;height:30px;border:1px solid #c2d0b3;border-radius:8px;background:#f4f6eb;color:#193c32;font:16px 'DM Sans',Arial,sans-serif;cursor:pointer}
+ html body #portal-studio .story-source{margin-top:10px;padding-top:10px}.story-source>p{font-size:12px;line-height:1.75}
+ .story-credit{font-size:8px}.story-read-panel{padding:15px 17px}.story-read-panel>p{font-size:12px}
+ html body #portal-studio .studio-story-room textarea{height:155px!important;min-height:125px!important;padding:11px 12px;font-size:16px;line-height:1.55}
+ html body #portal-studio .studio-story-room .button{font-size:11px;padding:9px 10px;min-height:40px}
+ .studio-story-room :is(.story-write-panel,.story-listen-panel)>label{font-size:13px}
+ .story-ai-actions{gap:7px}.story-small-note,.story-ai-note{font-size:10.5px!important;line-height:1.65!important}
+ .story-auto-check{font-size:10.5px}.story-voice-actions{gap:6px}.story-accent-button{font-size:11px;padding:10px 8px}.story-voice-stop{font-size:10px;padding-inline:8px}
+ .story-repeat-guide{font-size:11px}.story-room-status{font-size:11px}.story-short-timer{gap:8px}.story-short-timer>strong{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){.story-scenes{scroll-behavior:auto!important}}
+
+/* Second sample: adult editorial art, room rows and one scene at a time on phones. */
+.story-current-line,.story-reference-toggle{display:none}
+@media(max-width:680px){
+ html body #students-portal.learning-section-open{padding-left:20px!important;padding-right:20px!important}
+ html body #students-portal #portal-content{padding-left:0!important;padding-right:0!important}
+ html body #portal-studio .studio-room-intro{font:400 13px/1.5 'DM Sans',Arial,sans-serif!important;margin:0 0 15px!important;text-align:left}
+ html body #portal-studio .studio-room-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ html body #portal-studio .studio-room-card{position:relative;display:grid;grid-template-columns:55px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;text-align:left;gap:5px 14px;min-height:108px;padding:14px 15px;border-radius:16px 25px 16px 16px;box-shadow:0 3px 0 #193c3208}
+ html body #portal-studio .studio-room-card-roleplay{border-radius:25px 16px 16px 16px}
+ html body #portal-studio .studio-room-card-story{border-radius:16px 16px 25px 16px}
+ html body #portal-studio .studio-room-card-shorter{border-radius:16px 16px 16px 25px}
+ html body #portal-studio .studio-room-art{grid-column:1;grid-row:1/3;width:55px;height:58px;align-self:center;margin:0}
+ html body #portal-studio .studio-room-title{grid-column:2;grid-row:1;min-height:0;font:600 17px/1.35 'DM Sans',Arial,sans-serif;padding-right:34px;letter-spacing:-.15px}
+ html body #portal-studio .studio-room-copy{grid-column:2;grid-row:2;max-width:none;font:400 12px/1.5 'DM Sans',Arial,sans-serif}
+ html body #portal-studio .studio-room-action{display:none}
+ html body #portal-studio .studio-room-card>.studio-free-badge{position:absolute;right:12px;top:12px;margin:0;font-size:9px;padding:3px 5px}
+ .studio-room-nav{margin-bottom:14px}
+ .story-room-heading h3{font-size:23px!important;letter-spacing:-.5px;margin-bottom:6px}
+ .story-room-heading>p{font-size:12px;line-height:1.65;margin-bottom:10px}
+ .story-stepper{margin-bottom:14px;gap:12px;grid-template-columns:1fr 1fr 1.25fr}
+ html body #portal-studio .story-step{font-size:11px;min-height:38px}
+ .story-source-title{margin-bottom:9px}
+ html body #portal-studio .story-source-title h4{font-size:14px!important}
+ .story-room-layout{gap:12px}
+ .story-scenes{padding:0;gap:12px}
+ .story-scene{flex-basis:100%}
+ .story-scene-art{aspect-ratio:1.4;max-height:230px;border-radius:12px}
+ .story-scene figcaption{font-size:12px;min-height:24px;line-height:1.4}
+ .story-current-line{display:block;margin:10px 0 14px;font:400 14px/1.65 'DM Sans',Arial,sans-serif;min-height:4.95em}
+ .story-scene-nav{justify-content:space-between;gap:12px;margin:10px 0}
+ .story-scene-arrow{width:42px;height:38px;border-radius:10px}
+ html body #portal-studio .story-start-mobile:not([hidden]){display:flex!important;justify-content:center;width:100%;margin:0 0 14px!important;min-height:42px;font-size:12px}
+ .studio-story-room:not([data-stage=read]) .story-current-line{display:none}
+ .studio-story-room[data-reference=closed] .story-visual-panel{display:none}
+ html body #portal-studio .story-reference-toggle:not([hidden]){display:inline-flex;align-items:center;min-height:38px;margin:0 0 14px;border:1px solid #bbcbaa;border-radius:8px;padding:8px 12px;color:#3b5738;background:transparent;font:500 11px/1.5 'DM Sans',Arial,sans-serif;cursor:pointer}
+ html body #portal-studio .story-source{margin-top:0;padding-top:12px}
+ .story-credit{font-size:9px;line-height:1.6}
+ .story-task-panel>.story-room-status:empty{display:none}
+ .story-about{margin-top:8px!important}
+ html body #portal-studio .studio-story-room textarea{height:175px!important;font-size:16px}
+}
+@media(max-width:360px){
+ html body #students-portal.learning-section-open{padding-left:16px!important;padding-right:16px!important}
+ html body #portal-studio .studio-room-card{grid-template-columns:44px minmax(0,1fr);gap:5px 10px;padding:13px 12px;min-height:108px}
+ html body #portal-studio .studio-room-art{width:44px;height:50px}
+ html body #portal-studio .studio-room-title{font-size:16px}
+ html body #portal-studio .studio-room-copy{font-size:11.5px}
+ .story-scene-art{aspect-ratio:1.35;max-height:206px}
+ .story-current-line{font-size:13px;min-height:5em}
+}
+
+html body #students-portal #portal-studio .story-scene-art svg{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;display:block}
+html body #students-portal #portal-studio .story-room-heading h3{font:600 26px/1.3 'DM Sans',Arial,sans-serif!important;letter-spacing:-.5px;margin:0 0 7px}
+@media(max-width:680px){html body #students-portal #portal-studio .story-room-heading h3{font-size:23px!important}}
+@media(max-width:680px){
+ html body #students-portal #portal-content #portal-studio.studio-open{padding:0!important}
+ html body #students-portal:has(#portal-studio.studio-open:not([hidden])) .learning-space-heading{margin-bottom:6px!important}
+ html body #students-portal:has(#portal-studio.studio-open:not([hidden])) #portal-content{padding-top:6px!important}
+ .story-scene-art{max-height:210px}
+}

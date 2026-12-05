@@ -14,13 +14,14 @@ export function initializeLearningCardGroups(doc){
   const titleElement=card.querySelector('.learning-space-card-title'),descriptionElement=card.querySelector('.learning-space-card-description');
   titleElement.textContent=title;titleElement.hidden=false;
   descriptionElement.textContent=description;descriptionElement.hidden=true;
-  card.setAttribute('aria-label',enrolledTabs.has(key)?title+' · Enrolled':title);
+  card.setAttribute('aria-label',enrolledTabs.has(key)?title+' · Enrolled clients · Locked':title);
   card.title=title;
   if(key==='contact')card.querySelector('[data-card-glyph]').innerHTML=coachArt;
   if(enrolledTabs.has(key)){
    const badge=card.querySelector('.student-zone-enrolled-badge')||card.appendChild(doc.createElement('span'));
-   badge.className='student-zone-enrolled-badge';badge.textContent='Enrolled';
-   const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('aria-hidden','true');icon.innerHTML='<path d="M5 7V5a3 3 0 0 1 6 0v2m-7 0h8v7H4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';if(key!=='exams')badge.prepend(icon);
+   badge.className='student-zone-enrolled-badge';badge.textContent='Enrolled · Locked';
+   card.classList.add('is-enrolled-locked');card.classList.remove('portal-feature-closed');card.disabled=false;
+   const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('aria-hidden','true');icon.innerHTML='<path d="M5 7V5a3 3 0 0 1 6 0v2m-7 0h8v7H4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';badge.prepend(icon);
   }
  }
  const order=['mission','monthly','studio','material','exercises','exams','calendar','contact'];let queued=false;
