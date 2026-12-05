@@ -19,8 +19,18 @@ html body:has(#home[data-view]:not([hidden])) #page-down-arrow{display:none!impo
  html body main #home[data-view]:not([hidden]){display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:var(--home-viewport-space,calc(100svh - 92px))!important}
  html body main #home[data-view]:not([hidden])>.hero{height:100%!important;max-height:100%!important;aspect-ratio:auto!important}
 }
+html body main #home[data-view] .home-bottom-row .page-signature>.home-mobile-credentials{display:none!important}
 @media(max-width:680px){
- html body main #home[data-view] .hero>.home-cover-benefits{display:none!important}
+ html body main #home[data-view] .hero>.home-cover-benefits,
+ html body main #home[data-view] .home-action-stack>.home-seasonal-flourish,
+ html body main #home[data-view] .home-bottom-row>.home-whitespace-doodles,
+ html body main #home[data-view] .home-bottom-row .beyond-entry-arrow,
+ html body main #home[data-view] .home-bottom-row .beyond-entry::after,
+ html body main #home[data-view] .home-bottom-row .page-signature>span:not(.home-mobile-credentials),
+ html body main #home[data-view] .home-bottom-row .page-signature>small{display:none!important}
+ html body main #home[data-view]:not([hidden])>.home-bottom-row{grid-template-columns:minmax(0,1fr) auto!important;min-height:48px!important}
+ html body main #home[data-view] .home-bottom-row .page-signature>.home-mobile-credentials{display:block!important}
+ html body main #home[data-view] .home-bottom-row .beyond-entry-label{opacity:1;transform:none}
 }
 @media(max-width:680px) and (pointer:coarse){
  html body main #home[data-view]:not([hidden]){display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:calc(100svh - var(--home-top-space,72px))!important}
