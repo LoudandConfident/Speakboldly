@@ -30,7 +30,10 @@ export function initializePublicTabAddresses(doc,win){
   if(view==='daily-quote'){const requested=new URLSearchParams(win.location.search);for(const key of ['motivation-entry','motivation'])if(requested.has(key))url.searchParams.set(key,requested.get(key));}
   if(!target.includes('?')&&view!=='daily-quote'){const search=new URLSearchParams(win.location.search);for(const key of ['motivation-entry','daily-motivation','motivation'])search.delete(key);url.search=search.toString();}url.hash=hash;
   const destination=url.pathname+url.search+url.hash;if(win.location.pathname+win.location.search+win.location.hash!==destination)win.history.replaceState(null,'',destination);
-  const card=learningHubRoute(learningCardFromHash(hash)),title=card?card.title+' | Speak Boldly':PUBLIC_TAB_ROUTES[view]?.title;if(title)doc.title=view==='boldly-notes'&&hash.includes('/')?title+' | '+(doc.querySelector('[data-notes-reader]>h2')?.textContent||'Read the blog'):title;
+  const panel=learningCardFromHash(hash),card=learningHubRoute(panel);
+  const studioTitle=panel==='studio'?doc.querySelector('#portal-studio:not([hidden])')?.dataset.studioTitle:null;
+  const title=studioTitle||(card?card.title+' | Speak Boldly':PUBLIC_TAB_ROUTES[view]?.title);
+  if(title)doc.title=view==='boldly-notes'&&hash.includes('/')?title+' | '+(doc.querySelector('[data-notes-reader]>h2')?.textContent||'Read the blog'):title;
  }
  const later=()=>win.queueMicrotask(sync);win.addEventListener('hashchange',later);doc.addEventListener('sb-public-share-url',later);later();
 }

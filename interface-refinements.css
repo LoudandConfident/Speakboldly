@@ -452,7 +452,29 @@ html body main #home .beyond-entry-label{font:400 9px/1.4 'DM Sans',Arial,sans-s
 html body main #home .beyond-entry-arrow{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #a8b39b;border-radius:50%;background:#edf0e633}
 html body main #home .beyond-entry svg{display:block;width:18px;height:18px}
 html body main #home .beyond-entry:focus-visible{outline:2px solid #193c32;outline-offset:4px}
-@media(hover:hover) and (pointer:fine){html body main #home .beyond-entry-label,html body main #home .beyond-entry-arrow{opacity:0;transform:translateY(-5px);transition:opacity .2s,transform .25s}html body main #home .home-bottom-row:hover .beyond-entry-label,html body main #home .home-bottom-row:hover .beyond-entry-arrow,html body main #home .home-bottom-row:focus-within .beyond-entry-label,html body main #home .home-bottom-row:focus-within .beyond-entry-arrow{opacity:1;transform:translateY(0)}html body main #home .beyond-entry:hover .beyond-entry-arrow{background:#e5ecdd;border-color:#193c32;transform:translateY(3px)}}
+@media (hover:hover) and (pointer:fine) {
+ html body main #home .beyond-entry:hover .beyond-entry-arrow {background:#e5ecdd;border-color:#193c32}
+}
+html body>header>.beyond-compact-link {display:none}
+@media (min-width:681px) and (max-width:1100px) {
+ html:not([data-phone-desktop]) body:has(#home[data-view]:not([hidden]))>header>.beyond-compact-link {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  margin-left:auto;
+  padding:0 12px;
+  color:#193c32;
+  font-size:14px;
+  text-decoration:none;
+ }
+ html:not([data-phone-desktop]) body:has(#home[data-view]:not([hidden]))>header #main-navigation .beyond-nav-link {
+  display:none!important;
+ }
+}
+@media (max-width:680px) {
+ html body>header #main-navigation .beyond-nav-link {display:none!important}
+}
+html body>header>.beyond-compact-link:hover {text-decoration:underline}
 @media(max-width:680px){html body main #home .home-bottom-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(88px,.6fr);gap:14px;align-items:center}html body main #home .home-bottom-row>.page-signature{min-width:0;width:auto!important;transform:none!important;overflow-wrap:anywhere}html body main #home .home-bottom-row>.beyond-entry{margin-left:0;min-height:44px;gap:8px;justify-content:flex-end}html body main #home .beyond-entry-label{font-size:8px;letter-spacing:1.1px}}
 @media(prefers-reduced-motion:reduce){html body main #home .beyond-entry-label,html body main #home .beyond-entry-arrow{transition:none!important;transform:none!important}}
 
@@ -464,7 +486,7 @@ html body main #home .beyond-entry-arrow{flex-basis:44px;width:44px;height:44px;
 html body main #home .beyond-entry svg{width:37px;height:37px}
 html body main #home .beyond-b-tail{transition:transform .25s;transform-origin:center}
 html body main #home .beyond-entry:hover .beyond-b-tail{transform:translateY(2px)}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){html body main #home .home-bottom-row:hover .beyond-entry-arrow{animation:beyond-b-pop .4s ease both}@keyframes beyond-b-pop{0%{opacity:0;transform:translateY(-6px) rotate(-9deg) scale(.85)}65%{opacity:1;transform:translateY(3px) rotate(4deg) scale(1.04)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){html body main #home .beyond-entry:hover .beyond-entry-arrow{animation:beyond-b-pop .4s ease both}@keyframes beyond-b-pop{0%{opacity:0;transform:translateY(-6px) rotate(-9deg) scale(.85)}65%{opacity:1;transform:translateY(3px) rotate(4deg) scale(1.04)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}}
 @media(max-width:680px){html body main #home .home-bottom-row{grid-template-columns:minmax(0,1fr) minmax(120px,.7fr)}html body main #home .beyond-entry-label{font-size:8px;letter-spacing:1px}html body main #home .beyond-entry-caption{font-size:9px;max-width:73px}html body main #home .beyond-entry-arrow{width:38px;height:38px;flex-basis:38px}html body main #home .beyond-entry svg{width:32px;height:32px}}
 html body #boldly-notes .blog-post-coming-soon .boldly-note-main-link{cursor:default}
 html body #boldly-notes .blog-post-coming-soon :is(h3,time,.boldly-note-main-link>p){opacity:.38}

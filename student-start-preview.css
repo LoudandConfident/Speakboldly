@@ -109,6 +109,16 @@ html body main #courses #course-grid .course-body{
  .home-proof-strip figcaption a svg{flex:none}
 }
 
+/* The cover is the first screen. The review and practice copy follows it. */
+html body main #home[data-view]:not([hidden])>.hero{
+ min-height:max(0px,calc(100svh - var(--home-top-space,92px)))!important;
+}
+@media(max-width:680px){
+ html body main #home[data-view]:not([hidden])>.hero{
+  min-height:max(0px,calc(100svh - var(--home-top-space,72px)))!important;
+ }
+}
+
 /* Learning Hub dashboard and its booking and coach footer. */
 html body #students-portal #portal-content .learning-space-destinations[data-audience-layout]{
  grid-template-columns:1fr!important;gap:24px!important;max-width:1040px!important;padding-inline:clamp(16px,4vw,32px)!important;

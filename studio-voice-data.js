@@ -53,18 +53,31 @@ const prompts=[
  ]
 ];
 export function voiceDateKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
-export function dailyVoiceTasks(date=new Date()){
- const day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000),key=voiceDateKey(date);
- return prompts.map((pool,index)=>{const slot=((day+index*3)%pool.length+pool.length)%pool.length,[title,prompt]=pool[slot];return {id:key+'-'+index+'-'+slot,title,prompt};});
+export function dailyVoiceTask(date=new Date()){
+ const day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
+ const index=((day%prompts.length)+prompts.length)%prompts.length, pool=prompts[index];
+ const slot=((day+index*3)%pool.length+pool.length)%pool.length;
+ const [title,prompt]=pool[slot];
+ return {id:voiceDateKey(date)+'-'+index+'-'+slot,title,prompt};
 }
-export function voiceTaskReady(task){return task.spokenMs>=VOICE_MINUTE&&Boolean(task.text.trim())&&task.reviewed&&(task.us&&task.uk||task.audioSkipped)&&task.repeated;}
 export function loadVoiceDay(raw,date=new Date()){
- const tasks=dailyVoiceTasks(date),fresh={version:1,date:voiceDateKey(date),index:0,items:tasks.map(task=>({...task,text:'',spokenMs:0,reviewed:false,us:false,uk:false,audioSkipped:false,repeated:false,repeatText:'',complete:false}))};let data;
+ const prompt=dailyVoiceTask(date);
+ const task={...prompt,transcript:'',text:'',repeatText:'',spokenMs:0,spoken:false,reviewed:false,repeated:false};
+ const fresh={version:2,date:voiceDateKey(date),task};
+ let data;
  try{data=typeof raw==='string'?JSON.parse(raw):raw;}catch{return fresh;}
- if(!data||data.version!==1||data.date!==fresh.date||!Array.isArray(data.items))return fresh;
- for(let i=0;i<tasks.length;i++){const saved=data.items[i],item=fresh.items[i];if(saved?.id!==item.id)continue;item.text=String(saved.text||'').slice(0,6000);item.repeatText=String(saved.repeatText||'').slice(0,6000);item.spokenMs=Math.max(0,Math.min(VOICE_MINUTE,Number(saved.spokenMs)||0));item.reviewed=saved.reviewed===true&&Boolean(item.text.trim())&&item.spokenMs>=VOICE_MINUTE;for(const name of ['us','uk','audioSkipped','repeated'])item[name]=item.reviewed&&saved[name]===true;item.complete=saved.complete===true&&voiceTaskReady(item);}
- const first=fresh.items.findIndex(item=>!item.complete),limit=first===-1?4:first;fresh.index=Math.min(Math.max(0,Number.isInteger(data.index)?data.index:0),limit);return fresh;
+ if(data?.date!==fresh.date)return fresh;
+ const legacy=data.version===1;
+ const saved=legacy?(Array.isArray(data.items)?data.items.find(item=>item?.id===task.id):null):data.version===2?data.task:null;
+ if(saved?.id!==task.id)return fresh;
+ task.text=String(saved.text||'').slice(0,6000);
+ task.transcript=String((legacy?saved.text:saved.transcript)||'').slice(0,6000);
+ task.spokenMs=Math.max(0,Math.min(VOICE_MINUTE,Number(saved.spokenMs)||0));
+ task.spoken=legacy?task.spokenMs>=VOICE_MINUTE:saved.spoken===true;
+ task.reviewed=task.spoken&&saved.reviewed===true;
+ task.repeated=task.reviewed&&saved.repeated===true;
+ task.repeatText=task.repeated?String(saved.repeatText||'').slice(0,6000):'';
+ return fresh;
 }
-export function setVoiceText(task,value){const text=String(value).slice(0,6000);if(text!==task.text){task.text=text;task.reviewed=task.us=task.uk=task.audioSkipped=task.repeated=task.complete=false;task.repeatText='';}return text;}
 export function voiceForAccent(voices,accent){const language=accent==='us'?'en-us':'en-gb',matches=voices.filter(voice=>String(voice.lang).replace('_','-').toLowerCase()===language);return matches.find(voice=>/natural|google|microsoft/i.test(voice.name))||matches[0]||null;}
 export function voiceSpeechChunks(value,max=180){const words=String(value).trim().split(/\s+/).filter(Boolean),chunks=[];let part='';for(const word of words){if(part&&part.length+word.length+1>max){chunks.push(part);part='';}if(word.length>max){if(part){chunks.push(part);part='';}for(let i=0;i<word.length;i+=max)chunks.push(word.slice(i,i+max));}else part+=(part?' ':'')+word;}if(part)chunks.push(part);return chunks;}

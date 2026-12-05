@@ -1,83 +1,384 @@
-import {VOICE_STORAGE_KEY,VOICE_MINUTE,voiceDateKey,loadVoiceDay,setVoiceText,voiceTaskReady,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=voice-daily-138';
+import {VOICE_STORAGE_KEY,VOICE_MINUTE,voiceDateKey,loadVoiceDay,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=one-adventure-1';
 
 export function createVoiceLab(doc){
- const win=doc.defaultView,el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;},button=(text,cls='button light small')=>{const n=el('button',text,cls);n.type='button';return n;};
- const root=el('div',null,'studio-voice-lab'),header=el('div',null,'voice-day-heading'),heading=el('h3','Your voice. Five little adventures.'),dayCount=el('span',null,'voice-day-count');header.append(heading,dayCount);
- const intro=el('p','Speak for one minute. Edit your words. Listen in US and UK English, then say them again.','voice-day-intro'),tasks=el('div',null,'voice-task-tabs');tasks.setAttribute('role','group');tasks.setAttribute('aria-label','Today’s five speaking tasks');const taskButtons=[];
- for(let i=0;i<5;i++){const b=button('Task '+(i+1),'voice-task-tab');b.onclick=()=>chooseTask(i);taskButtons.push(b);tasks.append(b);}
- const stepper=el('ol',null,'voice-stepper');for(const text of ['Speak','Edit','Listen & repeat'])stepper.append(el('li',text));
- const taskHeading=el('h4'),prompt=el('p',null,'voice-task-prompt'),speakPanel=el('div',null,'voice-speak-panel'),clock=el('strong','1:00','voice-minute-clock');clock.setAttribute('role','timer');clock.setAttribute('aria-label','Speaking time remaining');clock.setAttribute('aria-live','off');
- const speakGuide=el('p','Keep talking about the prompt. Pauses are okay.'),record=button('Start my minute','button voice-record-button'),manual=button('Timer only'),live=el('p',null,'voice-live-text'),interim=el('p',null,'voice-interim');live.setAttribute('aria-label','Live transcript');const recordRow=el('div',null,'voice-record-actions');recordRow.append(record,manual);speakPanel.append(clock,speakGuide,recordRow,live,interim);
- const editPanel=el('div',null,'voice-edit-panel'),editLabel=el('label','Your words, in writing.'),text=el('textarea');text.rows=5;text.maxLength=6000;text.spellcheck=true;text.setAttribute('aria-label','Your editable transcript');text.placeholder='If your browser missed your words, type them here or use the microphone on your English keyboard.';editLabel.append(text);const reviewed=button('Text ready · listen next','button small');editPanel.append(editLabel,el('p','Correct anything you want to change. This version will be read aloud in both accents.','voice-small-note'),reviewed);
- const listenPanel=el('div',null,'voice-listen-panel'),corrected=el('blockquote',null,'voice-corrected-text'),accents=el('div',null,'voice-accent-grid'),us=button('Listen · US English','voice-accent-button'),uk=button('Listen · UK English','voice-accent-button'),usState=el('span'),ukState=el('span');us.setAttribute('aria-label','Listen in American English');uk.setAttribute('aria-label','Listen in British English');
- for(const [b,label,s]of [[us,'1. Try the American accent',usState],[uk,'2. Now try the British accent',ukState]]){const cell=el('div',null,'voice-accent-cell');cell.append(el('strong',label),b,s);accents.append(cell);}const voiceNote=el('p',null,'voice-small-note'),skipAudio=button('Continue without read-aloud');
- const repeatHeading=el('strong','3. Your turn again.'),repeatGuide=el('p','Repeat your edited words aloud. Listen again as often as you like.','voice-small-note'),repeatRecord=button('Record my repeat','button light small'),repeatTimer=el('span',null,'voice-repeat-timer'),repeatText=el('p',null,'voice-repeat-text'),repeatRow=el('div',null,'voice-record-actions');repeatRow.append(repeatRecord,repeatTimer);
- const selfLabel=el('label',null,'voice-self-check'),self=el('input');self.type='checkbox';selfLabel.append(self,doc.createTextNode('I repeated the text aloud.'));const playbackLabel=el('label','Choose a take'),takes=el('select');takes.setAttribute('aria-label','Choose your recording');playbackLabel.append(takes);const audio=el('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label','Your recorded voice');const playback=el('details',null,'voice-own-playback');playback.append(el('summary','Compare your recordings'),playbackLabel,audio,el('p','Recordings stay in this tab and disappear when you close or reload it.','voice-small-note'));playback.hidden=true;
- const next=button('Done · next task','button small'),editAgain=button('Edit my words'),listenActions=el('div',null,'voice-next-actions');listenActions.append(editAgain,next);listenPanel.append(corrected,accents,voiceNote,skipAudio,repeatHeading,repeatGuide,repeatRow,repeatText,selfLabel,playback,listenActions);
- const done=el('div',null,'voice-day-done');done.hidden=true;done.append(el('strong','Five tasks. A little more confidence.'),el('p','You’ve spoken, listened and tried again. Come back tomorrow for five new prompts.'));const revisit=button('Revisit today’s tasks');revisit.onclick=()=>chooseTask(0);done.append(revisit);
- const status=el('p',null,'voice-lab-status');status.setAttribute('role','status');const privacy=el('details',null,'voice-lab-about');privacy.append(el('summary','About transcription, voices & saving'),el('p','Browser transcription can mishear you and may use an online service. Read-aloud uses your device’s synthetic English voices, not human recordings or pronunciation scoring. Only your text and today’s progress are saved in this browser. Audio recordings are kept in this tab; this page does not upload them. If transcription is unavailable, use the speaking timer and type or dictate your words afterwards.'));
- root.append(header,intro,tasks,stepper,taskHeading,prompt,speakPanel,editPanel,listenPanel,done,status,privacy);
- const Mic=win.SpeechRecognition||win.webkitSpeechRecognition,canMedia=Boolean(win.navigator.mediaDevices?.getUserMedia),canSpeech=Boolean(win.speechSynthesis&&win.SpeechSynthesisUtterance);let storageOK=true,state,stage='speak',capture=null,tickHandle=null,speechToken=0,currentSpeech=null,active=true;const recordings=new Map();
- const now=()=>win.Date.now(),item=()=>state.items[state.index];
- function readDay(){let saved;try{saved=win.localStorage.getItem(VOICE_STORAGE_KEY);}catch{storageOK=false;}state=loadVoiceDay(saved,new win.Date());}
- function save(){try{win.localStorage.setItem(VOICE_STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}dayCount.textContent=state.items.filter(x=>x.complete).length+' / 5 done';}
- function stopAudio(){speechToken++;if(canSpeech)win.speechSynthesis.cancel();currentSpeech=null;audio.pause();us.textContent='Listen · US English';uk.textContent='Listen · UK English';}
- function stageForTask(){return item().reviewed?'listen':item().spokenMs>=VOICE_MINUTE?'edit':'speak';}
- function checkDay(){if(state.date===voiceDateKey(new win.Date()))return false;stop();for(const list of recordings.values())for(const take of list)win.URL.revokeObjectURL(take.url);recordings.clear();readDay();stage=state.items.every(x=>x.complete)?'done':stageForTask();return true;}
- function allVoices(){try{return canSpeech?win.speechSynthesis.getVoices():[];}catch{return [];}}
- function refreshVoices(){
-  const t=item(),voices=allVoices(),usVoice=voiceForAccent(voices,'us'),ukVoice=voiceForAccent(voices,'uk'),locked=Boolean(capture);us.disabled=locked||!canSpeech||!usVoice;uk.disabled=locked||!canSpeech||!ukVoice;usState.textContent=t.us?'Listened':usVoice?'Ready to listen':'US voice unavailable';ukState.textContent=t.uk?'Listened':ukVoice?'Ready to listen':'UK voice unavailable';skipAudio.hidden=Boolean(canSpeech&&usVoice&&ukVoice)||t.audioSkipped;
-  voiceNote.hidden=Boolean(canSpeech&&usVoice&&ukVoice&&!t.audioSkipped);voiceNote.textContent=t.audioSkipped?'Read-aloud skipped on this device. You can still practise saying your words.':!canSpeech?'This browser has no read-aloud. Continue without audio, or try another browser.':!usVoice||!ukVoice?'A matching English voice is missing. Add US / UK English voices in your device settings, or continue without read-aloud.':'These are your device’s US and UK English voices. Tap either button to listen again.';
+ const win=doc.defaultView;
+ const el=(tag,text,cls)=>{
+  const node=doc.createElement(tag);
+  if(text)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+ };
+ const button=(text,primary=false)=>{
+  const node=el('button',text,primary?'button small':'button light small');
+  node.type='button';
+  return node;
+ };
+ const root=el('div',null,'studio-voice-lab');
+ const heading=el('h3','Your voice. A little adventure.');
+ const speakPanel=el('section',null,'voice-practice-card');
+ const topic=el('h4'),prompt=el('p',null,'voice-prompt');
+ const clock=el('strong','1:00','voice-minute-clock');
+ clock.setAttribute('role','timer');
+ clock.setAttribute('aria-label','Speaking time remaining');
+ const speak=button('Speak',true),spoke=button('I spoke',true),next=button('Next',true);
+ speakPanel.append(topic,prompt,clock,el('p','Speak about the prompt for one minute.','voice-note'),speak,spoke,next);
+
+ const review=el('section',null,'voice-practice-card');
+ const reviewHeading=el('h4','Your words');
+ reviewHeading.tabIndex=-1;
+ const transcript=el('p',null,'voice-transcript');
+ const original=el('details',null,'voice-original');
+ const originalText=el('p',null,'voice-transcript');
+ original.append(el('summary','What the browser heard'),originalText);
+ const editor=el('form',null,'voice-editor');
+ const label=el('label','Your transcript');
+ const text=el('textarea');
+ text.rows=5;
+ text.maxLength=6000;
+ text.placeholder='Type what you said or use your keyboard’s English dictation.';
+ label.append(text);
+ const saveEdit=button('Save',true),cancelEdit=button('Cancel');
+ saveEdit.type='submit';
+ const editActions=el('div',null,'voice-actions');
+ editActions.append(saveEdit,cancelEdit);
+ editor.append(label,editActions);
+ const edit=button('Edit'),us=button('Listen US'),uk=button('Listen UK'),repeat=button('Repeat',true);
+ const actions=el('div',null,'voice-actions');
+ actions.append(edit,us,uk,repeat);
+ const ownAudio=el('label','Your recording','voice-own-playback');
+ const audio=el('audio');
+ audio.controls=true;
+ audio.preload='none';
+ ownAudio.append(audio);
+ const repeatClock=el('strong',null,'voice-minute-clock');
+ repeatClock.setAttribute('role','timer');
+ repeatClock.setAttribute('aria-label','Repeat time remaining');
+ const repeatNotes=el('p',null,'voice-repeat-notes');
+ const voiceNote=el('p',null,'voice-note');
+ review.append(reviewHeading,transcript,original,ownAudio,editor,actions,repeatClock,repeatNotes,voiceNote);
+
+ const status=el('p',null,'voice-lab-status');
+ status.setAttribute('role','status');
+ const about=el('details',null,'voice-lab-about');
+ about.append(el('summary','About transcription and audio'),el('p','Your browser may mishear words and may use an online transcription service. US and UK playback uses synthetic voices. You can compare what you recorded, what the browser heard, and what you edited. The transcript and recordings reset when you leave Voice Lab.'));
+ root.append(heading,speakPanel,review,status,about);
+
+ const Mic=win.SpeechRecognition||win.webkitSpeechRecognition;
+ const canRecord=Boolean(win.MediaRecorder&&win.navigator.mediaDevices?.getUserMedia);
+ const synth=win.SpeechSynthesisUtterance?win.speechSynthesis:null;
+ let state,capture=null,timer=null,editing=false,active=true,storageOK=true;
+ let recordingUrl='',speechToken=0,currentAccent=null;
+ const now=()=>win.Date.now();
+ const task=()=>state.task;
+
+ function readDay(){
+  let saved;
+  try{saved=win.localStorage.getItem(VOICE_STORAGE_KEY);}catch{storageOK=false;}
+  state=loadVoiceDay(saved,new win.Date());
  }
- function refreshActions(){const t=item(),heard=t.us&&t.uk||t.audioSkipped;repeatRecord.disabled=Boolean(capture)||!heard||!(canMedia||Mic);self.disabled=Boolean(capture)||!heard;next.disabled=Boolean(capture)||!voiceTaskReady(t);reviewed.disabled=!text.value.trim();next.textContent=state.index===4?'Finish today’s practice':'Done · next task';self.checked=t.repeated;}
- function refreshRecordings(){
-  const list=recordings.get(item().id)||[],selected=takes.value;takes.replaceChildren();for(let i=0;i<list.length;i++){const take=list[i];takes.append(new win.Option((take.kind==='repeat'?'Repeat':'First speaking')+' · take '+(i+1),take.url));}if(list.length){takes.value=list.some(t=>t.url===selected)?selected:list.at(-1).url;audio.src=takes.value;}else audio.removeAttribute('src');playback.hidden=!list.length;
+ function save(){
+  try{win.localStorage.setItem(VOICE_STORAGE_KEY,JSON.stringify(state));}catch{storageOK=false;}
+ }
+ function resetDay(){
+  if(state.date===voiceDateKey(new win.Date()))return;
+  stop();
+  active=true;
+  editing=false;
+  clearRecording();
+  readDay();
+  status.textContent='';
+  render();
+ }
+ function clearRecording(){
+  audio.pause();
+  audio.removeAttribute('src');
+  if(recordingUrl)win.URL.revokeObjectURL(recordingUrl);
+  recordingUrl='';
+ }
+ function stopSpeech(){
+  speechToken++;
+  if(currentAccent)synth?.cancel();
+  currentAccent=null;
+  us.textContent='Listen US';
+  uk.textContent='Listen UK';
+ }
+ function timeLabel(ms){
+  const seconds=Math.ceil(Math.max(0,ms)/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ }
+ function accentVoice(accent){return voiceForAccent(synth?.getVoices()||[],accent);}
+ function refreshVoices(){
+  const hasText=Boolean(task().text.trim());
+  const usVoice=accentVoice('us'),ukVoice=accentVoice('uk');
+  us.disabled=Boolean(capture)||!hasText||!usVoice;
+  uk.disabled=Boolean(capture)||!hasText||!ukVoice;
+  voiceNote.hidden=!hasText||Boolean(usVoice&&ukVoice);
+  voiceNote.textContent=!usVoice&&!ukVoice?'US and UK read-aloud are unavailable on this device.':
+   !usVoice?'US read-aloud is unavailable on this device.':'UK read-aloud is unavailable on this device.';
  }
  function render(){
-  const t=item(),busy=Boolean(capture),first=state.items.findIndex(x=>!x.complete);root.dataset.stage=stage;dayCount.textContent=state.items.filter(x=>x.complete).length+' / 5 done';taskHeading.textContent='Task '+(state.index+1)+' · '+t.title;prompt.textContent=t.prompt;tasks.hidden=stage==='done';stepper.hidden=stage==='done';taskHeading.hidden=stage==='done';prompt.hidden=intro.hidden=stage!=='speak';speakPanel.hidden=stage!=='speak';editPanel.hidden=stage!=='edit';listenPanel.hidden=stage!=='listen';done.hidden=stage!=='done';[...stepper.children].forEach((n,i)=>{if(i===['speak','edit','listen'].indexOf(stage))n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');});
-  taskButtons.forEach((b,i)=>{b.disabled=busy||(!state.items[i].complete&&first!==-1&&i>first);b.textContent=(state.items[i].complete?'✓ ':'')+'Task '+(i+1);b.setAttribute('aria-pressed',String(i===state.index));b.setAttribute('aria-label','Task '+(i+1)+(state.items[i].complete?' · completed':''));});text.value=t.text;corrected.textContent=t.text;live.textContent=t.text||'Your live transcript will appear here.';repeatText.textContent=t.repeatText?'This time your browser heard: '+t.repeatText:'';clock.textContent='0:'+String(Math.ceil(Math.max(0,VOICE_MINUTE-t.spokenMs)/1000)).padStart(2,'0');if(t.spokenMs===0)clock.textContent='1:00';record.textContent=t.spokenMs?'Continue my minute':'Start my minute';record.disabled=busy||!(canMedia||Mic);manual.disabled=busy;manual.hidden=busy;manual.setAttribute('aria-label',t.spokenMs?'Continue with a speaking timer':'Use a speaking timer instead');repeatRecord.textContent='Record my repeat';repeatTimer.textContent='';editAgain.disabled=busy;refreshVoices();refreshActions();refreshRecordings();
+  const t=task();
+  root.dataset.stage=t.reviewed?'review':'speak';
+  speakPanel.hidden=t.reviewed;
+  review.hidden=!t.reviewed;
+  topic.textContent=t.title;
+  prompt.textContent=t.prompt;
+  clock.textContent=timeLabel(VOICE_MINUTE-t.spokenMs);
+  speak.hidden=Boolean(capture)||t.spoken||t.spokenMs>=VOICE_MINUTE;
+  spoke.hidden=t.spoken||(!capture&&t.spokenMs<VOICE_MINUTE);
+  spoke.disabled=Boolean(capture&&(capture.started===null||capture.stopping));
+  next.hidden=!t.spoken||Boolean(capture);
+  transcript.hidden=editing;
+  transcript.textContent=t.text||'No words were transcribed. Tap Edit to add what you said.';
+  original.hidden=editing||!t.transcript||t.transcript===t.text;
+  originalText.textContent=t.transcript;
+  ownAudio.hidden=!recordingUrl||Boolean(capture);
+  editor.hidden=!editing;
+  actions.hidden=editing;
+  edit.disabled=Boolean(capture);
+  repeat.textContent=capture?.kind==='repeat'?'I repeated':'Repeat';
+  repeat.disabled=Boolean(capture&&(capture.started===null||capture.stopping));
+  repeatClock.hidden=capture?.kind!=='repeat';
+  repeatNotes.hidden=editing||Boolean(capture)||!t.repeated;
+  repeatNotes.textContent=t.repeatText?'On your repeat, the browser heard: '+t.repeatText:'You’ve repeated the practice. You can try again any time today.';
+  refreshVoices();
  }
- function chooseTask(index){if(capture)return;if(checkDay()){active=true;render();return;}stopAudio();state.index=index;stage=stageForTask();status.textContent='';render();save();}
  function updateClock(){
-  if(tickHandle!==null)win.clearTimeout(tickHandle);tickHandle=null;const op=capture;if(!op||op.started===null||op.finishing)return;const elapsed=Math.min(op.limit,Math.max(0,now()-op.started)),left=Math.ceil((op.limit-elapsed)/1000),label=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(op.kind==='speak')clock.textContent=label;else repeatTimer.textContent=label;if(elapsed>=op.limit){endCapture();return;}tickHandle=win.setTimeout(updateClock,200);
- }
- function displayRecognised(op,final,preview=''){
-  if(capture!==op||op.finalized)return;op.finalText=final;const value=[op.base,final].filter(Boolean).join(' ').slice(0,6000);if(op.kind==='speak'){setVoiceText(op.task,value);live.textContent=value||'Listening…';}else{op.task.repeatText=value;repeatText.textContent=value?'This time your browser heard: '+value:'';}interim.textContent=preview;save();
+  const op=capture;
+  if(!op||op.started===null||op.stopping)return;
+  const remaining=op.limit-(now()-op.started);
+  (op.kind==='speak'?clock:repeatClock).textContent=timeLabel(remaining);
+  if(remaining<=0)finishCapture();
+  else timer=win.setTimeout(updateClock,200);
  }
  function transcribe(op){
-  if(!Mic||op.noTranscription||op.finishing||op.finalized)return;const recognition=new Mic(),prefix=op.finalText;op.recognition=recognition;recognition.lang='en-US';recognition.continuous=true;recognition.interimResults=true;
-  recognition.onresult=e=>{let final='',preview='';for(let i=0;i<e.results.length;i++){const value=e.results[i][0].transcript.trim();if(e.results[i].isFinal)final+=(final?' ':'')+value;else preview+=(preview?' ':'')+value;}displayRecognised(op,[prefix,final].filter(Boolean).join(' '),preview);};
-  recognition.onerror=e=>{if(capture!==op||op.finalized)return;if(e.error!=='no-speech'&&e.error!=='aborted'){op.noTranscription=true;status.textContent='Automatic transcription paused. Keep speaking; you can type or use your keyboard’s English microphone afterwards.';}};
-  recognition.onend=()=>{if(op.finalized)return;if(op.finishing){finalize(op);return;}if(capture===op&&!op.noTranscription&&op.restarts++<10)win.setTimeout(()=>{if(capture===op&&!op.finishing)transcribe(op);},150);};
-  try{recognition.start();}catch{op.noTranscription=true;status.textContent='Transcription is unavailable here. Keep speaking and add your words afterwards.';}
+  if(!Mic||op.noTranscription||op.stopping||capture!==op)return;
+  const recognition=new Mic(),prefix=op.finalText;
+  op.recognition=recognition;
+  recognition.lang='en-US';
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.onresult=event=>{
+   if(capture!==op)return;
+   const final=[],interim=[];
+   for(let i=0;i<event.results.length;i++){
+    const result=event.results[i];
+    (result.isFinal?final:interim).push(result[0].transcript.trim());
+   }
+   op.finalText=[prefix,...final].filter(Boolean).join(' ');
+   op.interim=interim.filter(Boolean).join(' ');
+  };
+  recognition.onerror=event=>{
+   if(capture!==op||op.stopping||['no-speech','aborted'].includes(event.error))return;
+   op.noTranscription=true;
+   status.textContent='Automatic transcription is unavailable. You can add your words after speaking.';
+  };
+  recognition.onend=()=>{
+   if(capture!==op||op.recognition!==recognition)return;
+   op.recognition=null;
+   if(op.stopping)completeCapture(op);
+   else if(op.restarts++<10){
+    op.finalText=[op.finalText,op.interim].filter(Boolean).join(' ');
+    op.interim='';
+    win.setTimeout(()=>transcribe(op),150);
+   }
+  };
+  try{recognition.start();}catch{op.recognition=null;op.noTranscription=true;}
  }
- function addRecording(op){
-  if(!op.chunks.length||!state.items.some(t=>t.id===op.task.id)||!win.URL.createObjectURL)return;const blob=new win.Blob(op.chunks,{type:op.recorder?.mimeType||op.chunks[0].type||'audio/webm'});if(!blob.size)return;const list=recordings.get(op.task.id)||[];list.push({kind:op.kind,url:win.URL.createObjectURL(blob)});while(list.length>4)win.URL.revokeObjectURL(list.shift().url);recordings.set(op.task.id,list);if(item().id===op.task.id&&!capture)refreshRecordings();
- }
- function finalize(op){
-  if(op.finalized)return;op.finalized=true;win.clearTimeout(op.grace);if(capture===op)capture=null;interim.textContent='';if(op.kind==='speak'&&op.task.spokenMs>=VOICE_MINUTE)stage='edit';else if(op.kind==='repeat')stage='listen';save();render();if(active)status.textContent=op.kind==='repeat'?'Now listen again, compare for yourself, or continue to the next task.':op.task.spokenMs>=VOICE_MINUTE?'Your minute is done. Read your words and correct anything you want to change.':'Paused. Your words are saved; continue the remaining time when you’re ready.';
- }
- function endCapture({leaving=false}={}){
-  const op=capture;if(!op)return;if(!op.finishing){op.finishing=true;if(op.started!==null){const elapsed=Math.min(op.limit,Math.max(0,now()-op.started));if(op.kind==='speak')op.task.spokenMs=Math.min(VOICE_MINUTE,op.task.spokenMs+elapsed);else if(elapsed>=1000)op.task.repeated=true;}if(tickHandle!==null)win.clearTimeout(tickHandle);tickHandle=null;try{if(op.recorder?.state!=='inactive')op.recorder?.stop();}catch{}op.stream?.getTracks().forEach(track=>track.stop());try{if(leaving)op.recognition?.abort();else op.recognition?.stop();}catch{}}
-  if(leaving||!op.recognition){finalize(op);return;}op.grace=win.setTimeout(()=>finalize(op),600);
- }
- async function startCapture(kind,manualOnly=false){
-  if(capture)return;if(checkDay()){active=true;render();return;}const t=item();if(kind==='speak'&&t.spokenMs>=VOICE_MINUTE){stage='edit';render();return;}stopAudio();const op={kind,task:t,base:kind==='speak'?t.text:'',finalText:'',limit:kind==='speak'?VOICE_MINUTE-t.spokenMs:VOICE_MINUTE,started:null,finishing:false,finalized:false,chunks:[],restarts:0};capture=op;render();status.textContent=manualOnly?'Preparing your speaking timer…':'Opening your microphone…';
+ function record(op,stream){
+  op.stream=stream;
   try{
-   if(!manualOnly&&canMedia){const stream=await win.navigator.mediaDevices.getUserMedia({audio:true});if(capture!==op||op.finalized){stream.getTracks().forEach(track=>track.stop());return;}op.stream=stream;if(win.MediaRecorder)try{op.recorder=new win.MediaRecorder(stream);op.recorder.ondataavailable=e=>{if(e.data?.size)op.chunks.push(e.data);};op.recorder.onstop=()=>addRecording(op);op.recorder.start();}catch{status.textContent='Audio playback is unavailable, but you can still speak and transcribe.';}}
-   if(capture!==op||op.finalized)return;op.started=now();if(!manualOnly)transcribe(op);else op.noTranscription=true;record.disabled=false;record.textContent='Stop · keep my progress';repeatRecord.disabled=kind!=='repeat';if(kind==='repeat')repeatRecord.textContent='Stop my repeat';manual.disabled=true;status.textContent=manualOnly?'Speak aloud for the full minute. Afterwards, type or dictate your words in the transcript.':Mic?'Speak naturally. Your browser is transcribing; it may use an online service.':'Speak naturally. Automatic transcription is unavailable; add your words after the minute.';updateClock();
-  }catch{op.stream?.getTracks().forEach(track=>track.stop());op.finalized=true;if(capture===op)capture=null;render();status.textContent='The microphone did not open. Allow access and try again, or use the speaking timer and add your words afterwards.';}
+   const recorder=new win.MediaRecorder(stream),chunks=[];
+   op.recorder=recorder;
+   recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+   recorder.onstop=()=>{
+    if(!active||op.kind!=='speak'||state.task!==op.task||!chunks.length)return;
+    clearRecording();
+    recordingUrl=win.URL.createObjectURL(new win.Blob(chunks,{type:recorder.mimeType||chunks[0].type}));
+    audio.src=recordingUrl;
+    render();
+   };
+   recorder.start();
+  }catch{}
+ }
+ async function startCapture(kind){
+  resetDay();
+  if(capture||(kind==='speak'&&task().spoken)||(kind==='repeat'&&!task().reviewed))return;
+  stopSpeech();
+  audio.pause();
+  const limit=kind==='speak'?VOICE_MINUTE-task().spokenMs:VOICE_MINUTE;
+  const op={kind,task:task(),limit,started:null,finalText:'',interim:'',restarts:0,acknowledged:false};
+  capture=op;
+  render();
+  status.textContent=canRecord?'Opening your microphone…':'';
+  if(canRecord){
+   try{
+    const stream=await win.navigator.mediaDevices.getUserMedia({audio:true});
+    if(capture!==op){stream.getTracks().forEach(track=>track.stop());return;}
+    record(op,stream);
+   }catch{
+    op.noTranscription=true;
+   }
+  }
+  if(capture!==op)return;
+  op.started=now();
+  transcribe(op);
+  render();
+  status.textContent=op.recognition||op.recorder?'Speak naturally. Pauses are okay.':'The timer is running. Speak aloud and add your words afterwards.';
+  updateClock();
+ }
+ function completeCapture(op){
+  if(capture!==op)return;
+  win.clearTimeout(op.grace);
+  capture=null;
+  const t=op.task;
+  const heard=[op.finalText,op.interim].filter(Boolean).join(' ');
+  const elapsed=op.started===null?0:Math.min(op.limit,Math.max(0,op.ended-op.started));
+  if(op.kind==='speak'){
+   t.spokenMs=Math.min(VOICE_MINUTE,t.spokenMs+elapsed);
+   if(heard){
+    t.transcript=[t.transcript,heard].filter(Boolean).join(' ').slice(0,6000);
+    t.text=t.transcript;
+   }
+   t.spoken=op.acknowledged;
+  }else if(op.acknowledged||elapsed>=op.limit){
+   t.repeatText=heard.slice(0,6000);
+   t.repeated=true;
+  }
+  save();
+  render();
+  if(!active)return;
+  if(op.kind==='speak'){
+   status.textContent=t.spoken?'':t.spokenMs>=VOICE_MINUTE?'Time’s up. Tap I spoke when you’re ready.':'';
+   if(t.spoken)next.focus({preventScroll:true});
+   else if(t.spokenMs>=VOICE_MINUTE)spoke.focus({preventScroll:true});
+  }else{
+   status.textContent='';
+   repeat.focus({preventScroll:true});
+  }
+ }
+ function finishCapture({acknowledged=false,leaving=false}={}){
+  const op=capture;
+  if(!op)return;
+  if(!op.stopping){
+   op.stopping=true;
+   op.acknowledged=acknowledged;
+   op.ended=now();
+   win.clearTimeout(timer);
+   if(op.recorder?.state==='recording')op.recorder.stop();
+   op.stream?.getTracks().forEach(track=>track.stop());
+   render();
+   try{
+    if(leaving)op.recognition?.abort();
+    else op.recognition?.stop();
+   }catch{}
+  }
+  if(leaving||!op.recognition)completeCapture(op);
+  else if(capture===op)op.grace=win.setTimeout(()=>completeCapture(op),600);
  }
  function listen(accent){
-  const t=item(),voice=voiceForAccent(allVoices(),accent);if(!voice||!canSpeech||capture)return;if(currentSpeech===accent){stopAudio();return;}stopAudio();const ticket=speechToken,spoken=t.text,task=t,b=accent==='us'?us:uk,chunks=voiceSpeechChunks(spoken);let position=0;currentSpeech=accent;b.textContent='Stop listening';status.textContent=accent==='us'?'Listen to your words in US English. Notice the sounds and rhythm.':'Now listen in UK English. What sounds different?';
-  const ended=ok=>{if(ticket!==speechToken)return;currentSpeech=null;if(ok&&task.text===spoken){task[accent]=true;save();}b.textContent=accent==='us'?'Listen · US English':'Listen · UK English';refreshVoices();refreshActions();status.textContent=ok?(task.us&&task.uk?'You’ve heard both accents. Say your edited words aloud again.':'Now try the other accent, then repeat your words aloud.'):'Read-aloud paused. Tap Listen to try again.';};
-  const readNext=()=>{if(ticket!==speechToken)return;if(position>=chunks.length){ended(true);return;}const utterance=new win.SpeechSynthesisUtterance(chunks[position++]);utterance.voice=voice;utterance.lang=accent==='us'?'en-US':'en-GB';utterance.rate=.92;utterance.onend=readNext;utterance.onerror=()=>ended(false);try{win.speechSynthesis.speak(utterance);}catch{ended(false);}};readNext();
+  resetDay();
+  if(capture||!task().reviewed)return;
+  if(currentAccent===accent){stopSpeech();return;}
+  const voice=accentVoice(accent),chunks=voiceSpeechChunks(task().text);
+  if(!voice||!chunks.length)return;
+  stopSpeech();
+  audio.pause();
+  const ticket=speechToken;
+  currentAccent=accent;
+  (accent==='us'?us:uk).textContent=accent==='us'?'Stop US':'Stop UK';
+  let position=0;
+  function readNext(){
+   if(ticket!==speechToken)return;
+   if(position===chunks.length){stopSpeech();return;}
+   const utterance=new win.SpeechSynthesisUtterance(chunks[position++]);
+   utterance.voice=voice;
+   utterance.lang=accent==='us'?'en-US':'en-GB';
+   utterance.rate=.92;
+   utterance.onend=readNext;
+   utterance.onerror=failed;
+   try{synth.speak(utterance);}catch{failed();}
+  }
+  function failed(){
+   if(ticket!==speechToken)return;
+   stopSpeech();
+   status.textContent='Read-aloud stopped. Tap Listen to try again.';
+  }
+  status.textContent='';
+  readNext();
  }
- record.onclick=()=>capture?endCapture():startCapture('speak');manual.onclick=()=>startCapture('speak',true);repeatRecord.onclick=()=>capture?endCapture():startCapture('repeat');us.onclick=()=>listen('us');uk.onclick=()=>listen('uk');audio.onplay=()=>{speechToken++;if(canSpeech)win.speechSynthesis.cancel();currentSpeech=null;us.textContent='Listen · US English';uk.textContent='Listen · UK English';};takes.onchange=()=>{audio.pause();audio.src=takes.value;};
- text.oninput=()=>{stopAudio();setVoiceText(item(),text.value);save();refreshActions();};reviewed.onclick=()=>{if(!text.value.trim())return;setVoiceText(item(),text.value);item().reviewed=true;stage='listen';save();status.textContent='First listen in US English, then UK English. Afterwards, it’s your turn again.';render();};editAgain.onclick=()=>{stopAudio();stage='edit';render();text.focus({preventScroll:true});};self.onchange=()=>{item().repeated=self.checked;item().complete=false;save();refreshActions();};skipAudio.onclick=()=>{item().audioSkipped=true;save();status.textContent='Read-aloud skipped. Repeat your text aloud, then tick the box to continue.';refreshVoices();refreshActions();};
- next.onclick=()=>{if(capture||!voiceTaskReady(item()))return;stopAudio();item().complete=true;save();if(checkDay()){render();return;}if(state.items.every(t=>t.complete))stage='done';else{state.index=state.items.findIndex(t=>!t.complete);stage=stageForTask();}status.textContent=storageOK?'Progress saved on this browser.':'Progress cannot be saved on this browser. Keep this tab open to retain it.';save();render();};
- function stop(){active=false;stopAudio();endCapture({leaving:true});save();}
- const visibility=()=>{if(doc.hidden)stop();else if(!root.closest('[hidden]')){active=true;refreshVoices();}};doc.addEventListener('visibilitychange',visibility);win.addEventListener('pagehide',stop);win.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(active)refreshVoices();});
- readDay();stage=state.items.every(t=>t.complete)?'done':stageForTask();render();if(!storageOK)status.textContent='Progress cannot be saved on this browser. Keep this tab open while practising.';
- return {root,stop,open(){active=true;checkDay();active=true;render();},destroy(){stop();for(const list of recordings.values())for(const take of list)win.URL.revokeObjectURL(take.url);recordings.clear();doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('pagehide',stop);}};
+ function close(){
+  stop();
+  clearRecording();
+  editing=false;
+  original.open=false;
+  about.open=false;
+  state=loadVoiceDay(null,new win.Date());
+  status.textContent='';
+  save();
+  render();
+ }
+ function stop(){
+  active=false;
+  stopSpeech();
+  audio.pause();
+  finishCapture({leaving:true});
+ }
+
+ speak.onclick=()=>startCapture('speak');
+ spoke.onclick=()=>{
+  resetDay();
+  if(capture){finishCapture({acknowledged:true});return;}
+  if(task().spokenMs<VOICE_MINUTE)return;
+  task().spoken=true;
+  status.textContent='';
+  save();
+  render();
+  next.focus({preventScroll:true});
+ };
+ next.onclick=()=>{
+  resetDay();
+  if(!task().spoken)return;
+  task().reviewed=true;
+  save();
+  render();
+  reviewHeading.focus({preventScroll:true});
+ };
+ edit.onclick=()=>{
+  stopSpeech();
+  audio.pause();
+  editing=true;
+  text.value=task().text;
+  render();
+  text.focus();
+ };
+ function closeEditor(){
+  editing=false;
+  render();
+  edit.focus({preventScroll:true});
+ }
+ editor.onsubmit=event=>{
+  event.preventDefault();
+  resetDay();
+  if(!editing)return;
+  task().text=text.value.trim().slice(0,6000);
+  save();
+  closeEditor();
+ };
+ cancelEdit.onclick=closeEditor;
+ us.onclick=()=>listen('us');
+ uk.onclick=()=>listen('uk');
+ audio.onplay=stopSpeech;
+ repeat.onclick=()=>capture?finishCapture({acknowledged:true}):startCapture('repeat');
+
+ doc.addEventListener('visibilitychange',()=>{
+  if(doc.hidden)stop();
+  else if(!root.closest('[hidden]')){active=true;resetDay();refreshVoices();}
+ });
+ win.addEventListener('pagehide',stop);
+ synth?.addEventListener?.('voiceschanged',()=>{if(active)refreshVoices();});
+ readDay();
+ render();
+ if(!storageOK)status.textContent='Progress cannot be saved in this browser. Keep this tab open while practising.';
+ return {root,close,open(){active=true;resetDay();render();}};
 }

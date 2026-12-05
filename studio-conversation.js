@@ -1,4 +1,4 @@
-import {createStudioRoleplay} from './studio-roleplay-view.js?v=studio-practice-136';
+import {createStudioRoleplay} from './studio-roleplay-view.js?v=section-reopen-1';
 export {STUDIO_SCENES,STUDIO_LEVELS,STUDIO_TOPICS,studioPrompt,studioHistory,studioGuidedReply,createStudioSession} from './studio-roleplay-data.js?v=studio-practice-136';
 export async function createLocalStudioEngine(win,onProgress,{signal}={}){
  if(!win.navigator.gpu)throw Error('This browser cannot run on-device AI. Try an up-to-date Chrome or Edge browser, or use Guided practice below.');

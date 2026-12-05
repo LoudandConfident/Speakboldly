@@ -16,29 +16,53 @@ export function hasHubGrant(requested){const key=accessGroup(requested),entry=hu
 export function enrolledAccessKey(key){return /^(?:material|listening|exercises):(?:[1-9]|1[0-2])$/.test(String(key))||/^library:[a-z-]+$/.test(String(key));}
 function accessGroup(key){return /^exercises:(?:[1-9]|1[0-2])$/.test(String(key))?'exercises:1':key;}
 let enrolledIdentity=null;
-export async function enterHubLevel(doc,requested){
+export async function enterHubLevel(doc,requested,{prompt=false}={}){
  const key=accessGroup(requested);await refreshHubAccess(doc);const entry=hubEntry(key),enrolled=enrolledAccessKey(key);
  if(enrolled&&(!entry?.requiresEnrollment||entry.enrollmentAccessVersion!==1))throw Error('Student access is being updated. Please contact your coach.');
  if(!entry?.enabled||!entry.available)throw Error('This part is currently closed by your instructor.');
- if(!entry.protected&&!enrolled)return true;if(hasHubGrant(key))return true;
+ if(!entry.protected&&!enrolled)return true;if(!prompt&&hasHubGrant(key))return true;
+ return Boolean(await requestHubAccess(doc,key));
+}
+export async function enterHubArea(doc,{title,choiceLabel,choices}){
+ const {entries}=await refreshHubAccess(doc);
+ const options=choices.filter(({key})=>entries.some(entry=>entry.key===key&&entry.enabled&&entry.available));
+ if(!options.length)throw Error('This part is currently closed by your instructor.');
+ return requestHubAccess(doc,options[0].key,{title,choiceLabel,options});
+}
+function requestHubAccess(doc,initialKey,area){
+ const enrolled=enrolledAccessKey(initialKey),exam=/^(?:exams|other-exams):/.test(initialKey);
  return new Promise(resolve=>{
   const win=doc.defaultView,dialog=doc.createElement('dialog');dialog.className='action-popup hub-password-popup';dialog.setAttribute('aria-label',enrolled?'Enrolled student sign-in':'Folder password');
-  dialog.innerHTML='<button type="button" class="popup-close" aria-label="Close sign-in">×</button><h2>'+ (enrolled?'Your student space':'Enter your password')+'</h2><p>'+(enrolled?'Use the email and Student Code registered with Speak Boldly, plus the password your coach shared for this folder.':'Use the folder password shared by your instructor.')+'</p><form>'+(enrolled?'<label>Email (username)<input name="username" type="email" maxlength="254" autocomplete="username" required></label><label>Student Code<input name="studentCode" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required></label>':'')+'<label>Folder password<input name="password" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required></label><p role="status" aria-live="polite"></p><div class="detail-actions"><button type="button" class="button light" data-cancel>Cancel</button><button class="button" type="submit">Open</button></div></form>';
+  dialog.innerHTML='<button type="button" class="popup-close" aria-label="Close sign-in">×</button><h2>'+ (enrolled?'Your student space':'Enter your password')+'</h2><p>'+(enrolled?'Use the email and Student Code registered with Speak Boldly, plus the password your coach shared for this '+(exam?'exam.':'folder.'):'Use the folder password shared by your instructor.')+'</p><form>'+(enrolled?'<label>Email (username)<input name="username" type="email" maxlength="254" autocomplete="username" required></label><label>Student Code<input name="studentCode" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required></label>':'')+'<label>'+(exam?'Exam password':'Folder password')+'<input name="password" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required></label><p role="status" aria-live="polite"></p><div class="detail-actions"><button type="button" class="button light" data-cancel>Cancel</button><button class="button" type="submit">Open</button></div></form>';
   doc.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]'),button=form.querySelector('[type=submit]');let done=false,busy=false,controller;
+  let choice;
+  if(area){
+   dialog.querySelector('h2').textContent=area.title;
+   const label=doc.createElement('label');label.textContent=area.choiceLabel;
+   choice=doc.createElement('select');choice.required=true;
+   choice.setAttribute('aria-label',area.choiceLabel);
+   choice.append(new win.Option('Choose an option',''));
+   for(const {key,label} of area.options)choice.append(new win.Option(label,key));
+   label.append(choice);form.insertBefore(label,form.elements.password.closest('label'));
+   choice.onchange=()=>{form.elements.password.value='';status.textContent='';};
+  }else if(initialKey==='exercises:1')dialog.querySelector('h2').textContent='Practice Zone';
   if(enrolled&&enrolledIdentity){form.elements.username.value=enrolledIdentity.email;form.elements.studentCode.value=enrolledIdentity.code;}
   function finish(ok){if(done)return;done=true;controller?.abort();doc.removeEventListener('portal-sign-out',exit);win.removeEventListener('hashchange',exit);if(dialog.open)dialog.close();dialog.remove();resolve(ok);}
-  const exit=()=>finish(false);dialog.querySelector('.popup-close').onclick=exit;dialog.querySelector('[data-cancel]').onclick=exit;dialog.addEventListener('cancel',e=>{e.preventDefault();exit();});doc.addEventListener('portal-sign-out',exit);win.addEventListener('hashchange',exit);
+  const exit=()=>finish(null);dialog.querySelector('.popup-close').onclick=exit;dialog.querySelector('[data-cancel]').onclick=exit;dialog.addEventListener('cancel',e=>{e.preventDefault();exit();});doc.addEventListener('portal-sign-out',exit);win.addEventListener('hashchange',exit);
   form.onsubmit=async e=>{
-   e.preventDefault();if(busy||!form.reportValidity())return;busy=true;button.disabled=true;status.textContent='Checking your access…';controller=new win.AbortController();const timer=win.setTimeout(()=>controller.abort(),30000);
+   e.preventDefault();if(busy||!form.reportValidity())return;
+   const key=choice?.value||initialKey,entry=hubEntry(key);
+   if(enrolled&&(!entry?.requiresEnrollment||entry.enrollmentAccessVersion!==1)){status.textContent='Enrolled sign-in is not active for this option yet. Please contact your coach.';return;}
+   busy=true;button.disabled=true;if(choice)choice.disabled=true;status.textContent='Checking your access…';controller=new win.AbortController();const timer=win.setTimeout(()=>controller.abort(),30000);
    try{
     const payload={action:'hubLevelLogin',group:key,password:form.elements.password.value,browserId:browserId(win),...(enrolled?{username:form.elements.username.value.trim().toLowerCase(),studentCode:form.elements.studentCode.value.trim()}:{})};
     const response=await win.fetch(endpoint(doc),{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),signal:controller.signal}),result=await response.json();if(done)return;
     if(!response.ok||!result.ok){status.textContent=result.error||'Your access could not be confirmed. Check your details.';if(result.lockedUntil>Date.now()){for(const field of form.querySelectorAll('input'))field.disabled=true;return;}form.elements.password.select();return;}
     if(enrolled&&(!result.enrollmentVerified||!result.studentId))throw Error('Your enrollment could not be confirmed. Please contact your coach.');
     if(enrolled){if(enrolledIdentity?.id&&enrolledIdentity.id!==result.studentId)for(const name of [...grants.keys()])if(enrolledAccessKey(name))grants.delete(name);enrolledIdentity={email:payload.username,code:payload.studentCode,id:result.studentId};}
-    acceptHubGrant(key,result);finish(true);
+    acceptHubGrant(key,result);finish(key);
    }catch(error){if(!done)status.textContent=error.name==='AbortError'?'The check took too long. Please try again.':error.message||'Could not check your access. Please try again.';}
-   finally{win.clearTimeout(timer);busy=false;if(!done&&!form.elements.password.disabled)button.disabled=false;}
+   finally{win.clearTimeout(timer);busy=false;if(!done&&!form.elements.password.disabled){button.disabled=false;if(choice)choice.disabled=false;}}
   };
   dialog.showModal();(enrolled?form.elements.username:form.elements.password).focus();
  });

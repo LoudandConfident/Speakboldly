@@ -65,5 +65,17 @@ export function createStudioRoleplay(doc,{engineFactory}){
  guided.onclick=()=>{generation++;loadController?.abort();loadController=null;loading=false;ai.disabled=false;progress.hidden=true;engine?.interrupt();mode='guided';modeButtons();status.textContent='Guided practice · prepared prompts to help you keep speaking.';reset();};
  auto.onchange=()=>{if(!auto.checked)stopSpeech();};accent.onchange=stopSpeech;
  const stop=()=>{const paused=mode==='ai'||loading;generation++;loadController?.abort();loadController=null;engine?.interrupt();if(engine){engine.dispose().catch(()=>{});engine=null;}loading=false;mode='guided';modeButtons();ai.disabled=false;ai.textContent='Try free AI';progress.hidden=true;pauseClock();stopSpeech();idle(false);status.textContent=paused?'AI paused. Guided practice is ready; choose Try free AI to start it again.':'Guided practice · ready when you are.';};
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden){pauseClock();stopSpeech();}});fillScenes();reset();return {root,stop};
+ function open(){
+  topic=STUDIO_TOPICS[0].id;
+  level.value=STUDIO_LEVELS[0].id;
+  accent.value='en-GB';
+  auto.checked=false;
+  audioSettings.open=false;
+  note.open=false;
+  fillScenes();
+  reset();
+ }
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){pauseClock();stopSpeech();}});
+ open();
+ return {root,stop,open};
 }

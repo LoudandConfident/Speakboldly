@@ -80,7 +80,7 @@ export function initializeStudentBooking(doc){
   catch(e){if(current===epoch){note.textContent=e.message;form.querySelectorAll('input,select,button').forEach(n=>n.disabled=false);program.disabled=kind==='session';}}finally{if(current===epoch){busy=false;close.disabled=false;}}
  };
  const refreshVisible=()=>{if(!doc.hidden&&token&&!root.hidden&&!dialog.open)load();};doc.addEventListener('calendar-availability-changed',refreshVisible);doc.addEventListener('visibilitychange',refreshVisible);
- function lock(){slotRequest.lock();openPending=null;refreshing=false;retry.hidden=true;agenda.replaceChildren();epoch++;loadId++;token='';kind='';preferredRoutine=null;requestId=null;selectedDay=null;busy=false;sent=false;form.reset();if(dialog.open)dialog.close();close.disabled=false;content.hidden=true;courseLabel.hidden=true;grid.replaceChildren();status.textContent='';note.textContent='';types.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed','false'));}
+ function lock(){slotRequest.lock();openPending=null;refreshing=false;retry.hidden=true;agenda.replaceChildren();epoch++;loadId++;token='';kind='';month=today().slice(0,7);preferredRoutine=null;requestId=null;selectedDay=null;busy=false;sent=false;form.reset();if(dialog.open)dialog.close();close.disabled=false;content.hidden=true;courseLabel.hidden=true;grid.replaceChildren();status.textContent='';note.textContent='';types.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed','false'));}
  return{lock,open};
 }
 
