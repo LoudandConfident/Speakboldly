@@ -28,9 +28,7 @@ html body main #home[data-view] :is(.home-seasonal-flourish,.home-whitespace-doo
 .home-practice-link svg{width:20px;height:14px;flex:none}
 html body main #home[data-view]>.home-bottom-row{grid-template-columns:minmax(0,1fr) auto!important}
 html body main #home[data-view]>.home-bottom-row{margin-top:0!important}
-html body main #courses #course-grid{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:16px!important}
-html body main #courses #course-grid>.course-card{grid-column:span 3}
-html body main #courses #course-grid>.course-card[data-availability=available]{grid-column:span 4}
+html body main #courses #course-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin-top:0!important}
 .program-availability-heading{grid-column:1/-1;border:0;margin:15px 0 0;padding:0;min-width:0}
 .program-availability-heading h3{font-size:21px!important;font-weight:600;margin:0 0 5px!important}.program-availability-heading p{font-size:12px;line-height:1.6;color:#64725d;margin:0 0 5px}
 .course-start-note{font-size:12px;line-height:1.65;background:#e8efdd;padding:13px 15px;border-radius:6px;margin:13px 0}
@@ -39,7 +37,7 @@ html body main #courses #course-grid>.course-card[data-availability=available]{g
 .course-study-options .button{font-size:12px!important;line-height:1.4!important;min-height:40px}
 .course-study-options h4{font-size:15px!important}.course-study-note{font-size:11px;line-height:1.6}
 .booking-start-guidance{max-width:75ch;font-size:12px;line-height:1.65;margin:0 0 15px;color:#3b5738}.booking-start-guidance a{color:inherit;font-weight:600}
-@media(max-width:1000px){html body main #courses #course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body main #courses #course-grid>.course-card,html body main #courses #course-grid>.course-card[data-availability=available]{grid-column:auto}.home-coaching-intro{font-size:13px}}
+@media(max-width:1000px){html body main #courses #course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.home-coaching-intro{font-size:13px}}
 @media(max-width:680px){
  html body main #home[data-view]:not([hidden]) .hero{height:660px!important;min-height:660px!important}
  html body main #home[data-view] .hero-copy{width:100%!important;padding:32px 23px!important;justify-content:flex-start!important;height:auto!important}

@@ -1,7 +1,7 @@
 import './seasonal-brand.js?v=january-7';
 import './home-header-doodles.js?v=christmas-122';
 import './monthly-home-theme.js?v=christmas-122';
-import './seasonal-pages.js?v=christmas-122';
+import './seasonal-pages.js?v=public-tabs-1';
 import './program-offer.js?v=christmas-gift-1';
 import './beyond-brand.js?v=monthly-edit-122';
 import './learning-card-groups.js?v=balanced-60';

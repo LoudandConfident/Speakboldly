@@ -482,18 +482,24 @@ html body main #courses .courses-heading{border:0!important}
 html body main #courses .courses-introduction::after,
 html body main #courses .courses-heading::after{content:none!important}
 html body main #courses .catalog-controls{border:0!important;padding-top:0!important;margin-top:0!important}
+html body main #courses .courses-introduction{margin-bottom:4px!important}
+html body main #placement .placement-booking-card{padding:8px 14px!important;gap:3px 16px!important;margin-block:6px 10px!important}
+html body main #placement .placement-booking-card .button{grid-row:1/3}
+@media(max-width:680px){
+ html body main #placement .placement-booking-card .button{grid-row:auto}
+}
 html body main #placement .assessment-preview-heading>h2{font-size:clamp(17px,2.1vw,23px)!important;line-height:1.2!important;margin:0!important}
 html body main #students-portal>.portal-area-choices{
- box-sizing:border-box;width:100%;max-width:732px;padding-inline:0;margin-inline:auto!important;
- grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,40px);align-items:stretch;
+ box-sizing:border-box;width:100%;max-width:1000px;padding-inline:0;margin-inline:auto!important;
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,5vw,56px);align-items:stretch;
 }
 html body main #students-portal>.portal-area-choices>.portal-choice{
  box-sizing:border-box;justify-self:stretch;width:100%;min-width:0;
 }
 html body main #students-portal>.portal-area-choices .portal-choice-label{white-space:normal}
-html body main #students-portal[data-instructor-only]>.portal-area-choices{max-width:346px;grid-template-columns:minmax(0,1fr)}
+html body main #students-portal[data-instructor-only]>.portal-area-choices{max-width:460px;grid-template-columns:minmax(0,1fr)}
 @media(max-width:680px){
- html body main #students-portal>.portal-area-choices{max-width:346px;grid-template-columns:minmax(0,1fr)}
+ html body main #students-portal>.portal-area-choices{max-width:460px;grid-template-columns:minmax(0,1fr)}
 }
 
 html body main #contact .contact-split-layout{grid-template-columns:minmax(0,1fr) auto!important;row-gap:clamp(18px,3vw,30px)!important;margin-top:clamp(18px,3vw,36px)!important}
