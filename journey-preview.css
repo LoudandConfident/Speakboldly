@@ -463,3 +463,51 @@ html body main #placement .assessment-visual svg{height:58px!important;max-heigh
 .christmas-sign-word{display:block;font-size:17px;font-weight:600;letter-spacing:-.5px;color:#fff9e9}
 .section-seasonal-decoration .seasonal-christmas:not(.seasonal-greeting) .monthly-theme-note{color:#fff9e9;font-size:11px}.section-seasonal-decoration .seasonal-christmas:not(.seasonal-greeting) .monthly-theme-message{color:#ebdfbc;font:500 9px/1.25 'DM Sans',Arial,sans-serif}
 @media(max-width:680px){.section-seasonal-decoration .monthly-home-theme.seasonal-christmas{width:120px}.christmas-sign-word{font-size:16px}.christmas-sign-merry{font-size:10px}}
+
+/* Shared tab layout uses a short path from each heading to its content. */
+html body main #how.how-editorial{padding-top:clamp(10px,2vw,22px)!important}
+html body main #how .how-hero{padding:clamp(12px,2vw,22px)!important;align-items:start!important;gap:clamp(12px,3vw,28px)!important}
+html body main #how .how-hero-copy{align-self:start!important}
+html body main #how .how-hero-copy>.eyebrow{margin:0 0 5px!important}
+html body main #how .how-hero-copy>h2{margin:0 0 10px!important}
+html body main #how .how-hero-copy .how-step-1{margin:0!important;text-align:start!important}
+html body main #how .how-step-1 .how-step-top{justify-content:start!important;margin-inline:0!important}
+html body main #how .how-step-1 p{margin-inline:0!important}
+html body main #how .how-hero .how-hero-visual{padding:0!important;margin:0!important;min-width:0}
+html body main #how .how-hero .how-photo-frame{max-width:none!important}
+
+html body main #courses .courses-introduction{border:0!important;margin-bottom:8px!important;padding-bottom:0!important}
+html body main #courses .courses-heading{border:0!important}
+html body main #courses .courses-introduction::after,
+html body main #courses .courses-heading::after{content:none!important}
+html body main #courses .catalog-controls{border:0!important;padding-top:0!important;margin-top:0!important}
+html body main #placement .assessment-preview-heading>h2{font-size:clamp(17px,2.1vw,23px)!important;line-height:1.2!important;margin:0!important}
+html body main #students-portal>.portal-area-choices{width:min(100%,780px);margin-inline:auto!important;justify-items:center;align-items:center}
+html body main #students-portal>.portal-area-choices>.portal-choice{justify-self:center}
+
+html body main #contact .contact-split-layout{grid-template-columns:minmax(0,1fr) auto!important;row-gap:clamp(18px,3vw,30px)!important;margin-top:clamp(18px,3vw,36px)!important}
+html body main #contact .contact-split-layout>.contact-learn-group{grid-column:1;grid-row:1;min-width:0}
+html body main #contact .contact-split-layout h3{font-size:clamp(17px,2vw,20px);line-height:1.35;font-weight:600;margin:0 0 12px;color:#193c32}
+html body main #contact .contact-split-layout>.contact-orbit{position:static!important;grid-column:2;grid-row:1;justify-self:center;align-self:center;transform:none!important;margin:0!important;width:96px!important;height:96px!important}
+html body main #contact .contact-split-layout>.contact-main-column{grid-row:2;padding-block-start:4px}
+html body main #contact .contact-split-layout .contact-touch-group{border:0;margin:0;padding:0}
+html body main #contact .contact-split-layout>.contact-promotion-rail{grid-row:2;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;width:fit-content!important;min-width:0!important;max-width:none!important;align-items:start!important}
+html body main #contact .contact-split-layout .contact-promotion-rail>.contact-faq-footer{width:auto!important;margin:0!important;align-self:start!important}
+html body main #contact .contact-split-layout .contact-promotion-rail :is(.reward-circle,.contact-faq-link){
+ box-sizing:border-box;width:clamp(62px,8vw,88px)!important;height:auto!important;aspect-ratio:1;min-height:0!important;max-width:none!important;
+ border-radius:8px 18px 8px 18px!important;padding:7px!important;margin:0!important;text-align:center;font-size:11px!important;line-height:1.25;
+}
+html body main #contact .contact-split-layout .contact-promotion-rail .reward-circle{background:#dce8ce!important}
+html body main #contact .contact-split-layout .contact-promotion-rail .contact-faq-link{background:#faf6e9!important;border-radius:18px 8px 18px 8px!important}
+html body main #contact .contact-split-layout .contact-promotion-rail :is(.reward-circle,.contact-faq-link):hover{background:#cbdcbf!important}
+html body main #reviews #review-next{
+ grid-column:2;grid-row:3;justify-self:center;display:inline-flex!important;gap:8px;width:auto!important;
+ min-height:40px!important;padding:8px 14px!important;border-radius:8px!important;
+ font:600 12px/1.3 'DM Sans',sans-serif!important;
+}
+@media(max-width:680px){
+ html body main #contact .contact-split-layout>.contact-learn-group{grid-column:1/-1}
+ html body main #contact .contact-split-layout>.contact-orbit{display:none!important}
+ html body main #contact .contact-split-layout .contact-touch-group .contact-enquiry{width:100%!important;white-space:normal;padding-inline:8px!important}
+ html body main #contact .contact-split-layout .contact-promotion-rail :is(.reward-circle,.contact-faq-link){font-size:10px!important}
+}
