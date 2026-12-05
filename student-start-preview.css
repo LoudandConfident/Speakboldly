@@ -110,6 +110,7 @@ html body main #courses #course-grid .course-body{
 }
 
 /* The cover is the first screen. The review and practice copy follows it. */
+html body main #home[data-view]>.hero{background-color:#193c32}
 html body main #home[data-view]:not([hidden])>.hero{
  min-height:max(0px,calc(100svh - var(--home-top-space,92px)))!important;
 }
