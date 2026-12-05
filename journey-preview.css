@@ -467,6 +467,7 @@ html body main #placement .assessment-visual svg{height:58px!important;max-heigh
 /* Shared tab layout uses a short path from each heading to its content. */
 html body main #how.how-editorial{padding-top:clamp(10px,2vw,22px)!important}
 html body main #how .how-hero{padding:clamp(12px,2vw,22px)!important;align-items:start!important;gap:clamp(12px,3vw,28px)!important}
+html body main #how .how-hero + .how-editorial-guide{margin-block-start:clamp(18px,3vw,32px)!important}
 html body main #how .how-hero-copy{align-self:start!important}
 html body main #how .how-hero-copy>.eyebrow{margin:0 0 5px!important}
 html body main #how .how-hero-copy>h2{margin:0 0 10px!important}
