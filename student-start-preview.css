@@ -1,4 +1,4 @@
-/* Review preview: existing cover, a clearer invitation and one honest next step. */
+/* A clear invitation and a small bridge to independent practice. */
 html body main #home[data-view]:not([hidden]){height:auto!important;min-height:0!important;display:block!important}
 html body main #home[data-view]:not([hidden]) .hero{height:clamp(490px,66vh,650px)!important;min-height:0!important;max-height:none!important}
 html body main #home[data-view] .hero-copy{width:46%!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;padding:42px 4vw!important;height:100%!important;inset:0 auto 0 0!important}
@@ -6,21 +6,27 @@ html body main #home[data-view] .hero-copy .home-kicker{font-size:10px!important
 html body main #home[data-view] .hero-copy .home-slogan{font:600 clamp(34px,4.5vw,63px)/1.08 'DM Sans',Arial,sans-serif!important;letter-spacing:-2px!important;max-width:530px!important;width:100%!important;margin:0 0 17px!important;position:static!important;transform:none!important;text-align:left!important}
 .home-slogan>span,.home-slogan>em{display:block}.home-slogan>em{font-weight:500}
 .home-coaching-intro{max-width:37ch;font:400 15px/1.65 'DM Sans',Arial,sans-serif;color:#f5f4e9;margin:0 0 23px}
-html body main #home[data-view] .hero .home-action-stack{position:static!important;display:flex!important;flex-direction:column!important;gap:22px!important;transform:none!important;margin:0!important;max-width:none!important;width:auto!important}
-.home-start-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.home-start-actions .button{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:12px 17px!important;min-height:44px;font-size:13px!important;background:#f5f3e8!important;color:#193c32!important;border:1px solid #f5f3e8!important;border-radius:7px!important;text-decoration:none}
-.home-start-actions .button.light{background:transparent!important;color:#fffdf3!important;border-color:#cbd8bd!important}
-.home-start-actions .button:hover{filter:brightness(.91)}
-html body main #home[data-view] .hero .home-speech-links{display:flex!important;flex-flow:row nowrap!important;gap:16px!important;position:static!important;transform:none!important;width:auto!important;margin:0!important}
-html body main #home[data-view] .hero .home-speech-links .home-speech-bubble{width:100px!important;min-width:100px!important;height:72px!important;min-height:72px!important;flex:0 0 100px!important;padding:0!important}
-html body main #home[data-view] .hero .home-speech-links .home-speech-bubble>span{font-size:12px!important}
-.home-proof-strip{width:100%;max-width:1200px;margin:0 auto;padding:27px 4vw;display:grid;grid-template-columns:1fr 1fr;gap:40px;color:#193c32;align-items:start}
-.home-proof-strip figure,.home-proof-strip article{margin:0;min-width:0}.home-proof-kicker{font-size:9px;font-weight:500;letter-spacing:1.4px;color:#67785d}
+html body main #home[data-view] .hero .home-action-stack{position:static!important;display:flex!important;flex-direction:column!important;gap:10px!important;transform:none!important;margin:0!important;max-width:none!important;width:auto!important}
+ .home-start-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%}
+html body main #home[data-view] .hero .home-start-actions .home-explore{position:static!important;inset:auto!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px!important;min-height:34px;font:600 12px/1.5 'DM Sans',Arial,sans-serif!important;background:#e0edca!important;color:#193c32!important;border:0;border-radius:5px 18px!important;box-shadow:3px 3px 0 #193c3220;text-decoration:none;transform:none!important;margin:0!important}
+.home-start-actions .home-explore svg{width:34px;height:20px;flex:none;transition:transform .2s}
+.home-start-actions .home-explore:hover svg{transform:translateX(4px)}
+html body main #home[data-view] .hero .home-speech-links{display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;gap:12px!important;position:static!important;transform:none!important;width:198px!important;margin:0!important}
+html body main #home[data-view] .hero .home-speech-links .home-speech-bubble{width:93px!important;min-width:93px!important;height:93px!important;min-height:93px!important;flex:0 0 93px!important;padding:0!important}
+html body main #home[data-view] .hero .home-speech-links .home-speech-bubble>span{font-size:13px!important}
+html body main #home[data-view] :is(.home-seasonal-flourish,.home-whitespace-doodles){display:none!important}
+.home-proof-strip{width:100%;max-width:1200px;margin:0 auto;padding:27px 4vw;display:grid;grid-template-columns:1fr 1fr;gap:40px;color:#193c32;align-items:stretch}
+.home-proof-strip figure,.home-proof-strip article{display:flex;flex-direction:column;margin:0;min-width:0}.home-proof-kicker{font-size:9px;font-weight:500;letter-spacing:1.4px;color:#67785d}
 .home-proof-strip blockquote{font:500 20px/1.45 'DM Sans',Arial,sans-serif;margin:9px 0 10px;border:0;padding:0;max-width:42ch}
-.home-proof-strip figcaption{font-size:11px;line-height:1.6}.home-proof-strip a{color:#193c32;font-size:11px;font-weight:600;text-decoration:none}.home-proof-strip figcaption a{margin-left:10px}
+.home-proof-strip figcaption{font-size:11px;line-height:1.6;margin-top:auto;padding-top:12px}.home-proof-strip a{color:#193c32;font-size:11px;font-weight:600;text-decoration:none}.home-proof-strip figcaption a{margin-left:10px}
 .home-proof-strip a:hover{text-decoration:underline}.home-proof-strip h2{font:600 20px/1.4 'DM Sans',Arial,sans-serif;margin:8px 0}
 .home-proof-strip p{font-size:12px;line-height:1.7;margin:0 0 10px;max-width:54ch}
 .home-practice-proof{border-left:1px solid #c8d4be;padding-left:32px}
+.home-practice-options{list-style:none;padding:0;margin:0 0 10px;font-size:12px;line-height:1.75}
+.home-practice-options li{margin:0}.home-practice-options strong{font-weight:600}
+.home-proof-strip .home-practice-link{display:inline-flex;align-items:center;gap:6px;margin-top:auto;padding-top:12px;align-self:flex-start;line-height:1.6}
+.home-practice-link svg{width:20px;height:14px;flex:none}
+html body main #home[data-view]>.home-bottom-row{grid-template-columns:minmax(0,1fr) auto!important}
 html body main #home[data-view]>.home-bottom-row{margin-top:0!important}
 html body main #courses #course-grid{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:16px!important}
 html body main #courses #course-grid>.course-card{grid-column:span 3}
@@ -33,18 +39,19 @@ html body main #courses #course-grid>.course-card[data-availability=available]{g
 .course-study-options .button{font-size:12px!important;line-height:1.4!important;min-height:40px}
 .course-study-options h4{font-size:15px!important}.course-study-note{font-size:11px;line-height:1.6}
 .booking-start-guidance{max-width:75ch;font-size:12px;line-height:1.65;margin:0 0 15px;color:#3b5738}.booking-start-guidance a{color:inherit;font-weight:600}
-@media(max-width:1000px){html body main #courses #course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body main #courses #course-grid>.course-card,html body main #courses #course-grid>.course-card[data-availability=available]{grid-column:auto}.home-start-actions .button{padding:11px 12px!important;font-size:12px!important}.home-coaching-intro{font-size:13px}}
+@media(max-width:1000px){html body main #courses #course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body main #courses #course-grid>.course-card,html body main #courses #course-grid>.course-card[data-availability=available]{grid-column:auto}.home-coaching-intro{font-size:13px}}
 @media(max-width:680px){
  html body main #home[data-view]:not([hidden]) .hero{height:660px!important;min-height:660px!important}
  html body main #home[data-view] .hero-copy{width:100%!important;padding:32px 23px!important;justify-content:flex-start!important;height:auto!important}
  html body main #home[data-view] .hero-copy .home-kicker{font-size:8px!important;letter-spacing:1.4px!important;margin-bottom:20px!important}
  html body main #home[data-view] .hero-copy .home-slogan{font-size:36px!important;letter-spacing:-1px!important;max-width:310px!important;margin-bottom:12px!important}
  .home-coaching-intro{font-size:12px;max-width:31ch;margin-bottom:18px;line-height:1.6}
- html body main #home[data-view] .hero .home-action-stack{gap:15px!important}
- .home-start-actions{gap:8px}.home-start-actions .button{font-size:11px!important;gap:8px;padding:10px 12px!important;min-height:42px}
- html body main #home[data-view] .hero .home-speech-links{gap:10px!important}
- html body main #home[data-view] .hero .home-speech-links .home-speech-bubble{width:83px!important;min-width:83px!important;height:62px!important;min-height:62px!important;flex-basis:83px!important}
- html body main #home[data-view] .hero .home-speech-links .home-speech-bubble>span{font-size:10px!important}
+ html body main #home[data-view] .hero .home-action-stack{gap:10px!important}
+ html body main #home[data-view] .hero .home-start-actions .home-explore{font-size:10.5px!important;padding:6px 10px!important;min-height:32px;gap:6px}
+ .home-start-actions .home-explore svg{width:26px;height:18px}
+ html body main #home[data-view] .hero .home-speech-links{gap:10px!important;width:184px!important}
+ html body main #home[data-view] .hero .home-speech-links .home-speech-bubble{width:87px!important;min-width:87px!important;height:87px!important;min-height:87px!important;flex-basis:87px!important}
+ html body main #home[data-view] .hero .home-speech-links .home-speech-bubble>span{font-size:12px!important}
  .home-proof-strip{grid-template-columns:minmax(0,1fr);gap:21px;padding:24px}.home-proof-strip blockquote{font-size:19px}.home-proof-strip h2{font-size:18px}.home-proof-strip p{font-size:12px}.home-practice-proof{border-left:0;border-top:1px solid #c8d4be;padding:18px 0 0}
  .program-availability-heading{margin-top:9px}.program-availability-heading h3{font-size:18px!important}
  .course-start-note{font-size:12px;padding:12px}.course-study-options{gap:8px!important}.course-study-options .button{font-size:11px!important;padding:10px 8px!important}
@@ -57,3 +64,8 @@ html body main #courses #course-grid>.program-availability-heading{height:auto!i
 
 .booking-start-title{font-size:23px!important;line-height:1.3!important;font-weight:600;margin:0 0 12px!important}
 @media(max-width:680px){.booking-start-title{font-size:21px!important}}
+
+@media(max-width:680px){
+ html body main #home[data-view] .hero-copy{height:100%!important}
+ html body main #home[data-view] .hero .home-action-stack{position:absolute!important;inset:auto auto 24px 23px!important;max-width:calc(100% - 46px)!important;width:auto!important}
+}
