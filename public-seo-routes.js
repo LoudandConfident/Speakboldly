@@ -5,6 +5,7 @@ export const coursePaths={
  'group-sessions':'/programs/group-sessions/',
  'general-8':'/programs/general-english/',
  'general-4':'/programs/general-english/',
+ 'business-english':'/programs/business-english/',
  interview:'/programs/english-interview-preparation/',
  writing:'/programs/business-email-writing/',
  speaking:'/programs/meetings-presentations-public-speaking/',

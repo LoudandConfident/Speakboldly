@@ -69,3 +69,8 @@ html body main #courses #course-grid>.program-availability-heading{height:auto!i
  html body main #home[data-view] .hero-copy{height:100%!important}
  html body main #home[data-view] .hero .home-action-stack{position:absolute!important;inset:auto auto 24px 23px!important;max-width:calc(100% - 46px)!important;width:auto!important}
 }
+
+html body main #home[data-view] .hero-copy .home-slogan>:is(span,em){font-size:inherit!important}
+html body main #courses #course-grid .course-body{
+ grid-template-rows:auto auto auto minmax(0,1fr) auto!important;
+}

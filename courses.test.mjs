@@ -13,10 +13,14 @@ test('published courses have unique identities and usable coaching topics',()=>{
 });
 
 
-test('public program order omits One Session and keeps the other available programs',()=>{
- assert.deepEqual(courses.filter(c=>matches(c,'All courses','')).sort(compareCatalogCourses).slice(0,5).map(c=>c.id),['general-8','interview','writing','speaking','pronunciation']);
- const interview=courses.find(c=>c.id==='interview');assert(!interview.comingSoon&&!interview.dimmed);
- const writing=courses.find(c=>c.id==='writing');assert(!writing.dimmed);assert(!courses.find(c=>c.id==='urgent-session').comingSoon);assert(!writing.comingSoon);assert.equal(writing.price,2000);
+test('General English and the three named workshops are open; other public programs are dimmed',()=>{
+ const listed=courses.filter(c=>matches(c,'All courses','')).sort(compareCatalogCourses);
+ assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(c=>c.id),['general-8','interview','writing','speaking']);
+ const curriculum=listed.find(c=>c.id==='business-english');
+ assert(curriculum.dimmed&&curriculum.comingSoon);
+ assert(matches(curriculum,'Business English','curriculum'));
+ assert.equal(listed.find(c=>c.id==='speaking').price,3500);
+ assert.equal(listed.find(c=>c.id==='writing').price,2000);
 });
 
 

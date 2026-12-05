@@ -91,7 +91,7 @@ export const courses = [
     ],
     "art": "general",
     "summary": "Build practical English, one level at a time.",
-    "detailDescription": "The fee is 4,000 EGP for one complete level, including the 12 chapter sessions and end-of-level exam. Your placement helps identify the right starting level. Session dates are agreed with your instructor.",
+    "detailDescription": "Each level includes 12 chapter sessions and an end-of-level exam. Your placement helps identify the right starting level. Session dates are agreed with your instructor.",
     "viewDescription": "Build everyday English through a 12-level curriculum. Each level has 12 chapters, taught across 12 sessions, plus one end-of-level exam. Choose two or three sessions a week to suit your routine.",
     "outcomes": "You’ll develop clearer ways to express your ideas and take part in everyday conversations. You’ll also build a practical routine for recognising mistakes and continuing your progress between sessions.",
     "sessionDuration": "60–80 minutes",
@@ -290,7 +290,7 @@ export const courses = [
     "title": "Meetings, presentation and public speaking workshop",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
-    "price": 3000,
+    "price": 3500,
     "category": "Workshops",
     "description": "Communicate your ideas confidently at work and in front of an audience. Practice contributing to meetings, structuring presentations, handling questions and delivering your message clearly.",
     "topics": [
@@ -300,7 +300,7 @@ export const courses = [
       "Handling questions and audience engagement"
     ],
     "art": "speaking",
-    "comingSoon": true,
+    "comingSoon": false,
     "summary": "Speak confidently in meetings, presentations and public settings.",
     "detailDescription": "Practise introducing a topic, linking ideas and making your point without losing your audience. Work through meeting contributions, presentation openings and question-and-answer situations, with feedback on clarity, delivery and pronunciation.",
     "viewDescription": "Develop your English for meetings, presentations, and public speaking through five practical sessions. Rehearse contributions, organise your message, and handle questions with feedback on clarity and delivery.",
@@ -308,6 +308,27 @@ export const courses = [
     "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop"
+  },
+  {
+    "id": "business-english",
+    "title": "Business English Curriculum",
+    "level": "Intermediate and advanced",
+    "duration": "Multi-module curriculum",
+    "category": "Business English",
+    "programKind": "Curriculum",
+    "dimmed": true,
+    "comingSoon": true,
+    "art": "speaking",
+    "summary": "Build the English you need for day-to-day work, from team conversations to professional writing.",
+    "description": "A structured Business English curriculum that develops listening, speaking, reading and writing through realistic workplace situations.",
+    "outcomes": "Practise communicating clearly and appropriately with colleagues, clients and managers across spoken and written situations.",
+    "topics": [
+      "Professional introductions, small talk and workplace vocabulary",
+      "Meetings, project updates and collaborative decisions",
+      "Emails, reports and proposals",
+      "Presentations, questions and audience engagement",
+      "Client conversations, problem-solving and negotiation"
+    ]
   },
   {
     "id": "ielts",
@@ -543,8 +564,12 @@ export function compareCatalogCourses(a,b){
  return rank(a)-rank(b)||(rank(a)===2?quotes.indexOf(a.id)-quotes.indexOf(b.id):rank(a)===3?last.indexOf(a.id)-last.indexOf(b.id):0);
 }
 
-// Pro Services remain available to explore while booking is being prepared.
-for(const course of courses){if(course.category==='Pro Services'){course.dimmed=true;course.noWatermark=true;}}
+// Keep the public catalogue separate from existing operational booking records.
+const openPublicPrograms=new Set(['general-8','interview','writing','speaking']);
+for(const course of courses){
+ if(!course.catalogHidden)course.dimmed=!openPublicPrograms.has(course.id);
+ if(course.category==='Pro Services')course.noWatermark=true;
+}
 
 // Booking identities stay stable for existing student records; public schedules share one card.
 export function courseStudyOptions(course){
