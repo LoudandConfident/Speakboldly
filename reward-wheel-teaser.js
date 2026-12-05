@@ -1,4 +1,4 @@
-import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=christmas-122';
+import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=january-7';
 import {helpIcon} from './ui-help.js';
 import {rewardRequest} from './rewards-api.js?v=wheel-vouchers-128';
 import {WHEEL_VERSION,WHEEL_PRIZES,WHEEL_SECTORS,WHEEL_STORAGE_KEY,WHEEL_DEVICE_KEY,WHEEL_PENDING_KEY,readWheelResult,rememberWheelResult,wheelIdentity,safeRewardShareUrl,rewardWhatsAppUrl,wheelRestAngle,validWheelResult} from './reward-wheel-model.js?v=wheel-vouchers-128';

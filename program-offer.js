@@ -1,8 +1,8 @@
-import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=christmas-122';
+import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=january-7';
 export const PROGRAM_OFFER_DELAY_MS=2000;
 export function programOfferSeason(now=new Date()){
- if(speakBoldlyBrandForDate(now).season==='christmas')return {name:'Christmas',title:'It’s Christmas!',intro:'Our Christmas gift to you is',percent:5,code:'CHRISTMAS5'};
  const month=new Intl.DateTimeFormat('en',{timeZone:'Africa/Cairo',month:'2-digit'}).format(now);
+ if(month!=='01'&&speakBoldlyBrandForDate(now).season==='christmas')return {name:'Christmas',title:'It’s Christmas!',intro:'Our Christmas gift to you is',percent:5,code:'CHRISTMAS5'};
  return month==='11'?{name:'Thanksgiving',title:'A little Thanksgiving thank-you!',intro:'We’re so grateful for you!'}:{name:'',title:'A little something extra!',intro:'Your next step deserves a little encouragement.'};
 }
 export function initializeProgramOffer(doc){

@@ -1,5 +1,13 @@
-import './seasonal-brand.js?v=christmas-122';
+import { speakBoldlyBrandForDate } from './seasonal-brand.js?v=january-7';
 import { spinRewardWheel, WHEEL_SEGMENTS } from './reward-wheel-offers.js';
+
+const SEGMENT_COPY = [
+  ['7% OFF', 'Next level'],
+  ['GOOD LUCK', 'Next time'],
+  ['15% OFF', 'Bring a friend'],
+  ['GOOD LUCK', 'Next time'],
+  ['50% OFF', 'Third level'],
+];
 
 export function initializeRewards(doc) {
   const page = doc.querySelector('[data-share-earn-page]');
@@ -20,21 +28,24 @@ export function initializeRewards(doc) {
   page.setAttribute('aria-labelledby', title.id);
   const note = el('p', 'One chance to win every two days. After a win, offers return after 90 days on this browser.');
 
-  const layout = el('div', '', 'reward-preview-layout');
-  const holder = el('div', '', 'reward-wheel-holder');
-  holder.setAttribute('aria-hidden', 'true');
-  const wheel = el('div', '', 'reward-preview-wheel');
-  for (const [index] of WHEEL_SEGMENTS.entries()) {
-    const number = el('span', String(index + 1));
-    number.style.setProperty('--sector', index);
-    wheel.append(number);
+  const stage = el('div', '', 'reward-wheel-stage');
+  stage.setAttribute('role', 'img');
+  stage.setAttribute('aria-label', WHEEL_SEGMENTS.join('. '));
+  const wheel = el('div', '', 'reward-wheel-disc');
+  const sectorSize = 360 / WHEEL_SEGMENTS.length;
+  for (const [index, [heading, detail]] of SEGMENT_COPY.entries()) {
+    const label = el('span', '', 'reward-wheel-label');
+    label.style.setProperty('--sector-angle', `${(index + 0.5) * sectorSize}deg`);
+    label.append(el('b', heading), el('small', detail));
+    wheel.append(label);
   }
-  wheel.append(el('strong', 'Speak\nBoldly'));
-  holder.append(wheel);
-
-  const list = el('ol', '', 'reward-preview-prizes');
-  for (const label of WHEEL_SEGMENTS) list.append(el('li', label));
-  layout.append(holder, list);
+  const hub = el('strong', '', 'reward-wheel-hub');
+  const logo = el('img');
+  logo.src = speakBoldlyBrandForDate().logo;
+  logo.alt = '';
+  logo.setAttribute('data-sb-seasonal-logo', '');
+  hub.append(logo);
+  stage.append(wheel, hub);
 
   const spin = el('button', 'Spin the wheel', 'button reward-wheel-spin');
   spin.type = 'button';
@@ -55,14 +66,11 @@ export function initializeRewards(doc) {
 
       const target = (360 - (segment + 0.5) * (360 / WHEEL_SEGMENTS.length)) % 360;
       const nextRotation = rotation + 1080 + (target - rotation % 360 + 360) % 360;
-      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches && wheel.animate) {
-        await wheel.animate(
-          [{ transform: `rotate(${rotation}deg)` }, { transform: `rotate(${nextRotation}deg)` }],
-          { duration: 1200, easing: 'cubic-bezier(.15,.7,.2,1)' },
-        ).finished;
-      }
+      const duration = win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3200;
+      wheel.style.setProperty('--wheel-duration', `${duration}ms`);
+      wheel.style.setProperty('--wheel-rotation', `${nextRotation}deg`);
       rotation = nextRotation;
-      wheel.style.transform = `rotate(${rotation}deg)`;
+      if (duration) await new Promise(resolve => win.setTimeout(resolve, duration));
       const label = WHEEL_SEGMENTS[segment];
       result.textContent = won ? `You won! ${label}.` : label;
       if (won) {
@@ -79,5 +87,5 @@ export function initializeRewards(doc) {
     }
   };
 
-  page.replaceChildren(title, note, layout, spin, result, claim);
+  page.replaceChildren(title, note, stage, spin, result, claim);
 }
