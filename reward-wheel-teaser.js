@@ -9,9 +9,12 @@ export function initializeRewards(doc){
  doc.documentElement.dataset.rewardsInitialized='true';const win=doc.defaultView;
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  if(!page){
-  const social=contact.querySelector('.contact-whatsapp-actions'),orbit=contact.querySelector('.contact-orbit'),row=el('div','','contact-social-row'),rail=el('aside','','contact-promotion-rail'),launcher=el('a','Share & earn','reward-circle');launcher.href=shareAndEarnUrl();launcher.target='_blank';launcher.rel='noopener noreferrer';launcher.setAttribute('aria-label','Share and earn · opens in a new tab');Object.assign(launcher.style,{display:'inline-flex',alignItems:'center',justifyContent:'center',textAlign:'center',textDecoration:'none'});
+  const social=contact.querySelector('.contact-whatsapp-actions'),orbit=contact.querySelector('.contact-orbit'),row=el('div','','contact-social-row'),rail=el('aside','','contact-promotion-rail');
+  const launcher=contact.querySelector('a.reward-circle')||el('a','Share & Earn','reward-circle');
+  launcher.href=shareAndEarnUrl();launcher.target='_blank';launcher.rel='noopener noreferrer';
+  Object.assign(launcher.style,{display:'inline-flex',alignItems:'center',justifyContent:'center',textAlign:'center',textDecoration:'none'});
   if(social){social.before(row);row.append(social,rail);if(orbit)rail.append(orbit);rail.append(launcher,helpIcon(doc,'How Share & Earn works','Open the wheel in a new tab. You have a chance to win every two days. After a win, offers return after 90 days on this browser. Contact your coach on WhatsApp to claim an offer.'));const faq=contact.querySelector('.contact-faq');if(faq&&!faq.closest('.contact-faq-footer'))rail.append(faq);}
-  launcher.addEventListener('click',()=>{for(const popup of doc.querySelectorAll('dialog[open]'))popup.close();});doc.addEventListener('sb-reward-share',event=>{launcher.href=shareAndEarnUrl(event.detail?.source);});return {launcher};
+  doc.addEventListener('sb-reward-share',event=>{launcher.href=shareAndEarnUrl(event.detail?.source);});return {launcher};
  }
  const dialog=el('section','','reward-dialog reward-wheel-dialog reward-wheel-active share-earn-content');dialog.id='share-and-earn-wheel';dialog.setAttribute('aria-labelledby','reward-wheel-title');
  const title=el('h1','A little boldness. A lovely surprise.');title.id='reward-wheel-title';const intro=el('p','','reward-wheel-intro');
