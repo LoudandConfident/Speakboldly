@@ -39,3 +39,38 @@ test('claim links carry the issued offer, voucher and deadline without publishin
  assert.equal(safeRewardShareUrl('https://speakboldly.space/student-portal/?token=secret'),'https://speakboldly.space/programs/');assert.equal(safeRewardShareUrl('https://evil.example/programs/'),'https://speakboldly.space/programs/');
 });
 test('all five sectors still stop under the pointer',()=>{for(let i=0;i<WHEEL_SECTORS.length;i++)assert.equal((wheelRestAngle(i)+(i+.5)*72)%360,0);assert.throws(()=>wheelRestAngle(5),/Unknown wheel sector/);});
+
+// Current public wheel. Legacy issued-voucher tests above keep their original terms.
+const activeWheel=await import('./reward-wheel-offers.js');
+test('current public offers are 7% this level, enrolled-only 10% following, and 15% with an enrolled friend',()=>{
+ const {WHEEL_REWARDS:rewards,eligibleWheelSegments}=activeWheel;
+ assert.equal(rewards.find(r=>r.id==='current-level').heading,'7% OFF');
+ assert.match(rewards.find(r=>r.id==='current-level').label,/this level/);
+ const following=rewards.findIndex(r=>r.id==='following-level');
+ assert.equal(rewards[following].enrolledOnly,true);assert.match(rewards[following].label,/10%.*following/);
+ assert(!eligibleWheelSegments().includes(following));assert(eligibleWheelSegments({enrolled:true}).includes(following));
+ assert.match(rewards.find(r=>r.id==='friend').label,/friend who enrols.*15%/);
+});
+test('all three free-month previews are immutable and cannot be drawn through any eligible or cooldown path',()=>{
+ const {WHEEL_REWARDS:rewards,FUTURE_WHEEL_PRIZES,chooseWheelResult}=activeWheel;
+ assert.equal(FUTURE_WHEEL_PRIZES.length,3);assert(Object.isFrozen(rewards));
+ for(const id of ['culture-month','challenge-month','studio-month']){const reward=rewards.find(r=>r.id===id);assert.equal(reward.enabled,false);assert(Object.isFrozen(reward));assert.throws(()=>{reward.enabled=true;});}
+ const time=Date.parse('2026-12-05T12:00Z');
+ for(const enrolled of [false,true])for(const state of [{},{lastEligibleSpin:time-1},{lastWin:time-1},{enabledPrizes:['culture-month','challenge-month','studio-month'],enableFuture:true}])for(let n=0;n<1200;n++){
+  const result=chooseWheelResult(state,time,()=>n/1200,{enrolled,enabledPrizes:FUTURE_WHEEL_PRIZES});
+  assert.equal(result.reward.enabled,true);assert(!FUTURE_WHEEL_PRIZES.includes(result.reward.label));
+  if(!enrolled)assert.notEqual(result.reward.id,'following-level');
+ }
+});
+test('current public wheel keeps its existing two-day and 90-day cooldowns and browser lock',async()=>{
+ const {chooseWheelResult,spinRewardWheel}=activeWheel,time=Date.parse('2026-12-05T12:00Z'),day=86400000;
+ assert.equal(chooseWheelResult({lastEligibleSpin:time-2*day+1},time,()=>0).won,false);
+ assert.equal(chooseWheelResult({lastEligibleSpin:time-2*day},time,()=>0).won,true);
+ assert.equal(chooseWheelResult({lastWin:time-90*day+1},time,()=>0).won,false);
+ assert.equal(chooseWheelResult({lastWin:time-90*day},time,()=>0).won,true);
+ const storage=store();let pending=Promise.resolve(),locks=0;
+ const win={Date:{now:()=>time},localStorage:storage,navigator:{locks:{request(key,fn){assert.equal(key,'speakboldly-reward-wheel');locks++;const next=pending.then(fn);pending=next.catch(()=>{});return next;}}}};
+ const outcomes=await Promise.all([spinRewardWheel(win),spinRewardWheel(win)]);
+ assert.equal(locks,2);assert.equal(outcomes[1].won,false);assert(storage.getItem('speakboldly-reward-wheel'));
+ assert.throws(()=>spinRewardWheel({Date:{now:()=>time},navigator:{},localStorage:{getItem:()=>null,setItem(){}}}));
+});

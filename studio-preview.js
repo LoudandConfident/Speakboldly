@@ -8,7 +8,7 @@ const roomArt={
 export function initializeStudioPreview(doc){
  const root=doc.querySelector('#portal-studio');if(!root)return {open(){},lock(){}};
  const win=doc.defaultView,el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
- let built=false,active=null,selection=0,voice=null,voiceModule=null,conversation=null,home,frame,voiceHost,roleHost,fun,back,roomName;const cards=new Map();
+ let built=false,directRoomOpened=false,active=null,selection=0,voice=null,voiceModule=null,conversation=null,home,frame,voiceHost,roleHost,fun,back,roomName;const cards=new Map();
  function stopActive(){selection++;if(active==='voice')voice?.stop();if(active==='roleplay')conversation?.stop();}
  function showHome(focus=false){const previous=active;stopActive();active=null;root.dataset.studioRoom='home';home.hidden=false;frame.hidden=true;fun.hidden=true;if(focus)cards.get(previous)?.focus({preventScroll:true});}
  async function enterRoom(key){
@@ -31,5 +31,5 @@ export function initializeStudioPreview(doc){
   fun=createCoachExcuses(doc,{excuses:['negotiating a coffee break with the microphone.','trying to persuade the silent letters to introduce themselves.','untangling the headphones. It’s a whole subplot.','giving the tongue twisters a little personal space.'],lead:'The microphone is ',heading:'ONE MORE EXCUSE?',note:'Try a scene. Say it differently. Come back for another conversation.'});fun.classList.add('studio-fun-status');fun.hidden=true;root.append(help,home,frame,fun);
  }
  new win.MutationObserver(()=>{if(root.hidden)stopActive();}).observe(root,{attributes:true,attributeFilter:['hidden']});
- return {open(){if(!built)build();showHome();},lock(){stopActive();}};
+ return {open(){if(!built)build();showHome();if(!directRoomOpened&&new URL(win.location.href).searchParams.get('room')==='voice-lab'){directRoomOpened=true;enterRoom('voice');}},lock(){stopActive();}};
 }

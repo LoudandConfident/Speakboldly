@@ -36,12 +36,12 @@
       },
       {
         "question": "Can I reschedule a session?",
-        "answer": "Rescheduling is subject to the cancellation policy explained during registration.",
+        "answer": "You may request up to two reschedules per level, with at least 24 hours’ notice. Replacement sessions depend on your instructor’s agreement and availability. There is no freezing; late arrival uses your reserved session time and does not change its original end.",
         "id": "rescheduling"
       },
       {
         "question": "How do I register?",
-        "answer": "Explore the programs, share your goals, complete the English placement and learner-type tests, then book a 30-minute spoken and written placement session with needs analysis. Your instructor will help you agree a suitable plan.",
+        "answer": "Explore the programs and reserve a 30-minute spoken and written placement with needs analysis. Complete both free online tests before that appointment and bring your results. Your instructor will discuss your goals and recommend a suitable plan. You may book your appointment before completing the tests.",
         "id": "registration",
         "links": [
           {

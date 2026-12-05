@@ -1,29 +1,72 @@
 {
   "title": "SB Policy",
   "subtitle": "Clear expectations. Better learning.",
+  "revision": "2026-12-05",
   "email": "billing@speakboldly.space",
   "phone": "01283786904",
-  "sections": [
+  "pages": [
     {
-      "title": "Registration & payment",
-      "text": "Full payment is required in advance unless another arrangement is discussed with and approved by your instructor. Pay within 24 hours of receiving your plan and scheduled days. Email your payment screenshot, name and program to billing@speakboldly.space. Confirmation follows within 24 hours."
+      "id": "sessions",
+      "title": "Your programme & reserved time",
+      "subtitle": "Registration, attendance and keeping your learning on track."
     },
     {
-      "title": "Refunds & course rounds",
-      "text": "No refunds. Each round lasts four weeks, with no freeze option during the round."
-    },
-    {
-      "title": "Cancellations",
-      "text": "No same-day cancellations. Give at least 24 hours’ notice. Only one cancellation is allowed every two rounds (eight weeks)."
-    },
-    {
-      "title": "Rescheduling",
-      "text": "Replacement sessions require your instructor’s agreement and an available slot. With limited availability, your session may move to the following week, leaving a week without practice."
-    },
-    {
-      "title": "Late arrivals: the 15-minute limit",
-      "text": "Late arrival shortens your session. If you are more than 15 minutes late, the session is cancelled and 15 minutes are deducted from your balance, with no make-up time. We stop waiting at 15 minutes to limit further time lost."
+      "id": "learning",
+      "title": "Learning, feedback & offers",
+      "subtitle": "What to expect from assessments, the Learning Hub and vouchers."
     }
   ],
-  "closing": "Thank you for respecting your time, your instructor’s time and the learners on our waiting list."
+  "sections": [
+    {
+      "page": "sessions",
+      "title": "Your programme & schedule",
+      "text": "General English is booked by level: 12 chapter sessions and one end-of-level exam, for 13 sessions in total. Choose two or three private sessions a week. Your confirmed plan states the fee, session length, dates and programme details. Workshops have a fixed session count; quoted services follow the schedule agreed before payment."
+    },
+    {
+      "page": "sessions",
+      "title": "Registration & payment",
+      "text": "Full payment is required in advance unless another arrangement is discussed with and approved by your instructor. Pay within 24 hours of receiving your plan and scheduled days. Email your payment screenshot, name and programme to billing@speakboldly.space. Confirmation follows within 24 hours."
+    },
+    {
+      "page": "sessions",
+      "title": "Refunds & freezing",
+      "text": "No refunds. Freezing or pausing a level is not offered. Please choose a schedule you can commit to before paying."
+    },
+    {
+      "page": "sessions",
+      "title": "Two reschedules per level",
+      "text": "You may request up to two reschedules per level, with at least 24 hours’ notice. No same-day cancellations or rescheduling. Replacement sessions require your instructor’s agreement and an available slot; a preferred replacement date is not guaranteed. Workshop and quoted-service scheduling arrangements are confirmed before payment."
+    },
+    {
+      "page": "sessions",
+      "title": "Late arrival: your original end time stays",
+      "text": "Your reserved session starts and ends at the agreed times. You may join late during that slot; the time already elapsed counts as used session time. Arriving late does not automatically cancel the session, extend it or create make-up time. Other learners have bookings before and after yours, so the original end time stays."
+    },
+    {
+      "page": "learning",
+      "title": "Your starting point",
+      "text": "Reserve a 30-minute spoken/written placement and needs-analysis appointment. Complete both free online English placement and learner-type tests before the appointment and bring both results. Review your goals, suitable programme, starting level and suggested time frame with your instructor before agreeing on your learning plan."
+    },
+    {
+      "page": "learning",
+      "title": "Learning Hub access & independent practice",
+      "text": "The website labels open practice, enrolled-client resources and services still being prepared. Your coach confirms access to protected learning materials and exams. SB Studio is currently free to try, including Voice Lab and Roleplay Room. Some professional roleplay scenarios are labelled Pro service. Availability and access labels may change; check the current website."
+    },
+    {
+      "page": "learning",
+      "title": "Voice, transcripts & optional AI",
+      "text": "Voice Lab saves text and daily progress in your browser. Its recordings stay in the current tab and disappear when it is closed or reloaded; Voice Lab does not upload them. Browser transcription may use an online service and can mishear you. Read-aloud uses available device voices. Optional on-device AI requires a compatible browser and an initial download. These tools do not grade pronunciation."
+    },
+    {
+      "page": "learning",
+      "title": "Exams & coach-reviewed feedback",
+      "text": "Use the password or access code your coach provides for the correct exam. Timed Other Curriculums written exams allow 30 minutes; one extra 10 minutes may be requested and requires coach approval. Writing and speaking need manual review. Your coach confirms final marks and shares feedback; submission does not automatically email a final report to the student. Reports are held while required marking is incomplete."
+    },
+    {
+      "page": "learning",
+      "title": "Offers & wheel vouchers",
+      "text": "Current wheel offers require your coach’s confirmation of eligibility through WhatsApp. There is one eligible spin every two days; after a win, offers return after 90 days on the same browser. The 10% following-level offer is for enrolled learners. Friend offers require the friend to enrol. Offers cannot be combined. Free-month Culture Corner, Daily Challenge and SB Studio sectors are previews only and cannot be won yet. Existing issued vouchers retain their stated terms."
+    }
+  ],
+  "closing": "Your time is reserved for you. Thank you for respecting your instructor’s time and the learners scheduled around you."
 }

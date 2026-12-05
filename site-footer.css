@@ -1,0 +1,4 @@
+/* One quiet copyright block across both spaces. */
+.page-signature,.beyond-space-footer,.faq-footer,.share-earn-footer,.result-copyright{font-family:'DM Sans',Arial,sans-serif!important;font-style:normal;font-size:11px!important;line-height:1.5!important;font-weight:400!important;white-space:normal;overflow-wrap:anywhere}
+.page-signature>small,.beyond-space-footer>small,.faq-footer>small,.share-earn-footer>small{font:inherit!important;display:block!important;margin:0!important;padding:0!important}
+.beyond-space-footer,.faq-footer,.share-earn-footer{justify-content:flex-start!important;gap:0!important;align-items:center}

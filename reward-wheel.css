@@ -18,3 +18,40 @@
   display: block;
   margin-top: 8px;
 }
+
+.wheel-intro{max-width:62ch;font-size:14px;line-height:1.65;color:#52684b;margin:0 0 28px}
+.wheel-offer-layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1fr);gap:42px;align-items:center}
+.share-earn-content .reward-wheel-stage{width:360px;max-width:100%;margin:0 auto;--wheel-label-radius:119px}
+.share-earn-content .reward-wheel-label{width:66px;min-height:42px;font-size:12px;line-height:1.15;text-align:center;white-space:normal}
+.share-earn-content .reward-wheel-label b{display:block;font-size:12px;line-height:1.15;white-space:nowrap}
+.share-earn-content .reward-wheel-label small{display:block;font-size:10.5px;line-height:1.25;white-space:pre-line;margin-top:3px}
+.share-earn-content .reward-wheel-label[data-enabled=false]{color:#6f756b}
+.wheel-prize-lock{position:absolute;top:-14px;left:calc(50% - 5px);width:10px;height:12px}
+.wheel-prize-lock svg{display:block;width:100%;height:100%}
+.wheel-offer-controls{min-width:0}
+.wheel-learner-status{border:0;padding:0;margin:0 0 12px;min-width:0}
+.wheel-learner-status legend{font-size:14px;font-weight:600;padding:0;margin-bottom:9px}
+.wheel-status-options{display:flex;flex-wrap:wrap;gap:8px}
+.wheel-status-options label{display:flex;align-items:center;gap:7px;font-size:12px;border:1px solid #c2ceb7;border-radius:8px;padding:10px 11px;cursor:pointer}
+.wheel-status-options label:has(:checked){background:#e4edda;border-color:#748c5d}
+.wheel-status-options input{accent-color:#193c32;margin:0;width:15px;height:15px}
+.wheel-eligibility{font-size:12px;line-height:1.6;color:#54694a;min-height:3.2em;margin:0 0 14px}
+.wheel-offer-details{border-block:1px solid #d1dac7;padding:12px 0;font-size:12px;line-height:1.6}
+.wheel-offer-details summary{cursor:pointer;font-weight:600}
+.wheel-offer-details ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.wheel-offer-details li{display:flex;flex-wrap:wrap;gap:4px 9px}
+.wheel-offer-tag{font-size:10px;padding:1px 5px;background:#e5e9de;border-radius:3px;color:#5c6a53}
+.wheel-offer-details [data-enabled=false]{color:#6e7964}
+.wheel-locked-note{font-size:11px;line-height:1.7;color:#65755b;max-width:72ch;margin:28px auto 0;text-align:center}
+.share-earn-content .reward-wheel-spin{margin-inline:0}
+.share-earn-content .reward-wheel-result,.share-earn-content .reward-wheel-claim{text-align:left}
+@media(max-width:680px){
+ .wheel-offer-layout{grid-template-columns:minmax(0,1fr);gap:28px}
+ .share-earn-content .reward-wheel-stage{width:278px;max-width:100%;--wheel-label-radius:90px}
+ .share-earn-content .reward-wheel-label{width:52px;min-height:38px}
+ .share-earn-content .reward-wheel-label b{font-size:10px}
+ .share-earn-content .reward-wheel-label small{font-size:9px;line-height:1.2;margin-top:2px}
+ .wheel-prize-lock{width:8px;height:10px;left:calc(50% - 4px);top:-12px}
+ .wheel-intro{font-size:13px;margin-bottom:24px}
+ .wheel-locked-note{margin-top:20px;text-align:left}
+}

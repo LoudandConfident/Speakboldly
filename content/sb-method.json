@@ -1,0 +1,49 @@
+{
+  "revision": "2026-12-05",
+  "title": "Speak Boldly — The method",
+  "subject": "Coaching towards independence, current Learning Hub practice and the assessment starting point",
+  "startingPoint": {
+    "title": "Find your starting point",
+    "lines": [
+      "Reserve your 30-minute spoken/written placement.",
+      "Complete both free online tests before your appointment.",
+      "Agree your level, goals and next steps."
+    ],
+    "url": "https://speakboldly.space/assessments/"
+  },
+  "hub": {
+    "title": "Your Learning Hub",
+    "groups": [
+      {
+        "heading": "Open practice",
+        "lines": [
+          "Daily Challenge · Culture Corner"
+        ]
+      },
+      {
+        "heading": "SB Studio · Free to try for now",
+        "lines": [
+          "Voice Lab: five daily one-minute tasks.",
+          "Speak, edit, hear US / UK, then repeat.",
+          "Roleplay Room: guided or optional AI.",
+          "Everyday, travel & business · 5 / 10 min."
+        ]
+      },
+      {
+        "heading": "For enrolled learners",
+        "lines": [
+          "Practice, materials & exams via your coach."
+        ]
+      },
+      {
+        "heading": "Session Calendar · Ask Your Coach",
+        "lines": [
+          "Book sessions. Enrolled clients get priority."
+        ]
+      }
+    ],
+    "note": "Features, voices and AI depend on availability and device support.",
+    "linkText": "Explore the Learning Hub",
+    "url": "https://speakboldly.space/learn/"
+  }
+}

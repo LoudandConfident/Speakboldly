@@ -1,6 +1,7 @@
 export const EDITORIAL_POSTS = [
   {
     "id": "the-quiet-power-of-consistency",
+    "releaseDate": "2026-12-01",
     "title": "Quiet Power of Consistency",
     "topic": "Consistency, confidence & everyday English",
     "date": "2026-11-04",
@@ -267,4 +268,4 @@ export const EDITORIAL_POSTS = [
     }
   }
 ];
-export function mergeBlogPosts(remote=[]){remote=remote.map(p=>p.id==='the-quiet-power-of-consistency'?{...p,title:'Quiet Power of Consistency'}:p);const keys=new Set(remote.flatMap(p=>[p.id,String(p.title||'').trim().toLowerCase()]));return [...remote,...EDITORIAL_POSTS.filter(p=>p.published&&!keys.has(p.id)&&!keys.has(p.title.trim().toLowerCase()))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+export function mergeBlogPosts(remote=[]){remote=remote.map(p=>{const local=EDITORIAL_POSTS.find(item=>item.id===p.id);return {...p,...(local?.releaseDate?{releaseDate:local.releaseDate}:{}),...(p.id==='the-quiet-power-of-consistency'?{title:'Quiet Power of Consistency'}:{})};});const keys=new Set(remote.flatMap(p=>[p.id,String(p.title||'').trim().toLowerCase()]));return [...remote,...EDITORIAL_POSTS.filter(p=>p.published&&!keys.has(p.id)&&!keys.has(p.title.trim().toLowerCase()))].sort((a,b)=>String(b.releaseDate||b.date).localeCompare(String(a.releaseDate||a.date)));}
