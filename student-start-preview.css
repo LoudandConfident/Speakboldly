@@ -94,3 +94,17 @@ html body main #courses #course-grid .course-body{
  html body main #home[data-view] .home-bottom-row .beyond-entry-arrow svg{display:block!important;width:30px!important;height:38px!important;overflow:visible}
  html body main #home[data-view] .home-bottom-row .beyond-entry-label{opacity:1!important;transform:none!important}
 }
+
+
+/* Homepage review and practice columns share the same type scale on desktop. */
+@media(min-width:681px){
+ html body main #home[data-view]:not([hidden])>.hero{height:clamp(470px,65vh,650px)!important}
+ .home-proof-strip{padding-block:32px 22px}
+ .home-proof-strip :is(blockquote,h2){font:500 17px/1.45 'DM Sans',Arial,sans-serif;letter-spacing:normal;margin:8px 0}
+ .home-proof-strip figcaption,.home-proof-strip .home-practice-summary{font:400 12px/1.65 'DM Sans',Arial,sans-serif;letter-spacing:normal}
+ .home-proof-strip .home-practice-summary{margin:0 0 8px}
+ .home-proof-strip figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+ .home-proof-strip figcaption a,.home-proof-strip .home-practice-link{font:600 12px/1.65 'DM Sans',Arial,sans-serif;letter-spacing:normal}
+ .home-proof-strip figcaption a{display:inline-flex;align-items:center;gap:5px;margin-left:0}
+ .home-proof-strip figcaption a svg{flex:none}
+}
