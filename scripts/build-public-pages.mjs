@@ -1,4 +1,5 @@
 import {buildFaqPage} from './build-faq-page.mjs';
+import {buildShareAndEarnPage} from './build-share-and-earn-page.mjs';
 import {isBlogComingSoon} from '../blog-availability.js';
 import {mergeBlogPosts} from '../bold-blog-posts.js';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,rmSync,readdirSync} from 'node:fs';
@@ -174,6 +175,7 @@ for(const name of readdirSync(resolve(root,'motivation')).filter(n=>n.endsWith('
  writeFileSync(file,html);
 }
 const faqPage=buildFaqPage(root);generated.push(faqPage.file);indexable.push(faqPage.path);
+const sharePage=buildShareAndEarnPage(root);generated.push(sharePage.file);
 const urls=['/',...indexable,...motivationPaths,'/brochures/Speak-Boldly-Method.pdf','/brochures/SB-Policy.pdf'];
 writeFileSync(resolve(root,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(p=>'  <url><loc>'+e(origin+p)+'</loc></url>').join('\n')+'\n</urlset>\n');
 writeFileSync(manifestPath,JSON.stringify({files:generated,indexable:urls},null,2)+'\n');
