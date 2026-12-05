@@ -48,3 +48,6 @@
  .share-earn-content .reward-wheel-label small{font-size:9px;line-height:1.2;margin-top:2px}
  .wheel-intro{font-size:13px;margin-bottom:24px}
 }
+
+.share-earn-content .reward-wheel-hub{background:transparent;border:0;box-shadow:none;border-radius:0}
+.share-earn-content .reward-wheel-hub>img{width:100%;height:100%}

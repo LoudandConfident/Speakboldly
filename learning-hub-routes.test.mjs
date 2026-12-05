@@ -4,18 +4,18 @@ import {readFileSync} from 'node:fs';
 import {LEARNING_HUB_ROUTES,learningHubRoute,learningHubPanel,learningCardFromHash} from './learning-hub-routes.js';
 import {publicTabTarget} from './public-tab-addresses.js';
 
-test('every learning card has a distinct real page that opens the intended section',()=>{
+test('learning pages open the intended panel and legacy library/listening URLs reach Student Zone',()=>{
  const paths=Object.values(LEARNING_HUB_ROUTES).map(route=>route.path);
  assert.equal(paths.length,10);assert.equal(new Set(paths).size,10);
  for(const [id,route]of Object.entries(LEARNING_HUB_ROUTES)){
-  assert.equal(learningHubPanel(route.path),id);
+  const panel=['material','listening','student-zone'].includes(id)?'material':id;assert.equal(learningHubPanel(route.path),panel);
   const hash='#students-portal/student/'+id;
-  assert.equal(learningCardFromHash(hash),id);
-  assert.equal(publicTabTarget(hash),route.path);
+  assert.equal(learningCardFromHash(hash),panel);
+  assert.equal(publicTabTarget(hash),learningHubRoute(panel).path);
   const html=readFileSync(new URL('.'+route.path+'index.html',import.meta.url),'utf8');
   assert(html.includes('<link rel="canonical" href="https://speakboldly.space'+route.path+'">'));
-  assert(html.includes('data-public-panel="'+id+'"'));
-  assert(html.includes('location.pathname+location.search+"'+hash+'"'));
+  assert(html.includes('data-public-panel="'+panel+'"'));
+  assert(html.includes('location.pathname+location.search+"#students-portal/student/'+panel+'"'));
  }
 });
 

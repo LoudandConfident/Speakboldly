@@ -521,3 +521,8 @@ html body main #reviews #review-next{
  html body main #contact .contact-split-layout .contact-touch-group .contact-enquiry{width:100%!important;white-space:normal;padding-inline:8px!important}
  html body main #contact .contact-split-layout .contact-promotion-rail :is(.reward-circle,.contact-faq-link){font-size:10px!important}
 }
+
+/* Leave clear space between the contact illustration and its two actions. */
+html body main #contact .contact-promotion-rail .contact-orbit{margin-bottom:20px!important}
+.practice-level-filter{display:flex;align-items:center;gap:10px;margin:12px 0 18px;font-size:13px;max-width:260px}
+.practice-level-filter select{flex:1;min-width:0;border:1px solid #bccbad;border-radius:8px;padding:8px 10px;color:#193c32;background:#f4f6eb;font:inherit}

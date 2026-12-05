@@ -72,3 +72,8 @@ html body #speak-hub :is(.hub-voice-art,.hub-outing-art) svg{width:80px!importan
 html body main #contact>.contact-email-faq-row{grid-template-columns:minmax(0,1fr) 74px!important;align-items:center!important}
 html body main #contact .contact-email-faq-row>.contact-faq-footer{justify-self:end!important;transform:none!important;margin:0!important}
 @media(max-width:760px){html body #speak-hub .speak-hub-experience{padding:16px}html body #speak-hub .speak-hub-experience h3{font-size:21px}}
+
+/* Connection machinery stays available to sign-in without extra dashboard cards. */
+html body #admin-dashboard #client-sheet-panel,html body #admin-dashboard #portal-switches{display:none!important}
+
+html body #admin-dashboard #hub-access-editor>.enrolled-access-help{display:block!important;font-size:12px;line-height:1.6;margin:10px 14px}
