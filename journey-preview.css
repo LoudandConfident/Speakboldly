@@ -482,8 +482,20 @@ html body main #courses .courses-introduction::after,
 html body main #courses .courses-heading::after{content:none!important}
 html body main #courses .catalog-controls{border:0!important;padding-top:0!important;margin-top:0!important}
 html body main #placement .assessment-preview-heading>h2{font-size:clamp(17px,2.1vw,23px)!important;line-height:1.2!important;margin:0!important}
-html body main #students-portal>.portal-area-choices{width:min(100%,780px);margin-inline:auto!important;justify-items:center;align-items:center}
-html body main #students-portal>.portal-area-choices>.portal-choice{justify-self:center}
+html body main #students-portal>.portal-area-choices{
+ box-sizing:border-box;width:100%;max-width:732px;padding-inline:0;margin-inline:auto!important;
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,40px);align-items:stretch;
+}
+html body main #students-portal>.portal-area-choices>.portal-choice{
+ box-sizing:border-box;justify-self:stretch;width:100%;min-width:0;align-items:center;text-align:center;
+ border-radius:42px 42px 42px 12px;transform:none;
+}
+html body main #students-portal>.portal-area-choices>.portal-choice[data-portal-area=admin]{border-radius:42px 42px 12px 42px}
+html body main #students-portal>.portal-area-choices .portal-choice-label{text-align:center;white-space:normal}
+html body main #students-portal[data-instructor-only]>.portal-area-choices{max-width:346px;grid-template-columns:minmax(0,1fr)}
+@media(max-width:680px){
+ html body main #students-portal>.portal-area-choices{max-width:346px;grid-template-columns:minmax(0,1fr)}
+}
 
 html body main #contact .contact-split-layout{grid-template-columns:minmax(0,1fr) auto!important;row-gap:clamp(18px,3vw,30px)!important;margin-top:clamp(18px,3vw,36px)!important}
 html body main #contact .contact-split-layout>.contact-learn-group{grid-column:1;grid-row:1;min-width:0}

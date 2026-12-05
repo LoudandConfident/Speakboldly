@@ -6,7 +6,7 @@ import './program-offer.js?v=christmas-gift-1';
 import './beyond-brand.js?v=monthly-edit-122';
 import './learning-card-groups.js?v=balanced-60';
 import './teaching-refinements.js?v=same-tab-112';
-import {initializeFixedPageHelp} from './fixed-page-help.js?v=viewport-help-134';
+import {initializeFixedPageHelp} from './fixed-page-help.js?v=studio-help-1';
 import {helpIcon} from './ui-help.js';
 import './site-guide.js?v=conversation-bot-134';
 const doc=document;

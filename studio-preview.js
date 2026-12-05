@@ -1,4 +1,3 @@
-import {helpIcon} from './ui-help.js';
 import {createCoachExcuses} from './coach-excuses.js?v=1';
 import {createStudioConversation} from './studio-conversation.js?v=studio-practice-136';
 const roomArt={
@@ -21,14 +20,13 @@ export function initializeStudioPreview(doc){
  }
  function build(){
   built=true;root.removeAttribute('data-stay-tuned');root.classList.add('studio-open');root.replaceChildren();
-  const help=helpIcon(doc,'About SB Studio','Voice Lab: five daily prompts. Speak for one minute, edit the transcript, listen in US and UK English, then repeat aloud before the next task. Text and progress are saved in this browser; recordings stay in this tab. Browser transcription may use an online service and can mishear you. Read-aloud uses matching device voices; missing accents are clearly marked. Roleplay Room: choose Everyday, Travel or Business, then Simplified (5 minutes) or Challenging (10 minutes). Use your keyboard’s microphone to dictate your reply, then send. Optional on-device AI needs a compatible device and an initial download. Pro service marks professional scenarios, free to try for now. These tools do not grade pronunciation.');
   home=el('div',null,'studio-room-home');home.append(el('p','Choose your room. Practise at your own pace.','studio-room-intro'));const grid=el('div',null,'studio-room-grid');
   for(const [key,title,copy,action]of [['voice','Voice Lab','Five daily tasks. Speak, edit, listen and repeat.','Explore Voice Lab'],['roleplay','Roleplay Room','Try real-life scenes, guided replies or optional free AI conversation.','Enter Roleplay Room']]){
    const card=el('button',null,'studio-room-card studio-room-card-'+key);card.type='button';card.dataset.studioRoomChoice=key;card.setAttribute('aria-label',title);const art=el('span',null,'studio-room-art');art.innerHTML=roomArt[key];card.append(el('span','Free','studio-free-badge'),art,el('strong',title,'studio-room-title'),el('span',copy,'studio-room-copy'),el('span',action+' →','studio-room-action'));card.onclick=()=>enterRoom(key);cards.set(key,card);grid.append(card);
   }
   home.append(grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;const nav=el('div',null,'studio-room-nav');nav.setAttribute('aria-label','Studio navigation');back=el('button','← SB Studio','button light small');back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=()=>showHome(true);roomName=el('span',null,'studio-room-name');nav.append(back,roomName);
   voiceHost=el('section',null,'studio-room-view studio-voice-area');voiceHost.dataset.studioRoomView='voice';voiceHost.setAttribute('aria-label','Voice Lab');roleHost=el('section',null,'studio-room-view');roleHost.dataset.studioRoomView='roleplay';roleHost.setAttribute('aria-label','Roleplay Room');frame.append(nav,voiceHost,roleHost);
-  fun=createCoachExcuses(doc,{excuses:['negotiating a coffee break with the microphone.','trying to persuade the silent letters to introduce themselves.','untangling the headphones. It’s a whole subplot.','giving the tongue twisters a little personal space.'],lead:'The microphone is ',heading:'ONE MORE EXCUSE?',note:'Try a scene. Say it differently. Come back for another conversation.'});fun.classList.add('studio-fun-status');fun.hidden=true;root.append(help,home,frame,fun);
+  fun=createCoachExcuses(doc,{excuses:['negotiating a coffee break with the microphone.','trying to persuade the silent letters to introduce themselves.','untangling the headphones. It’s a whole subplot.','giving the tongue twisters a little personal space.'],lead:'The microphone is ',heading:'ONE MORE EXCUSE?',note:'Try a scene. Say it differently. Come back for another conversation.'});fun.classList.add('studio-fun-status');fun.hidden=true;root.append(home,frame,fun);
  }
  new win.MutationObserver(()=>{if(root.hidden)stopActive();}).observe(root,{attributes:true,attributeFilter:['hidden']});
  return {open(){if(!built)build();showHome();if(!directRoomOpened&&new URL(win.location.href).searchParams.get('room')==='voice-lab'){directRoomOpened=true;enterRoom('voice');}},lock(){stopActive();}};

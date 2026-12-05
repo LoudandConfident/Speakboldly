@@ -4,15 +4,16 @@ export function initializeFixedPageHelp(doc){
  const win=doc.defaultView,button=doc.createElement('button');button.id='sb-fixed-page-help';button.type='button';button.textContent='?';button.hidden=true;button.setAttribute('aria-haspopup','dialog');const topLayer=typeof button.showPopover==='function';if(topLayer)button.setAttribute('popover','manual');doc.body.append(button);doc.body.classList.add('sb-fixed-help-ready');let target=null,queued=false,topics=[],proxied=new Set();
  const visible=element=>{if(!element||!element.isConnected)return false;for(let node=element;node&&node!==doc.body;node=node.parentElement){if(node.hidden||win.getComputedStyle(node).display==='none')return false;}return true;};
  const availableHelp=node=>Boolean(node&&!node.closest('dialog')&&visible(node)&&node.getClientRects().length);
- function update(){queued=false;let next=null;const root=doc.querySelector('#students-portal');
+ function update(){queued=false;let next=null,studioHelp=null;const root=doc.querySelector('#students-portal');
   if(visible(root)&&visible(root.querySelector('#portal-content'))){
    const panel=[...root.querySelectorAll('[data-portal-panel]')].find(visible);
    if(panel)next=[...panel.querySelectorAll('.daily-fixed-help .sb-help-button,.real-english-side>.sb-help .sb-help-button,:scope>.section-guide')].find(availableHelp);
    else next=root.querySelector('.dashboard-help-circle');
+   if(panel?.id==='portal-studio'&&availableHelp(next))studioHelp=next;
   }
   if(!next){const contact=doc.querySelector('#contact');if(visible(contact))next=contact.querySelector('.contact-promotion-rail>.sb-help .sb-help-button');}
   if(!availableHelp(next))next=[...doc.querySelectorAll('main .sb-help-button,main .section-guide,main .dashboard-help-circle')].find(availableHelp);
-  topics=[...doc.querySelectorAll('main .sb-help-button,main .section-guide,main .dashboard-help-circle')].filter(availableHelp);if(next&&!topics.includes(next))topics.unshift(next);
+  topics=[...doc.querySelectorAll('main .sb-help-button,main .section-guide,main .dashboard-help-circle')].filter(availableHelp);if(studioHelp)topics=[studioHelp];else if(next&&!topics.includes(next))topics.unshift(next);
   const current=new Set(topics);for(const node of proxied)if(!current.has(node))node.removeAttribute('data-fixed-page-help');for(const node of current)node.setAttribute('data-fixed-page-help','true');proxied=current;target=visible(next)?next:null;const modalOpen=Boolean(doc.querySelector('dialog[open]'));button.hidden=!target||modalOpen;if(topLayer){try{if(target&&!modalOpen&&!button.matches(':popover-open'))button.showPopover();else if((!target||modalOpen)&&button.matches(':popover-open'))button.hidePopover();}catch{}}if(target){const label=target.getAttribute('aria-label')||'Help for this page';if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);}
  }
  const activate=topic=>{if(typeof topic.onclick==='function')topic.onclick(new win.MouseEvent('click',{bubbles:true,cancelable:true,view:win}));else topic.click();};
