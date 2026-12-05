@@ -19,6 +19,9 @@ html body:has(#home[data-view]:not([hidden])) #page-down-arrow{display:none!impo
  html body main #home[data-view]:not([hidden]){display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:var(--home-viewport-space,calc(100svh - 92px))!important}
  html body main #home[data-view]:not([hidden])>.hero{height:100%!important;max-height:100%!important;aspect-ratio:auto!important}
 }
+@media(max-width:680px){
+ html body main #home[data-view] .hero>.home-cover-benefits{display:none!important}
+}
 @media(max-width:680px) and (pointer:coarse){
  html body main #home[data-view]:not([hidden]){display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:calc(100svh - var(--home-top-space,72px))!important}
  html body main #home[data-view]:not([hidden])>.hero{height:100%!important;max-height:100%!important;aspect-ratio:auto!important}
