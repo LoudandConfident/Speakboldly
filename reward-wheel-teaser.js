@@ -13,7 +13,7 @@ export function initializeRewards(doc){
   const launcher=contact.querySelector('a.reward-circle')||el('a','Share & Earn','reward-circle');
   launcher.href=shareAndEarnUrl();launcher.target='_blank';launcher.rel='noopener noreferrer';
   Object.assign(launcher.style,{display:'inline-flex',alignItems:'center',justifyContent:'center',textAlign:'center',textDecoration:'none'});
-  if(social){social.before(row);row.append(social,rail);if(orbit)rail.append(orbit);rail.append(launcher,helpIcon(doc,'How Share & Earn works','Open the wheel in a new tab. You have a chance to win every two days. After a win, offers return after 90 days on this browser. Contact your coach on WhatsApp to claim an offer.'));const faq=contact.querySelector('.contact-faq');if(faq&&!faq.closest('.contact-faq-footer'))rail.append(faq);}
+  if(social){social.before(row);row.append(social,rail);if(orbit)rail.append(orbit);rail.append(launcher,helpIcon(doc,'How Share & Earn works','Open the wheel in a new tab. You can spin once a day. After a win, offers return after 90 days on this browser. Contact your coach on WhatsApp to claim an offer.'));const faq=contact.querySelector('.contact-faq');if(faq&&!faq.closest('.contact-faq-footer'))rail.append(faq);}
   doc.addEventListener('sb-reward-share',event=>{launcher.href=shareAndEarnUrl(event.detail?.source);});return {launcher};
  }
  const dialog=el('section','','reward-dialog reward-wheel-dialog reward-wheel-active share-earn-content');dialog.id='share-and-earn-wheel';dialog.setAttribute('aria-labelledby','reward-wheel-title');

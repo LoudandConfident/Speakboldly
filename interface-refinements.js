@@ -11,7 +11,7 @@ import {helpIcon} from './ui-help.js';
 import './site-guide.js?v=conversation-bot-134';
 const doc=document;
 // Reuse established artwork, retaining the original SVG speech bubbles.
-const rail=doc.querySelector('.contact-promotion-rail');if(rail&&!rail.querySelector('.sb-help'))rail.append(helpIcon(doc,'About Spin to Win','You have a chance to win once every two days. After a win, offers return after 90 days on this browser. Contact your coach on WhatsApp to claim a winning offer.'));
+const rail=doc.querySelector('.contact-promotion-rail');if(rail&&!rail.querySelector('.sb-help'))rail.append(helpIcon(doc,'About Spin to Win','You can spin once a day. After a win, offers return after 90 days on this browser. Contact your coach on WhatsApp to claim a winning offer.'));
 const how=doc.querySelector('#how'),copy=how?.querySelector('.how-hero-copy');if(how&&copy){const title=how.querySelector('.sb-page-title')||copy.querySelector('h2');if(title)title.remove();how.querySelectorAll('.how-hero-note').forEach(note=>note.remove());if(!how.querySelector('.how-journey-intro')){const intro=doc.createElement('div');intro.className='how-journey-intro';const heading=doc.createElement('h3');heading.textContent='Your Journey, Step by Step';intro.append(heading);how.querySelector('.how-hero')?.before(intro);}}
 // Corner help positions are fixed by CSS, independent of scrolling.
 

@@ -51,22 +51,24 @@ test('current public offers are 7% this level, enrolled-only 10% following, and 
  assert(!eligibleWheelSegments().includes(following));assert(eligibleWheelSegments({enrolled:true}).includes(following));
  assert.match(rewards.find(r=>r.id==='friend').label,/friend who enrols.*15%/);
 });
-test('all three free-month previews are immutable and cannot be drawn through any eligible or cooldown path',()=>{
+test('only the five active segments can be drawn; the three free months are absent',()=>{
  const {WHEEL_REWARDS:rewards,FUTURE_WHEEL_PRIZES,chooseWheelResult}=activeWheel;
- assert.equal(FUTURE_WHEEL_PRIZES.length,3);assert(Object.isFrozen(rewards));
- for(const id of ['culture-month','challenge-month','studio-month']){const reward=rewards.find(r=>r.id===id);assert.equal(reward.enabled,false);assert(Object.isFrozen(reward));assert.throws(()=>{reward.enabled=true;});}
+ assert.equal(rewards.length,5);
+ assert.equal(rewards.filter(reward=>!reward.win).length,1);
+ assert.equal(FUTURE_WHEEL_PRIZES.length,3);
  const time=Date.parse('2026-12-05T12:00Z');
- for(const enrolled of [false,true])for(const state of [{},{lastEligibleSpin:time-1},{lastWin:time-1},{enabledPrizes:['culture-month','challenge-month','studio-month'],enableFuture:true}])for(let n=0;n<1200;n++){
-  const result=chooseWheelResult(state,time,()=>n/1200,{enrolled,enabledPrizes:FUTURE_WHEEL_PRIZES});
-  assert.equal(result.reward.enabled,true);assert(!FUTURE_WHEEL_PRIZES.includes(result.reward.label));
-  if(!enrolled)assert.notEqual(result.reward.id,'following-level');
- }
+ const drawn=new Set();
+ for(let n=0;n<100;n++)drawn.add(chooseWheelResult({},time,()=>n/100,{enrolled:true,enabledPrizes:FUTURE_WHEEL_PRIZES}).reward.id);
+ assert.deepEqual([...drawn],rewards.map(reward=>reward.id));
 });
-test('current public wheel keeps its existing two-day and 90-day cooldowns and browser lock',async()=>{
- const {chooseWheelResult,spinRewardWheel}=activeWheel,time=Date.parse('2026-12-05T12:00Z'),day=86400000;
- assert.equal(chooseWheelResult({lastEligibleSpin:time-2*day+1},time,()=>0).won,false);
- assert.equal(chooseWheelResult({lastEligibleSpin:time-2*day},time,()=>0).won,true);
- assert.equal(chooseWheelResult({lastWin:time-90*day+1},time,()=>0).won,false);
+test('first spins can win, daily spins resume at Cairo midnight, and wins block offers for 90 days',async()=>{
+ const {chooseWheelResult,spinRewardWheel}=activeWheel,time=Date.parse('2026-12-05T22:00Z'),day=86400000;
+ assert.equal(chooseWheelResult({},time,()=>0).won,true);
+ assert.equal(chooseWheelResult({lastEligibleSpin:time},time+1,()=>0).blocked,true);
+ assert.equal(chooseWheelResult({lastEligibleSpin:time-1},time,()=>0).won,true);
+ const cooldown=chooseWheelResult({lastWin:time-90*day+1},time,()=>0);
+ assert.equal(cooldown.reward.label,'Good luck next time');
+ assert.equal(cooldown.state.lastEligibleSpin,time);
  assert.equal(chooseWheelResult({lastWin:time-90*day},time,()=>0).won,true);
  const storage=store();let pending=Promise.resolve(),locks=0;
  const win={Date:{now:()=>time},localStorage:storage,navigator:{locks:{request(key,fn){assert.equal(key,'speakboldly-reward-wheel');locks++;const next=pending.then(fn);pending=next.catch(()=>{});return next;}}}};
