@@ -19,7 +19,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),origin='https:/
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ld=value=>JSON.stringify(value).replace(/</g,'\\u003c');
 function withSeasonalBrand(html){
- html=html.replace(/<div\b[^>]*class="page-signature"[^>]*>[\s\S]*?<\/div>/g,block=>{const footer=renderSiteFooter('page-signature','div');return block.includes('home-mobile-credentials')?footer.replace('</div>','<span class="home-mobile-credentials">© 2026 Speak Boldly. All rights reserved.</span></div>'):footer;});
+ html=html.replace(/<div\b[^>]*class="page-signature"[^>]*>[\s\S]*?<\/div>/g,block=>{const footer=renderSiteFooter('page-signature','div');return block.includes('home-mobile-credentials')?block:footer;});
  html=html.replace(/(<div\b[^>]*data-blog-footer[^>]*>)[\s\S]*?<\/div>/g,(_,open)=>open+'<small>© 2026 Speak Boldly. All rights reserved.</small></div>');
  if(!html.includes('/site-footer.css'))html=html.replace('</head>','<link rel="stylesheet" href="/site-footer.css?v=141"></head>');
  html=html.replace(/src="\/seasonal-brand\.js\?[^"]+"/g,'src="/seasonal-brand.js?v=christmas-122"');

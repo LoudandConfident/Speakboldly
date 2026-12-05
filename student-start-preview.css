@@ -27,7 +27,8 @@ html body main #home[data-view] :is(.home-seasonal-flourish,.home-whitespace-doo
 .home-proof-strip .home-practice-link{display:inline-flex;align-items:center;gap:6px;margin-top:auto;padding-top:12px;align-self:flex-start;line-height:1.6}
 .home-practice-link svg{width:20px;height:14px;flex:none}
 html body main #home[data-view]>.home-bottom-row{grid-template-columns:minmax(0,1fr) clamp(180px,28vw,340px)!important}
-html body main #home[data-view] .home-bottom-row>.beyond-entry{min-width:0}
+html body main #home[data-view] .home-bottom-row>.beyond-entry{min-width:0;translate:6px 0}
+html body main #home[data-view] .home-bottom-row .site-copyright-rights{display:block}
 html body main #home[data-view] .home-bottom-row .beyond-entry-arrow{order:0}
 html body main #home[data-view] .home-bottom-row .beyond-entry::after{
  display:block!important;content:'';order:1;flex:1;height:1px;background:#a8b39b;opacity:1;
