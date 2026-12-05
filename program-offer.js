@@ -1,7 +1,7 @@
 import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=christmas-122';
 export const PROGRAM_OFFER_DELAY_MS=2000;
 export function programOfferSeason(now=new Date()){
- if(speakBoldlyBrandForDate(now).season==='christmas')return {name:'Christmas',title:'A little Christmas cheer!',intro:'A little festive joy, from us to you!'};
+ if(speakBoldlyBrandForDate(now).season==='christmas')return {name:'Christmas',title:'It’s Christmas!',intro:'Our Christmas gift to you is',percent:5,code:'CHRISTMAS5'};
  const month=new Intl.DateTimeFormat('en',{timeZone:'Africa/Cairo',month:'2-digit'}).format(now);
  return month==='11'?{name:'Thanksgiving',title:'A little Thanksgiving thank-you!',intro:'We’re so grateful for you!'}:{name:'',title:'A little something extra!',intro:'Your next step deserves a little encouragement.'};
 }
@@ -11,8 +11,28 @@ export function initializeProgramOffer(doc){
  dialog.id='program-offer-dialog';dialog.className='program-offer-dialog action-popup';
  dialog.setAttribute('aria-labelledby','program-offer-title');
  dialog.setAttribute('aria-describedby','program-offer-description');
- dialog.innerHTML='<button type="button" class="popup-close" aria-label="Close Thanksgiving offer">×</button><p class="offer-eyebrow">SPEAK BOLDLY · THANKSGIVING</p><h2 id="program-offer-title">A little Thanksgiving thank-you!</h2><p id="program-offer-description">We’re so grateful for you! Enjoy an <strong>extra 10% off</strong> our currently discounted program prices.</p><a class="button offer-whatsapp" href="https://wa.me/201283786904?text=Hi%2C%20I%27d%20like%20to%20book%20a%20program%20with%20the%20Thanksgiving%20extra%2010%25%20discount." target="_blank" rel="noopener noreferrer">Book on WhatsApp ↗</a><button type="button" class="offer-browse">Explore programs first</button>';
- function updateCopy(){const offer=programOfferSeason();dialog.querySelector('.popup-close').ariaLabel='Close '+(offer.name?offer.name+' ':'')+'offer';dialog.querySelector('.offer-eyebrow').textContent='SPEAK BOLDLY'+(offer.name?' · '+offer.name.toUpperCase():'');dialog.querySelector('h2').textContent=offer.title;dialog.querySelector('#program-offer-description').innerHTML=offer.intro+' Enjoy an <strong>extra 10% off</strong> our currently discounted program prices.';dialog.querySelector('.offer-whatsapp').href='https://wa.me/201283786904?text='+encodeURIComponent('Hi, I’d like to book a program with the '+(offer.name?offer.name+' ':'')+'extra 10% discount.');}
+ dialog.innerHTML='<button type="button" class="popup-close" aria-label="Close Thanksgiving offer">×</button><p class="offer-eyebrow">SPEAK BOLDLY · THANKSGIVING</p><h2 id="program-offer-title">A little Thanksgiving thank-you!</h2><div class="christmas-offer-wreath" aria-hidden="true" hidden></div><p id="program-offer-description">We’re so grateful for you! Enjoy an <strong>extra 10% off</strong> our currently discounted program prices.</p><a class="button offer-whatsapp" href="https://wa.me/201283786904?text=Hi%2C%20I%27d%20like%20to%20book%20a%20program%20with%20the%20Thanksgiving%20extra%2010%25%20discount." target="_blank" rel="noopener noreferrer">Book on WhatsApp ↗</a><button type="button" class="offer-browse">Explore programs first</button>';
+ function updateCopy(){
+  const offer=programOfferSeason(),christmas=offer.name==='Christmas';
+  const wreath=dialog.querySelector('.christmas-offer-wreath');
+  const claim=dialog.querySelector('.offer-whatsapp');
+  dialog.querySelector('.popup-close').ariaLabel='Close '+(offer.name?offer.name+' ':'')+'offer';
+  dialog.querySelector('.offer-eyebrow').textContent='SPEAK BOLDLY'+(offer.name?' · '+offer.name.toUpperCase():'');
+  dialog.querySelector('h2').textContent=offer.title;
+  wreath.hidden=!christmas;
+  if(christmas&&!wreath.innerHTML){
+   const branches=Array.from({length:18},(_,index)=>'<span style="--branch-angle:'+(index*20)+'deg"></span>').join('');
+   wreath.innerHTML=branches+'<strong>'+offer.percent+'%<small>OFF</small></strong>';
+  }
+  dialog.querySelector('#program-offer-description').innerHTML=christmas
+   ?offer.intro+' <strong>'+offer.percent+'% off Speak Boldly programs.</strong>'
+   :offer.intro+' Enjoy an <strong>extra 10% off</strong> our currently discounted program prices.';
+  claim.textContent=christmas?'Claim '+offer.percent+'% off on WhatsApp':'Book on WhatsApp ↗';
+  const message=christmas
+   ?'Hi, I’d like to book a program with the '+offer.percent+'% Christmas offer ('+offer.code+').'
+   :'Hi, I’d like to book a program with the '+(offer.name?offer.name+' ':'')+'extra 10% discount.';
+  claim.href='https://wa.me/201283786904?text='+encodeURIComponent(message);
+ }
  updateCopy();doc.addEventListener('seasonal-themes-changed',updateCopy);
  doc.body.append(dialog);let wasVisible=false,timer=null,eligible=false,shown=false;
  const close=()=>dialog.close();dialog.querySelector('.popup-close').onclick=close;dialog.querySelector('.offer-browse').onclick=close;dialog.querySelector('.offer-whatsapp').addEventListener('click',close);

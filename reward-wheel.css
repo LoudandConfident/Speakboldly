@@ -1,0 +1,35 @@
+.reward-wheel-holder {
+  position: relative;
+  padding-top: 12px;
+}
+
+.reward-wheel-holder::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 11px solid transparent;
+  border-top: 22px solid #193c32;
+}
+
+.share-earn-content .reward-wheel-spin {
+  display: block;
+  margin: 16px auto 0;
+}
+
+.share-earn-content .reward-wheel-result,
+.share-earn-content .reward-wheel-claim {
+  text-align: center;
+}
+
+.share-earn-content .reward-wheel-result {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.share-earn-content .reward-wheel-claim:not([hidden]) {
+  display: block;
+  margin-top: 8px;
+}

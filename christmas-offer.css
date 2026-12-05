@@ -1,0 +1,66 @@
+.christmas-offer-wreath {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 158px;
+  height: 158px;
+  margin: 0 auto;
+}
+
+.christmas-offer-wreath::before {
+  position: absolute;
+  inset: 18px;
+  border: 3px solid #76563a;
+  border-radius: 50%;
+  content: '';
+}
+
+.christmas-offer-wreath > span {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--branch-angle));
+}
+
+.christmas-offer-wreath > span::before {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 6px);
+  width: 32px;
+  height: 21px;
+  background: #365c43;
+  clip-path: polygon(0 48%, 25% 36%, 30% 9%, 47% 20%, 62% 0, 70% 22%, 100% 19%, 86% 50%, 90% 74%, 65% 71%, 56% 98%, 38% 77%, 18% 82%, 20% 58%);
+  content: '';
+}
+
+.christmas-offer-wreath > span:nth-child(even)::before {
+  background: #50754e;
+}
+
+.christmas-offer-wreath > span:nth-child(3n)::after {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #922e39;
+  box-shadow: 5px 3px #ae4350, 1px 6px #7c2530;
+  content: '';
+}
+
+.christmas-offer-wreath > strong {
+  z-index: 1;
+  color: #862c38;
+  font: 600 44px/.9 Georgia, serif;
+}
+
+.christmas-offer-wreath small {
+  display: block;
+  margin-top: 6px;
+  font: 700 12px/1.2 system-ui, sans-serif;
+  letter-spacing: .2em;
+}
+
+.christmas-offer-wreath[hidden] {
+  display: none;
+}

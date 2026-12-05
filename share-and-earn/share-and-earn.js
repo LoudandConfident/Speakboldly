@@ -1,2 +1,2 @@
-import {initializeRewards} from '../reward-wheel-teaser.js?v=share-tab-139';
+import {initializeRewards} from '../reward-wheel-discounts.js?v=discounts-1';
 initializeRewards(document);
