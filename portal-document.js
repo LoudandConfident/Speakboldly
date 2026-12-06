@@ -1,5 +1,5 @@
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-scrolling-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-footer-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -68,7 +68,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    }
    signal.addEventListener('abort',()=>requests.forEach(pending=>pending.abort()),{once:true});
    const reader=createBookFlow(doc,viewer,{
-    pages,sections,initialPage,kind:'Student Book',bookmarkKey:flow.bookmarkKey,
+    pages,sections,initialPage,kind:'Student Book',
     onChange:onPageChange,onNear:loadPage,signal
    });
    onNavigation?.(sections,reader.goTo,pageTexts,reader.restore);

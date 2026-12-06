@@ -1,8 +1,8 @@
-import {createActivityBook} from './student-activity-book.js?v=book-scrolling-1';
-import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-scrolling-1';
-import {renderPdf} from './portal-document.js?v=book-scrolling-1';
+import {createActivityBook} from './student-activity-book.js?v=book-footer-1';
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-footer-1';
+import {renderPdf} from './portal-document.js?v=book-footer-1';
 
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-scrolling-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-footer-1';
 
 export function bookResourcePages(item){
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
@@ -26,14 +26,15 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=book-scrolling-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=book-footer-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
- const illustration=win.fetch(new URL('./document-templates/session-whiteboard.svg',import.meta.url))
-  .then(response=>response.ok?response.text():'').catch(()=>'');
- styleRequest=Promise.all([stylesheet,illustration]).then(([css,svg])=>
-  svg?css.replace('/document-templates/session-whiteboard.svg','data:image/svg+xml,'+encodeURIComponent(svg)):css
+ const artwork=['/document-templates/session-whiteboard.svg','/sb-logo-green.svg'];
+ const illustrations=artwork.map(path=>win.fetch(new URL('.'+path,import.meta.url))
+  .then(response=>response.ok?response.text():'').catch(()=>''));
+ styleRequest=Promise.all([stylesheet,...illustrations]).then(([css,...svgs])=>
+  svgs.reduce((result,svg,index)=>svg?result.replace(artwork[index],'data:image/svg+xml,'+encodeURIComponent(svg)):result,css)
  ).catch(error=>{styleRequest=null;throw error;});
  return styleRequest;
 }
@@ -57,15 +58,18 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
 
  const header=el('header',null,'book-header');
  const brand=el('div',null,'book-brand');
- const mark=el('img');
- mark.src=new URL('./sb-logo-green.svg?v=dark-green',import.meta.url).href;
- mark.alt='';
- brand.append(mark,el('span','Speak Boldly'));
+ const mark=el('span',null,'book-brand-logo');
+ mark.setAttribute('role','img');
+ mark.setAttribute('aria-label','Speak Boldly logo');
+ const wordmark=el('span','Speak Boldly','book-brand-name');
+ wordmark.setAttribute('aria-hidden','true');
+ brand.append(mark,wordmark);
  const heading=el('div',null,'book-heading');
  const level=Number(item.book.level);
  const bookType=el('p',level?'Student Book · Level '+level:'Student Book');
  heading.append(bookType,el('h1',item.title));
- const exit=button('← Library','book-back');
+ const exit=button('←','book-back');
+ exit.append(el('span',' Library','book-back-label'));
  exit.setAttribute('aria-label','Back to library');
  exit.onclick=back;
  header.append(brand,heading,exit);
@@ -165,7 +169,6 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  let activity=null,returnFocus=null;
  let inlineTrack=null,inlineRequest=0;
  let activeChapter,goToPage,pageTexts,sectionIndex,restoreStudent;
- const bookmarkKey='sb-book:'+String(item.id||item.title).replace(/-activity$/,'');
  const sectionLinks={...item.book.sections};
  const chapterButtons=[];
  const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
@@ -174,7 +177,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    const track=resources.find(entry=>entry.id===id);
    return track?audioControl(label,track):null;
   },
-  onTurn:stopInlineAudio,onChapter:()=>setContents(false),bookmarkKey:bookmarkKey+':workbook',signal
+  onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal
  }):null;
  function showWorkbook(open){
   stopInlineAudio();
@@ -462,7 +465,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,flow:{bookmarkKey:bookmarkKey+':student'},initialPage:item.book.initialPage,
+   signal,flow:true,initialPage:item.book.initialPage,
    decoratePage:decorateListening,
    onNavigation:(entries,navigate,texts,restore)=>{
     restoreStudent=restore;

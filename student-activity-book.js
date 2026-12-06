@@ -1,5 +1,5 @@
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-scrolling-1';
-import {createBookFlow} from './book-reading-flow.js?v=book-scrolling-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-footer-1';
+import {createBookFlow} from './book-reading-flow.js?v=book-footer-1';
 
 const instructions={
  choice:'Choose the correct answer.',
@@ -12,7 +12,7 @@ function normalize(value){
  return value.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
 }
 
-export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,bookmarkKey,signal}){
+export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signal}){
  const el=(tag,text,cls)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
@@ -115,7 +115,7 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,bookm
  });
  reader=createBookFlow(doc,shell,{
   pages:sheets,sections:entries.map((entry,index)=>({title:entry.name,page:index*2+1})),
-  bookmarkKey,kind:'Activity Book',signal,
+  kind:'Activity Book',signal,
   onChange:(page)=>{
    pages.get(shown)?.recorder.dismiss();
    onTurn();

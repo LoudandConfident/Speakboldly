@@ -1,6 +1,6 @@
 export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKey,kind,onChange,onNear,signal}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal}){
  const win=doc.defaultView;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
@@ -17,8 +17,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
   node.onclick=action;
   return node;
  };
+ const footer=el('footer',null,'book-flow-footer');
  const toolbar=el('nav',null,'book-reader-bar book-flow-toolbar');
  toolbar.setAttribute('aria-label',kind+' navigation');
+ footer.append(toolbar);
  const chapterLabel=el('p',null,'book-flow-current');
  const navigation=el('div',null,'book-flow-actions');
  const previous=button('←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
@@ -42,20 +44,13 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
  const zoomIn=button('+','Zoom in',()=>setZoom(zoomIndex+1));
  const zoom=el('output','100%','book-flow-zoom');
  zoom.setAttribute('aria-label','Zoom level');
- const mark=button('Bookmark','Bookmark this page',saveBookmark);
- mark.setAttribute('aria-pressed','false');
- const saved=button('Saved page','Go to bookmarked page',()=>goTo(bookmarked));
- const message=el('p',null,'book-flow-message');
- message.setAttribute('role','status');
- tools.append(zoomOut,zoom,zoomIn,mark,saved);
- toolbar.append(chapterLabel,navigation,tools,message);
+ tools.append(zoomOut,zoom,zoomIn);
+ toolbar.append(chapterLabel,navigation,tools);
  const content=el('div',null,'book-flow-content');
  host.classList.add('book-flow');
- host.append(toolbar,content);
+ host.append(content,footer);
  let groups=[],groupIndex=-1,zoomIndex=0,frame=0;
- let current=Math.min(pages.length,Math.max(1,initialPage)),bookmarked;
- try{bookmarked=Number(win.localStorage.getItem(bookmarkKey));}catch{}
- if(!Number.isInteger(bookmarked)||bookmarked<1||bookmarked>pages.length)bookmarked=null;
+ let current=Math.min(pages.length,Math.max(1,initialPage));
  const starts=sections.map((entry,index)=>({
   ...entry,end:(sections[index+1]?.page||pages.length+1)-1
  }));
@@ -74,9 +69,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
   section.heading=heading;
  }
  const toolbarSize=new win.ResizeObserver(()=>{
-  if(toolbar.offsetHeight)host.style.setProperty('--book-toolbar-height',(toolbar.offsetHeight+8)+'px');
+  if(!footer.offsetHeight)return;
+  const height=footer.offsetHeight+'px';
+  host.style.setProperty('--book-toolbar-height',height);
+  host.closest('.book-shell')?.style.setProperty('--book-footer-height',height);
  });
- toolbarSize.observe(toolbar);
+ toolbarSize.observe(footer);
  const near=onNear?new win.IntersectionObserver(records=>{
   for(const {target,isIntersecting} of records)onNear(Number(target.dataset.flowPage),isIntersecting);
  },{rootMargin:'700px 0px'}):null;
@@ -98,14 +96,6 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
   activate(groups.findIndex(group=>group.first<=current&&current<=group.last),current);
  }
 
- function syncBookmark(){
-  mark.setAttribute('aria-pressed',String(bookmarked===current));
-  mark.setAttribute('aria-label',bookmarked===current?'Remove bookmark':'Bookmark this page');
-  mark.textContent=bookmarked===current?'Bookmarked':'Bookmark';
-  saved.hidden=bookmarked===null;
-  if(bookmarked!==null)saved.textContent='Saved page '+bookmarked;
- }
-
  function activate(index,page=groups[index].first){
   const changed=groupIndex!==index||current!==page;
   groupIndex=index;
@@ -116,7 +106,6 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
   pageLabel.textContent=(first===last?'Page '+first:'Pages '+first+'–'+last)+' of '+pages.length;
   previous.disabled=index===0;
   next.disabled=index===groups.length-1;
-  syncBookmark();
   if(changed)onChange?.(page,first===last?[first]:[first,last]);
  }
 
@@ -125,17 +114,6 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
   const index=groups.findIndex(group=>group.first<=page&&page<=group.last);
   activate(index,page);
   groups[index].anchor.scrollIntoView({block:'start',inline:'nearest'});
- }
-
- function saveBookmark(){
-  const removing=bookmarked===current;
-  bookmarked=removing?null:current;
-  try{
-   if(removing)win.localStorage.removeItem(bookmarkKey);
-   else win.localStorage.setItem(bookmarkKey,String(current));
-  }catch{}
-  syncBookmark();
-  message.textContent=removing?'Bookmark removed.':'Page '+current+' bookmarked.';
  }
 
  function setZoom(index,{scroll=true}={}){
@@ -152,7 +130,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,bookmarkKe
  function measure(){
   frame=0;
   if(!host.getClientRects().length)return;
-  const boundary=toolbar.getBoundingClientRect().bottom+26;
+  const boundary=parseFloat(win.getComputedStyle(host).getPropertyValue('--book-header-height'))+30;
   let lo=0,hi=groups.length-1;
   while(lo<hi){
    const mid=Math.ceil((lo+hi)/2);
