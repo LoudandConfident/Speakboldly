@@ -85,3 +85,9 @@ html body main #home[data-view] .hero-copy .home-kicker{position:absolute!import
   width:100%!important;height:100%!important;object-fit:cover!important;object-position:50% 50%!important;transform:none!important;
  }
 }
+
+/* The footer reveals Beyond when approached with a mouse or reached by keyboard. */
+@media (hover:hover) and (pointer:fine) {
+ html body main #home[data-view] .home-bottom-row>.beyond-entry {opacity:0;pointer-events:none}
+ html body main #home[data-view] .home-bottom-row:is(:hover,:focus-within)>.beyond-entry {opacity:1;pointer-events:auto}
+}

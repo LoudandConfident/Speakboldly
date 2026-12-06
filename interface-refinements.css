@@ -455,26 +455,6 @@ html body main #home .beyond-entry:focus-visible{outline:2px solid #193c32;outli
 @media (hover:hover) and (pointer:fine) {
  html body main #home .beyond-entry:hover .beyond-entry-arrow {background:#e5ecdd;border-color:#193c32}
 }
-html body>header>.beyond-compact-link {display:none}
-@media (min-width:681px) and (max-width:1100px) {
- html:not([data-phone-desktop]) body:has(#home[data-view]:not([hidden]))>header>.beyond-compact-link {
-  display:inline-flex;
-  align-items:center;
-  min-height:44px;
-  margin-left:auto;
-  padding:0 12px;
-  color:#193c32;
-  font-size:14px;
-  text-decoration:none;
- }
- html:not([data-phone-desktop]) body:has(#home[data-view]:not([hidden]))>header #main-navigation .beyond-nav-link {
-  display:none!important;
- }
-}
-@media (max-width:680px) {
- html body>header #main-navigation .beyond-nav-link {display:none!important}
-}
-html body>header>.beyond-compact-link:hover {text-decoration:underline}
 @media(max-width:680px){html body main #home .home-bottom-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(88px,.6fr);gap:14px;align-items:center}html body main #home .home-bottom-row>.page-signature{min-width:0;width:auto!important;transform:none!important;overflow-wrap:anywhere}html body main #home .home-bottom-row>.beyond-entry{margin-left:0;min-height:44px;gap:8px;justify-content:flex-end}html body main #home .beyond-entry-label{font-size:8px;letter-spacing:1.1px}}
 @media(prefers-reduced-motion:reduce){html body main #home .beyond-entry-label,html body main #home .beyond-entry-arrow{transition:none!important;transform:none!important}}
 
