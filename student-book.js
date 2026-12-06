@@ -1,9 +1,11 @@
-import {createSeriesCover} from './student-book-series.js?v=book-series-1';
-import {createActivityBook} from './student-activity-book.js?v=book-series-1';
-import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-series-1';
-import {renderPdf} from './portal-document.js?v=book-series-1';
+import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
+import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=book-world-1';
+import {createSeriesCover} from './student-book-series.js?v=book-world-1';
+import {createActivityBook} from './student-activity-book.js?v=book-world-1';
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
+import {renderPdf} from './portal-document.js?v=book-world-1';
 
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-series-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
 export function bookResourcePages(item){
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
@@ -27,7 +29,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=book-series-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=book-world-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -181,9 +183,9 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const chapterButtons=[];
  const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
  const workbook=item.book.loadActivity?createPdfWorkbook():exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
-  makeAudio:(id,label)=>{
+  makeAudio:(id,label,passage)=>{
    const track=resources.find(entry=>entry.id===id);
-   return track?audioControl(label,track):null;
+   return audioControl(label,track,()=>passage,id);
   },
   onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal
  }):null;
@@ -209,7 +211,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     loading.remove();
     void renderPdf(doc,workbookShell,pdf.url,{
      signal,flow:{kind:'Activity Book',cover:createSeriesCover(doc,item.book.series,true)},
-     decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read),
+     decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read,null,true),
      onNavigation:(entries,navigate,_texts,reopen)=>{
       restore=reopen;
       for(const {title,page} of entries){
@@ -269,21 +271,14 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   control.dataset.playing='false';
   control.setAttribute('aria-label','Listen to '+control.dataset.title);
  }
- function audioControl(name,entry,read){
-  const control=button(null,'book-inline-listen');
-  control.dataset.title=name;
-  control.title='Listen to '+name+(entry?.synthetic||!entry?' (synthetic audio)':'');
-  control.setAttribute('aria-label','Listen to '+name);
-  if(entry?.synthetic||!entry)control.setAttribute('aria-description','Synthetic practice audio');
-  const icon=el('span',null,'book-audio-icon');
-  icon.setAttribute('aria-hidden','true');
-  control.append(icon);
-  control.onclick=()=>toggleInlineAudio(control,entry,read);
-  return control;
+ function audioControl(label,entry,read,track=entry?.id,onlyAccent){
+  return bookAccentControl(doc,{label,legacy:Boolean(entry?.asset),onlyAccent,
+   play:(control,accent)=>toggleInlineAudio(control,entry,read,track,accent),stop:stopInlineAudio
+  });
  }
- async function decorateListening(page,leaf,read,activityEntry){
+ async function decorateListening(page,leaf,read,activityEntry,activityPdf=false){
   const tracks=resources.filter(entry=>entry.part==='audio'&&entry.pages
-   &&page>=entry.pages.first&&page<=entry.pages.last
+   &&!activityPdf&&page>=entry.pages.first&&page<=entry.pages.last
    &&(activityEntry?entry.activityId===activityEntry.id:!entry.activityId));
   const {text,anchor}=await read().catch(()=>({text:'',anchor:null}));
   if(signal.aborted||!leaf.isConnected||!leaf.querySelector('canvas'))return;
@@ -292,20 +287,22 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    wrapper.style.left=anchor.left+'%';
    wrapper.style.top=anchor.top+'%';
   }
+  const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?(?:\d+\s*\/\s*)?(READING|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING)[^\n]*\n([^\n]+)/i);
+  const listening=passage?.[1].toUpperCase()==='LISTENING';
+  const spoken=listening?null:(passage?text.slice(passage.index+passage[0].length):text)
+   .split(/LANGUAGE IN THE TEXT/i)[0].trim();
+  if(!tracks.length&&!activityEntry&&!passage)return;
+  const transcript=()=>spoken;
   if(tracks.length){
-   for(const entry of tracks)wrapper.append(audioControl(entry.label||entry.name,entry));
+   for(const entry of tracks)wrapper.append(audioControl(entry.label||entry.name,entry,transcript));
   }else{
-   const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?\d*\s*\/\s*(READING|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING)\s*\n([^\n]+)/i);
-   if(!activityEntry&&!passage)return;
-   if(!activityEntry&&passage?.[1].toUpperCase()==='LISTENING')return;
-   const spoken=(passage?text.slice(passage.index+passage[0].length):text)
-    .split(/LANGUAGE IN THE TEXT/i)[0].trim();
-   if(!spoken||!doc.defaultView.speechSynthesis)return;
-   wrapper.append(audioControl(passage?.[2].trim()||activityEntry.name,null,()=>spoken));
+   const prefix=activityEntry?activityEntry.id:activityPdf?'activity':'student';
+   const label=passage?.[2].trim()||activityEntry?.name||'Practice audio';
+   wrapper.append(audioControl(label,null,transcript,prefix+'-page-'+page));
   }
   leaf.append(wrapper);
  }
- async function toggleInlineAudio(control,entry,read){
+ async function toggleInlineAudio(control,entry,read,track,accent){
   if(inlineTrack?.control===control){stopInlineAudio();return;}
   stopInlineAudio();
   speakingPractice.dismiss();
@@ -323,25 +320,22 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   const done=()=>{if(valid())stopInlineAudio();};
   control.disabled=true;
   try{
-   if(entry){
-    const file=await item.book.load(entry.id,valid);
-    if(!file||!valid())return;
+   const file=accent==='legacy'?await item.book.load(entry.id,valid):await item.book.readRecording?.(track,accent,valid);
+   if(!valid())return false;
+   if(file){
     const {source,objectUrl}=makeSource(file);
     if(source.kind!=='audio'){
      releaseSource(objectUrl);
      throw Error('This recording is unavailable.');
     }
     const media=new win.Audio(source.url);
-    inlineTrack={control,id:entry.id,stop:()=>{media.pause();releaseSource(objectUrl);}};
+    inlineTrack={control,id:track,stop:()=>{media.pause();releaseSource(objectUrl);}};
     media.addEventListener('ended',done,{once:true});
     media.addEventListener('error',failed,{once:true});
     await media.play();
    }else{
-    const text=await read();
-    if(!valid())return;
-    const speech=new win.SpeechSynthesisUtterance(text);
-    speech.lang='en-US';
-    speech.rate=.9;
+    const speech=await bookAccentSpeech(win,await read?.(),accent);
+    if(!valid()||!speech)return false;
     speech.onend=done;
     speech.onerror=failed;
     inlineTrack={control,stop:()=>win.speechSynthesis.cancel()};
@@ -350,7 +344,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    if(!valid())return;
    control.dataset.playing='true';
    control.setAttribute('aria-label','Stop '+control.dataset.title);
-  }catch{failed();}
+   return true;
+  }catch{failed();return false;}
   finally{control.disabled=false;}
  }
 
@@ -410,7 +405,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   shortcuts.replaceChildren();
   for(const entry of sectionLinks[part]||[]){
    const control=button(entry.title,'book-resource');
-   control.append(el('small','Page '+entry.page));
+   control.append(el('small','Page '+(pageMap?.fromSource(entry.page)||entry.page)));
    control.onclick=()=>{dialog.close();if(workbook&&!workbook.shell.hidden)showWorkbook(false);goToPage?.(entry.page);};
    const row=el('li');
    row.append(control);
@@ -474,7 +469,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     reading.append(el('span','1.','book-exercise-number'));
     if(file.audioId){
      const track=resources.find(resource=>resource.id===file.audioId);
-     if(track)reading.append(audioControl(file.readingTitle,track));
+     reading.append(audioControl(file.readingTitle,track,()=>file.paragraphs.join(' '),file.audioId));
     }
     reading.append(el('h4',file.readingTitle));
     practice.append(heading,reading);
@@ -517,23 +512,29 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   }catch(error){if(valid())status.textContent=error.message||'This resource could not load.';}
  }
  signal.addEventListener('abort',()=>{resetPlayer();stopInlineAudio();speakingPractice.reset();},{once:true});
- let lastPage=item.book.initialPage||1;
+ let lastPage=item.book.initialPage||1,pageMap;
  function highlightChapter(page){
-  activeChapter=chapterButtons.findLast(chapter=>chapter.page<=page)?.page;
+  const current=chapterButtons.findLast(chapter=>chapter.page<=page);
+  activeChapter=current?.sourcePage;
   for(const chapter of chapterButtons){
-   if(chapter.page===activeChapter)chapter.control.setAttribute('aria-current','location');
+   if(chapter===current)chapter.control.setAttribute('aria-current','location');
    else chapter.control.removeAttribute('aria-current');
   }
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,flow:{cover:item.book.series?createSeriesCover(doc,item.book.series):null},initialPage:item.book.initialPage,
+   signal,flow:{cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+    layout:createEditionLayout(doc,level,item.book.lessons,{
+     makeAudio:(name,transcript,track,accent)=>audioControl(name,null,()=>transcript,track,accent)
+    })},initialPage:item.book.initialPage,
    decoratePage:decorateListening,
-   onNavigation:(entries,navigate,texts,restore)=>{
+   onNavigation:(entries,navigate,texts,restore,mapping)=>{
+    pageMap=mapping;
+    visiblePages=visiblePages.map(mapping.toSource).filter(Boolean);
     restoreStudent=restore;
-    goToPage=navigate;
+    goToPage=page=>navigate(mapping.fromSource(page));
     pageTexts=texts;
-    for(const {title,page} of entries){
+    for(const {title,page,sourcePage=page} of entries){
      const row=el('li');
      const control=button(title,'book-chapter-link');
      control.onclick=()=>{
@@ -541,7 +542,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
       setContents(false,mobile);
       navigate(page);
      };
-     chapterButtons.push({page,control});
+     chapterButtons.push({page,sourcePage,control});
      row.append(control);
      chapterList.append(row);
     }
@@ -549,7 +550,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    },
    onPageChange:(page,pages)=>{
     stopInlineAudio();
-    visiblePages=pages;
+    visiblePages=pageMap?pages.map(pageMap.toSource).filter(Boolean):pages;
     lastPage=page;
     highlightChapter(page);
    }

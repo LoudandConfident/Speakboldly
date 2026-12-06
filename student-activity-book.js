@@ -1,5 +1,5 @@
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-series-1';
-import {createBookFlow} from './book-reading-flow.js?v=book-series-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
+import {createBookFlow} from './book-reading-flow.js?v=book-world-1';
 
 const instructions={
  choice:'Choose the correct answer.',
@@ -93,7 +93,7 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
 
   const passage=el('div',null,'book-practice-heading');
   passage.append(el('span','1.','book-exercise-number'));
-  const audio=makeAudio(entry.audioId,entry.readingTitle);
+  const audio=makeAudio(entry.audioId,entry.readingTitle,entry.paragraphs.join(' '));
   if(audio)passage.append(audio);
   passage.append(el('h3',entry.readingTitle));
   reading.append(passage);

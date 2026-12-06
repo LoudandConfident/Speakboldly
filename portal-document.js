@@ -1,5 +1,5 @@
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-series-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-world-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -39,7 +39,19 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     leaf.style.aspectRatio=size.width+'/'+size.height;
     return leaf;
    });
+   pages.forEach((leaf,index)=>{
+    leaf.dataset.sourcePage=String(index+1);
+    leaf.dataset.bookPageKey='pdf-'+(index+1);
+   });
    if(flow.cover)pages[0].append(flow.cover);
+   const layout=flow.layout?.(sections,pages)||{sections,pages};
+   const pageMap={
+    fromSource:page=>layout.pages.findIndex(leaf=>Number(leaf.dataset.sourcePage)===page)+1,
+    toSource:page=>Number(layout.pages[page-1]?.dataset.sourcePage)||null,
+    key:page=>layout.pages[page-1]?.dataset.bookPageKey,
+    fromKey:key=>layout.pages.findIndex(leaf=>leaf.dataset.bookPageKey===key)+1
+   };
+   layout.pages.forEach((leaf,index)=>{if(!leaf.dataset.sourcePage)flow.decorateExtraPage?.(index+1,leaf);});
    const requests=new Map();
    async function loadPage(number,visible){
     const leaf=pages[number-1];
@@ -70,10 +82,13 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    }
    signal.addEventListener('abort',()=>requests.forEach(pending=>pending.abort()),{once:true});
    const reader=createBookFlow(doc,viewer,{
-    pages,sections,initialPage,kind:flow.kind||'Student Book',
-    onChange:onPageChange,onNear:loadPage,signal,scrollHost:flow.scrollHost
+    pages:layout.pages,sections:layout.sections,
+    initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
+    kind:flow.kind||'Student Book',onChange:onPageChange,
+    onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
+    signal,scrollHost:flow.scrollHost
    });
-   onNavigation?.(sections,reader.goTo,pageTexts,reader.restore);
+   onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
    status.textContent='';
    reader.restore();
    return;
@@ -198,7 +213,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    board.setAttribute('aria-label','Book page '+number);
    return async()=>{
     const {items}=await item.getTextContent();
-    const labels=items.filter(part=>/^\s*(?:\d{1,2}\s*[/.)]|(?:exercise|activity|task)\s+\d{1,2}\b)/i.test(part.str));
+    const labels=items.filter(part=>/^\s*(?:[AS]\d{2}\.\d{2}\b|\d{1,2}\s*[/.)]|(?:exercise|activity|task)\s+\d{1,2}\b)/i.test(part.str));
     const label=labels.find(part=>/\/\s*(?:READING|DIALOGUE|SOUND LAB)\b/i.test(part.str))||labels[0];
     const [x,y]=label?viewport.convertToViewportPoint(label.transform[4],label.transform[5]):[];
     return {

@@ -5,14 +5,18 @@ export const studentBookSeries=[
  {level:4,band:'A2.2',name:'Everyday Confidence',id:'everyday-confidence',theme:'everyday-confidence'}
 ];
 
-export function createSeriesCover(doc,book,activity=false){
+export function loadSeriesStyles(doc){
  if(!doc.querySelector('[data-series-cover-style]')){
   const stylesheet=doc.createElement('link');
   stylesheet.rel='stylesheet';
-  stylesheet.href=new URL('./student-book-series.css?v=book-series-1',import.meta.url).href;
+  stylesheet.href=new URL('./student-book-series.css?v=book-world-1',import.meta.url).href;
   stylesheet.dataset.seriesCoverStyle='';
   doc.head.append(stylesheet);
  }
+}
+
+export function createSeriesCover(doc,book,activity=false){
+ loadSeriesStyles(doc);
  const cover=doc.createElement('div');
  cover.className='sb-series-cover';
  cover.dataset.series=book.theme;
@@ -23,6 +27,8 @@ export function createSeriesCover(doc,book,activity=false){
   node.textContent=text;
   cover.append(node);
  };
+ add('span',String(book.level).padStart(2,'0'),'sb-series-number');
+ cover.lastElementChild.setAttribute('aria-hidden','true');
  add('span','Speak Boldly','sb-series-brand');
  add('span','Level '+String(book.level).padStart(2,'0')+' · '+book.band,'sb-series-level');
  add('strong',book.name,'sb-series-title');

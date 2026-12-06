@@ -1,5 +1,5 @@
 // Each level has separate encrypted assets and a key returned by its enrollment gate.
-import {studentBookSeries} from './student-book-series.js?v=book-series-1';
+import {studentBookSeries} from './student-book-series.js?v=book-world-1';
 
 export function studentBookCards(book){
  const title='Level '+book.level+' — ';
@@ -31,9 +31,19 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  const cipher=await key();
  if(!cipher)return null;
- const [manifest,document]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher)]);
+ const [manifest,document,edition]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher),openFile('chapter-edition',cipher)]);
  if(!valid())return null;
- const {sections,companions,activityPdf}=JSON.parse(new TextDecoder().decode(manifest));
+ const decoder=new TextDecoder();
+ const {sections,companions,activityPdf,recordings={}}=JSON.parse(decoder.decode(manifest));
+ const lessons=JSON.parse(decoder.decode(edition));
+ const readRecording=async(track,accent,selected)=>{
+  const asset=recordings[track]?.[accent];
+  if(!asset||!valid()||!selected())return null;
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const bytes=await openFile(asset,activeKey);
+  return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:'audio/mpeg'}),mimeType:'audio/mpeg'}}:null;
+ };
  const load=async(id,selected)=>{
   const entry=companions.find(item=>item.id===id);
   if(!entry||!valid()||!selected())return null;
@@ -53,5 +63,5 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,sections,companions,load,loadActivity}};
+  book:{level:series.level,series,openActivity,sections,companions,lessons,load,readRecording,loadActivity}};
 }

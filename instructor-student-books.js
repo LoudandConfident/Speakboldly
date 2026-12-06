@@ -1,6 +1,7 @@
-import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=book-series-1';
-import {loadNativeStudentBook} from './student-book-content.js?v=book-series-1';
-import {renderPdf} from './portal-document.js?v=book-series-1';
+import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
+import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=book-world-1';
+import {loadNativeStudentBook} from './student-book-content.js?v=book-world-1';
+import {renderPdf} from './portal-document.js?v=book-world-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';
@@ -30,7 +31,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
  for(const file of ['student-book.css','instructor-student-books.css']){
   const sheet=el('link');
   sheet.rel='stylesheet';
-  sheet.href=new URL('./'+file+'?v=book-series-1',import.meta.url);
+  sheet.href=new URL('./'+file+'?v=book-world-1',import.meta.url);
   doc.head.append(sheet);
  }
  let active;
@@ -48,7 +49,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
   const {signal}=session;
   const saved=readBookmarks(win,book.id);
   const strokes=new Map();
-  let mode='mouse',currentPage=saved.resume,visible=[saved.resume],jump,source;
+  let mode='mouse',currentPage=saved.resume,visible=[saved.resume],jump,source,pageMap;
   const dialog=el('dialog','student-book instructor-book-dialog');
   const heading=el('h1',null,book.name);
   heading.id='instructor-book-title';
@@ -156,7 +157,10 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    const error=el('p',null);
    error.setAttribute('role','alert');
    function persist(){
-    try{win.localStorage.setItem(storagePrefix+book.id,JSON.stringify(saved));}
+    try{win.localStorage.setItem(storagePrefix+book.id,JSON.stringify({
+     resume:pageMap.key(saved.resume),
+     pages:Object.fromEntries(Object.entries(saved.pages).map(([page,note])=>[pageMap.key(Number(page)),note]))
+    }));}
     catch{error.textContent='Bookmarks could not be saved in this browser.';return false;}
     updateBookmarks();
     editor.close();
@@ -255,11 +259,20 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
 
    status.remove();
    await renderPdf(doc,reader,source,{
-    signal,initialPage:saved.resume,flow:{cover,scrollHost:dialog},
-    decoratePage:installPage,
+    signal,initialPage:typeof saved.resume==='number'?saved.resume:1,flow:{
+     cover,scrollHost:dialog,initialKey:typeof saved.resume==='string'?saved.resume:null,
+     layout:createEditionLayout(doc,book.level,item.book.lessons),decorateExtraPage:installPage
+    },
+    decoratePage:(_page,leaf)=>installPage(Number(leaf.dataset.flowPage),leaf),
     onPageChange:(page,pages)=>{currentPage=page;visible=pages;},
-    onNavigation:(sections,goTo)=>{
+    onNavigation:(sections,goTo,_texts,_restore,mapping)=>{
+     pageMap=mapping;
      jump=goTo;
+     const displayPage=key=>/^\d+$/.test(key)?mapping.fromSource(Number(key)):mapping.fromKey(key);
+     saved.resume=displayPage(saved.resume)||1;
+     saved.pages=Object.fromEntries(Object.entries(saved.pages)
+      .map(([page,note])=>[displayPage(page),note]).filter(([page])=>page));
+     updateBookmarks();
      bookmark.disabled=false;
      for(const entry of sections){
       chapters.append(button(entry.title,()=>goTo(entry.page),'instructor-book-chapter'));
