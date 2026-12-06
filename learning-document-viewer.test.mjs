@@ -11,3 +11,20 @@ test('Google documents embed without edit links, media use native viewers and un
  assert.throws(()=>learningDocumentEmbed('javascript:alert(1)','https://example.test/'));
  assert.throws(()=>learningDocumentEmbed('https://drive.google.com/drive/folders/abc','https://example.test/'));
 });
+
+test('the Student Book only identifies explicit page references on recordings',async()=>{
+ const {bookResourcePages}=await import('./student-book.js');
+ assert.deepEqual(bookResourcePages({sourceName:'Track_03_Page_12.wav'}),{first:12,last:12});
+ assert.deepEqual(bookResourcePages({title:'Level 2 — Audio — pp. 4–6.m4a'}),{first:4,last:6});
+ assert.equal(bookResourcePages({title:'Level 2 — Audio — Track 04.m4a'}),null);
+ assert.equal(bookResourcePages({title:'Listen pages 9–4.mp3'}),null);
+});
+
+test('the book routes preparation material and chapter reference files to their own pop-ups',async()=>{
+ const {studentBookResourceKind}=await import('./learning-document-cards.js');
+ assert.equal(studentBookResourceKind({title:'Level 1 — Activity — Next Chapter Kit.pdf'}),'kit');
+ assert.equal(studentBookResourceKind({title:'Level 1 — Main Book — Grammar notes.pdf'}),'resources');
+ assert.equal(studentBookResourceKind({title:'Level 1 — Audio — Track 2.mp3'}),'audio');
+ assert.equal(studentBookResourceKind({title:'Level 1 — Activity — Workbook.pdf'}),'activity');
+ assert.equal(studentBookResourceKind({title:'Level 1 — Main Book — First Steps.pdf'}),null);
+});

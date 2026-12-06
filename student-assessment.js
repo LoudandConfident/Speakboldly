@@ -3,19 +3,19 @@ import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=
 import {deferredController} from './deferred-controller.js?v=section-reopen-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,practiceAccessKey} from './practice-zone.js?v=hub-148';
-import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS} from './material-library.js?v=hub-148';
+import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=book-exercise-icon-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant} from './hub-level-access.js?v=section-reopen-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=reading-tabs-2').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=book-exercise-icon-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
 import {learningFolderPasswordGroup} from './learning-hub-sections.js?v=ask-coach-1';
 import {chooseLearningLevel} from './learning-level-dialog.js?v=password-free-1';
-import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook} from './learning-document-cards.js?v=reading-tabs-2';
+import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=book-exercise-icon-1';
 import {ensurePortalFolderTree,portalItemFolder} from './portal-folder-tree.js?v=learning-space';
 import {initializePractice} from './student-practice.js';
 import {assertPortalAllowed,noteWrongPassword,PORTAL_ATTEMPT_KEY,PORTAL_LOCK_MESSAGE,clearFolderPasswords,unlockStudentFolder} from './student-portal-attempts.js?v=ask-coach-1';
@@ -152,9 +152,67 @@ export function initializeStudentAssessment(doc) {
   }catch(error){status.textContent=error.message;}finally{openingCards.delete(id);endLoading();}
  });
  tabs.forEach(tab=>tab.addEventListener('keydown',event=>{const orderedTabs=[...root.querySelectorAll('[data-portal-tab]')].filter(el=>tabs.includes(el)&&!el.disabled),index=orderedTabs.indexOf(tab);let next;if(event.key==='ArrowRight')next=(index+1)%orderedTabs.length;else if(event.key==='ArrowLeft')next=(index+orderedTabs.length-1)%orderedTabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=orderedTabs.length-1;else return;event.preventDefault();orderedTabs[next]?.focus();}));
+ async function readLearningFile(item,valid,progress){
+  if(item.driveFolder){
+   const inline=await readDriveFolderFile(call,item,{valid,progress});
+   return inline?{...item,inline}:null;
+  }
+  if(!item.url)throw Error('This file isn’t available for your current access.');
+  if(/^https:\/\/drive\.google\.com\/file\/d\//.test(item.url)&&
+    /^Level[\s_-]*(?:1[0-2]|[1-9])\s*[—:-]\s*(Main Book|Book|Activity|Audio|Practice)\s*[—:-]/i.test(item.title)){
+   const inline=await call('studentLibraryRead',{itemId:item.id});
+   return valid()?{...item,inline}:null;
+  }
+  return item;
+ }
+
  async function openDocument(item,event){
-  event.preventDefault();const bookWindow=isLearningBook(item)?doc.defaultView.open('about:blank','_blank'):null;if(isLearningBook(item)&&!bookWindow){status.textContent='Allow a reading tab to open, then select the book again.';return;}if(bookWindow){bookWindow.document.title='Opening your book…';bookWindow.document.body.textContent='Opening your book…';}let opened=false;const showDocument=entry=>{openLearningDocument(doc,{...entry,bookWindow});opened=true;};const current=epoch,reading=++documentRequest;status.textContent='Opening document…';
-  try{await loadDocumentViewer();if(current!==epoch||reading!==documentRequest)return;if(learningDocumentCategory(item)==='exercises'&&(item.requiresAccess||!item.url)){const key=practiceAccessKey(item,hubEntry);if(!key)throw new Error('Practice Zone is currently closed by your instructor.');if(!await enterHubLevel(doc,key))return;}const response=await call('studentPortalAccess'),fresh=response.items.find(entry=>entry.id===item.id);if(current!==epoch||reading!==documentRequest)return;if(!fresh?.enabled){status.textContent='This document is currently closed by your instructor.';return;}if(fresh.driveFolder){const inline=await readDriveFolderFile(call,fresh,{valid:()=>current===epoch&&reading===documentRequest,progress:percent=>{status.textContent='Loading material… '+percent+'%';}});if(!inline)return;showDocument({...fresh,title:learningDocumentTitle(fresh.title),inline});}else if(/^https:\/\/drive\.google\.com\/file\/d\//.test(fresh.url)&&/^Level[\s_-]*(?:1[0-2]|[1-9])\s*[—:-]\s*(Main Book|Book|Activity|Audio|Practice)\s*[—:-]/i.test(fresh.title)){const file=await call('studentLibraryRead',{itemId:fresh.id});if(current!==epoch||reading!==documentRequest)return;showDocument({...fresh,title:learningDocumentTitle(fresh.title),inline:file});}else showDocument({...fresh,title:learningDocumentTitle(fresh.title)});status.textContent='';}catch(error){if(current===epoch)status.textContent=error.message;}finally{if(bookWindow&&!opened&&!bookWindow.closed)bookWindow.close();}
+  event.preventDefault();
+  const isBook=isLearningBook(item);
+  const win=doc.defaultView,bookWindow=isBook?win.open('about:blank','_blank'):null;
+  if(isBook&&!bookWindow){status.textContent='Allow a reading tab to open, then select the book again.';return;}
+  if(bookWindow){bookWindow.document.title='Opening your book…';bookWindow.document.body.textContent='Opening your book…';}
+  const current=epoch,reading=++documentRequest;
+  const valid=()=>current===epoch&&reading===documentRequest&&(!bookWindow||!bookWindow.closed);
+  const scope=isBook&&activeLearningSection==='material'&&libraryFolder?
+   {folder:libraryFolder,level:learningLevel}:null;
+  let opened=false;
+  status.textContent='Opening document…';
+  try{
+   await loadDocumentViewer();
+   if(!valid())return;
+   if(learningDocumentCategory(item)==='exercises'&&(item.requiresAccess||!item.url)){
+    const key=practiceAccessKey(item,hubEntry);
+    if(!key)throw Error('Practice Zone is currently closed by your instructor.');
+    if(!await enterHubLevel(doc,key)||!valid())return;
+   }
+   const response=await call('studentPortalAccess'),fresh=response.items.find(entry=>entry.id===item.id);
+   if(!valid())return;
+   if(!fresh?.enabled)throw Error('This document is currently closed by your instructor.');
+   const file=await readLearningFile(fresh,valid,percent=>{status.textContent='Loading material… '+percent+'%';});
+   if(!file||!valid())return;
+   let book;
+   if(scope){
+    const companionFiles=items=>materialFilesForLevel(items,scope.folder,scope.level)
+     .filter(entry=>entry.enabled&&entry.id!==fresh.id&&studentBookResourceKind(entry));
+    const companions=companionFiles(response.items);
+    const load=async(id,selected)=>{
+     if(!valid()||!selected()||!companions.some(entry=>entry.id===id))return null;
+     const {items}=await call('studentPortalAccess');
+     if(!valid()||!selected())return null;
+     const entry=companionFiles(items).find(candidate=>candidate.id===id);
+     if(!entry)throw Error('This resource is no longer available.');
+     return readLearningFile(entry,()=>valid()&&selected(),()=>{});
+    };
+    const style=await documentViewer.studentBookStyle(win);
+    if(!valid())return;
+    book={level:scope.level,companions,load,style};
+   }
+   openLearningDocument(doc,{...file,title:learningDocumentTitle(fresh.title),bookWindow,book});
+   opened=true;
+   status.textContent='';
+  }catch(error){if(valid())status.textContent=error.message;}
+  finally{if(bookWindow&&!opened&&!bookWindow.closed)bookWindow.close();}
  }
  const sectionNames={material:'SB Student Zone',listening:'Listening Lab',exercises:'Practice Zone'};
  function matchingFiles(id,level,items){return items.filter(item=>(learningDocumentLevel(item)===level||(id==='exercises'&&!learningDocumentLevel(item)))&&(learningDocumentCategory(item)===id||(id==='material'&&learningDocumentCategory(item)==='listening')));}

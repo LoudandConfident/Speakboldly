@@ -1,0 +1,449 @@
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-exercise-icon-1';
+import {renderPdf} from './portal-document.js?v=book-exercise-icon-1';
+
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-exercise-icon-1';
+
+export function bookResourcePages(item){
+ const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
+ const match=name.match(/\b(?:pages?|pp?\.?)\s*[-_ ]?\s*(\d{1,4})(?:\s*[-–—]\s*(\d{1,4}))?\b/i);
+ if(!match)return null;
+ const first=Number(match[1]),last=Number(match[2]||match[1]);
+ return first>0&&last>=first?{first,last}:null;
+}
+
+let styleRequest;
+export function studentBookStyle(win){
+ styleRequest ||= win.fetch(new URL('./student-book.css?v=book-exercise-icon-1',import.meta.url)).then(response=>{
+  if(!response.ok)throw Error('The student book layout could not load.');
+  return response.text();
+ }).catch(error=>{styleRequest=null;throw error;});
+ return styleRequest;
+}
+
+export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,signal}){
+ const el=(tag,text,cls)=>{
+  const node=doc.createElement(tag);
+  if(text)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+ };
+ const button=(text,cls)=>{
+  const node=el('button',text,cls);
+  node.type='button';
+  return node;
+ };
+ doc.head.append(el('style',item.book.style));
+ doc.body.classList.add('student-book');
+ const shell=el('div',null,'book-shell');
+
+ const header=el('header',null,'book-header');
+ const brand=el('div',null,'book-brand');
+ const mark=el('img');
+ mark.src=new URL('./sb-logo-green.svg?v=dark-green',import.meta.url).href;
+ mark.alt='';
+ brand.append(mark,el('span','Speak Boldly'));
+ const heading=el('div',null,'book-heading');
+ const level=Number(item.book.level);
+ heading.append(el('p',level?'Student Book · Level '+level:'Student Book'),el('h1',item.title));
+ const exit=button('← Library','book-back');
+ exit.setAttribute('aria-label','Back to library');
+ exit.onclick=back;
+ header.append(brand,heading,exit);
+
+ const main=el('main',null,'book-layout');
+ const pageArea=el('section',null,'book-pages');
+ pageArea.setAttribute('aria-label','Book pages');
+ const sections={
+  activity:['Activity Book','No activities are available for this level.'],
+  glossary:['Glossary','No glossary is available for this level.'],
+  grammar:['Grammar','No grammar reference is available for this level.'],
+  kit:['Prepare for the Next Level','No preparation material is available for this level.'],
+  answers:['My Answers']
+ };
+ const sidebar=el('aside',null,'book-contents');
+ sidebar.id='book-contents';
+ const contentsHeader=el('div',null,'book-contents-header');
+ const contentsClose=button('×','book-contents-close');
+ contentsClose.setAttribute('aria-label','Close contents');
+ contentsHeader.append(el('h2','Contents'),contentsClose);
+ const nav=el('nav',null,'book-contents-nav');
+ nav.setAttribute('aria-label','Book contents');
+ const chapters=el('details',null,'book-chapter-list');
+ chapters.open=true;
+ const chapterList=el('ul');
+ chapters.append(el('summary','Chapters'),chapterList);
+ nav.append(chapters);
+ sidebar.append(contentsHeader,nav);
+ const contents=button('Contents','book-contents-toggle');
+ contents.setAttribute('aria-controls',sidebar.id);
+ contents.setAttribute('aria-expanded','false');
+ const setContents=(open,focus=false)=>{
+  sidebar.classList.toggle('book-contents-open',open);
+  contents.setAttribute('aria-expanded',String(open));
+  if(focus)(open?contentsClose:contents).focus();
+ };
+ contents.onclick=()=>setContents(contents.getAttribute('aria-expanded')!=='true',true);
+ contentsClose.onclick=()=>setContents(false,true);
+ sidebar.addEventListener('keydown',event=>{if(event.key==='Escape')setContents(false,true);});
+ const actions=el('div',null,'book-header-actions');
+ exit.replaceWith(actions);
+ actions.append(contents,exit);
+ for(const kind of ['glossary','grammar','activity','kit']){
+  const control=button(sections[kind][0],'book-contents-link');
+  control.setAttribute('aria-haspopup','dialog');
+  control.onclick=()=>{
+   const mobile=contents.getClientRects().length>0;
+   setContents(false);
+   openTool(kind,mobile?contents:control);
+  };
+  nav.append(control);
+ }
+ const readerBar=el('div',null,'book-reader-bar');
+ pageArea.append(readerBar);
+
+ const dialog=el('dialog',null,'book-tool-dialog');
+ const dialogHeader=el('div',null,'book-tool-header');
+ const title=el('h2');
+ title.id='book-tool-title';
+ dialog.setAttribute('aria-labelledby',title.id);
+ const close=button('Close','book-tool-close');
+ close.onclick=()=>dialog.close();
+ dialogHeader.append(title,close);
+ const tools=el('div',null,'book-tools');
+ const player=el('div',null,'book-player');
+ const status=el('p',null,'book-player-status');
+ status.setAttribute('role','status');
+ const list=el('ul',null,'book-resource-list');
+ const switchView=button('My Answers','book-tool');
+ const notesLabel=el('label','Your draft answers','book-answer-field');
+ const notes=el('textarea');
+ notes.rows=6;
+ notesLabel.append(notes,el('small','Kept in this reading tab while it’s open.'));
+ const shortcuts=el('ul',null,'book-shortcuts');
+ const speaking=el('details',null,'book-activity-recording');
+ speaking.append(el('summary','Record a response'));
+ const speakingPractice=createBookSpeakingPractice(doc,speaking,stopInlineAudio);
+ tools.append(shortcuts,list,player,status,speaking,switchView,notesLabel);
+ dialog.append(dialogHeader,tools);
+ main.append(pageArea,sidebar);
+ shell.append(header,main);
+ doc.body.append(shell,dialog);
+
+ const resources=item.book.companions.map(entry=>({
+  ...entry,name:entry.label||learningDocumentTitle(entry.sourceName||entry.title),
+  part:entry.part||bookSection(entry),pages:bookResourcePages(entry)
+ }));
+ function bookSection(entry){
+  const kind=studentBookResourceKind(entry);
+  if(kind!=='resources')return kind;
+  const descriptor=[entry.sourceName,entry.title,entry.folderPath].join(' ');
+  return /\bgrammar\b/i.test(descriptor)?'grammar':'glossary';
+ }
+ let part=null,visiblePages=[],selected=null,ticket=0,resourceUrl=null;
+ let activity=null,returnFocus=null;
+ let inlineTrack=null,inlineRequest=0;
+ let activeChapter,goToPage,pageTexts,sectionIndex;
+ const sectionLinks={...item.book.sections};
+ const chapterButtons=[];
+ function stopInlineAudio(){
+  inlineRequest++;
+  if(!inlineTrack)return;
+  const {control,stop}=inlineTrack;
+  inlineTrack=null;
+  stop();
+  control.dataset.playing='false';
+  control.setAttribute('aria-label','Listen to '+control.dataset.title);
+ }
+ function audioControl(name,entry,read){
+  const control=button(null,'book-inline-listen');
+  control.dataset.title=name;
+  control.title='Listen to '+name+(entry?.synthetic||!entry?' (synthetic audio)':'');
+  control.setAttribute('aria-label','Listen to '+name);
+  if(entry?.synthetic||!entry)control.setAttribute('aria-description','Synthetic practice audio');
+  const icon=el('span',null,'book-audio-icon');
+  icon.setAttribute('aria-hidden','true');
+  control.append(icon);
+  control.onclick=()=>toggleInlineAudio(control,entry,read);
+  return control;
+ }
+ async function decorateListening(page,leaf,read,activityEntry){
+  const tracks=resources.filter(entry=>entry.part==='audio'&&entry.pages
+   &&page>=entry.pages.first&&page<=entry.pages.last
+   &&(activityEntry?entry.activityId===activityEntry.id:!entry.activityId));
+  const {text,anchor}=await read().catch(()=>({text:'',anchor:null}));
+  if(signal.aborted||!leaf.isConnected)return;
+  const wrapper=el('div',null,'book-page-listening');
+  if(anchor){
+   wrapper.style.left=anchor.left+'%';
+   wrapper.style.top=anchor.top+'%';
+  }
+  if(tracks.length){
+   for(const entry of tracks)wrapper.append(audioControl(entry.label||entry.name,entry));
+  }else{
+   const passage=text.match(/(?:^|\n)\s*\d*\s*\/\s*(READING|DIALOGUE|SOUND LAB)\s*\n([^\n]+)/i);
+   if(!activityEntry&&!passage)return;
+   const spoken=(passage?text.slice(passage.index+passage[0].length):text)
+    .split(/LANGUAGE IN THE TEXT/i)[0].trim();
+   if(!spoken||!doc.defaultView.speechSynthesis)return;
+   wrapper.append(audioControl(passage?.[2].trim()||activityEntry.name,null,()=>spoken));
+  }
+  leaf.append(wrapper);
+ }
+ async function toggleInlineAudio(control,entry,read){
+  if(inlineTrack?.control===control){stopInlineAudio();return;}
+  stopInlineAudio();
+  speakingPractice.dismiss();
+  player.querySelector('audio,video')?.pause();
+  const request=inlineRequest;
+  const win=doc.defaultView;
+  const valid=()=>!signal.aborted&&inlineRequest===request&&control.isConnected;
+  const failed=()=>{
+   if(!valid())return;
+   stopInlineAudio();
+   control.title='Audio unavailable. Try again.';
+   control.setAttribute('aria-label','Retry audio for '+control.dataset.title);
+  };
+  const done=()=>{if(valid())stopInlineAudio();};
+  control.disabled=true;
+  try{
+   if(entry){
+    const file=await item.book.load(entry.id,valid);
+    if(!file||!valid())return;
+    const {source,objectUrl}=makeSource(file);
+    if(source.kind!=='audio'){
+     releaseSource(objectUrl);
+     throw Error('This recording is unavailable.');
+    }
+    const media=new win.Audio(source.url);
+    inlineTrack={control,id:entry.id,stop:()=>{media.pause();releaseSource(objectUrl);}};
+    media.addEventListener('ended',done,{once:true});
+    media.addEventListener('error',failed,{once:true});
+    await media.play();
+   }else{
+    const text=await read();
+    if(!valid())return;
+    const speech=new win.SpeechSynthesisUtterance(text);
+    speech.lang='en-US';
+    speech.rate=.9;
+    speech.onend=done;
+    speech.onerror=failed;
+    inlineTrack={control,stop:()=>win.speechSynthesis.cancel()};
+    win.speechSynthesis.speak(speech);
+   }
+   if(!valid())return;
+   control.dataset.playing='true';
+   control.setAttribute('aria-label','Stop '+control.dataset.title);
+  }catch{failed();}
+  finally{control.disabled=false;}
+ }
+
+ function openTool(kind,trigger){
+  resetPlayer();
+  stopInlineAudio();
+  speakingPractice.dismiss();
+  part=kind;
+  title.textContent=sections[kind][0];
+  const showsResources=kind!=='answers';
+  list.hidden=!showsResources;
+  notesLabel.hidden=kind!=='answers';
+  speaking.hidden=kind!=='activity';
+  switchView.hidden=kind!=='activity'&&kind!=='answers';
+  switchView.textContent=kind==='answers'?'Back to Activity Book':'My Answers';
+  showSectionLinks();
+  if(showsResources)showResources();
+  if((kind==='glossary'||kind==='grammar')&&!sectionLinks[kind]&&pageTexts){
+   status.textContent='Finding sections in the book…';
+   sectionIndex??=indexSections();
+   const request=ticket;
+   void sectionIndex.then(()=>{
+    if(part!==kind||request!==ticket||signal.aborted)return;
+    status.textContent='';
+    showSectionLinks();
+    showResources();
+   });
+  }
+  if(!dialog.open){
+   returnFocus=trigger;
+   dialog.showModal();
+  }
+  close.focus();
+ }
+ switchView.onclick=()=>openTool(part==='activity'?'answers':'activity');
+ dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
+  resetPlayer();
+  speakingPractice.dismiss();
+  part=null;
+  returnFocus?.focus();
+ });
+ function resetPlayer(){
+  stopInlineAudio();
+  ticket++;
+  selected=null;
+  activity?.abort();
+  activity=null;
+  player.querySelector('audio,video')?.pause();
+  player.replaceChildren();
+  status.textContent='';
+  releaseSource(resourceUrl);
+  resourceUrl=null;
+ }
+ function showSectionLinks(){
+  shortcuts.replaceChildren();
+  for(const entry of sectionLinks[part]||[]){
+   const control=button(entry.title,'book-resource');
+   control.append(el('small','Page '+entry.page));
+   control.onclick=()=>{dialog.close();goToPage?.(entry.page);};
+   const row=el('li');
+   row.append(control);
+   shortcuts.append(row);
+  }
+ }
+ async function indexSections(){
+  const index={glossary:[],grammar:[]};
+  for await(const {number,text} of pageTexts()){
+   const match=text.match(/(?:^|\n)\s*\d+\s*\/\s*(VOCABULARY|VISUAL VOCABULARY|GRAMMAR LAB)\s*\n([^\n]+)/i);
+   if(match)index[/grammar/i.test(match[1])?'grammar':'glossary'].push({title:match[2].trim(),page:number});
+  }
+  for(const kind of Object.keys(index))sectionLinks[kind]??=index[kind];
+ }
+ function showResources(){
+  const matching=resources.filter(entry=>entry.part===part).map(entry=>({
+   entry,here:entry.chapterPage?entry.chapterPage===activeChapter:Boolean(entry.pages&&visiblePages.some(page=>page>=entry.pages.first&&page<=entry.pages.last))
+  }));
+  matching.sort((a,b)=>Number(b.here)-Number(a.here)||a.entry.name.localeCompare(b.entry.name,undefined,{numeric:true}));
+  list.replaceChildren();
+  if(!matching.length){if(!shortcuts.childElementCount)list.append(el('li',sections[part][1],'book-resource-empty'));return;}
+  for(const {entry,here} of matching){
+   const row=el('li');
+   const control=button(entry.name,'book-resource');
+   control.setAttribute('aria-pressed',String(entry.id===selected));
+   if(entry.pages){
+    const range=entry.pages.first===entry.pages.last?'Page '+entry.pages.first:'Pages '+entry.pages.first+'–'+entry.pages.last;
+    control.append(el('small',here?'On this page · '+range:range));
+   }
+   control.onclick=()=>play(entry);
+   row.append(control);
+   list.append(row);
+  }
+ }
+ async function play(entry){
+  resetPlayer();
+  speakingPractice.dismiss();
+  const request=ticket;
+  selected=entry.id;
+  const valid=()=>request===ticket&&dialog.open&&!signal.aborted;
+  const focused=doc.activeElement;
+  showResources();
+  if(focused?.isConnected===false)list.querySelector('[aria-pressed="true"]')?.focus();
+  status.textContent='Loading '+entry.name+'…';
+  try{
+   const file=await item.book.load(entry.id,valid);
+   if(!file||!valid())return;
+   if(entry.guide){
+    const guide=el('article',null,'book-practice');
+    const steps=el('ul');
+    for(const step of file.steps)steps.append(el('li',step));
+    guide.append(el('h3',entry.name),el('p',file.introduction),steps);
+    player.append(guide);
+    status.textContent='';
+    return;
+   }
+   if(entry.practice){
+    const practice=el('article',null,'book-practice');
+    const heading=el('h3',entry.label||entry.name);
+    const reading=el('div',null,'book-practice-heading');
+    reading.append(el('span','1.','book-exercise-number'));
+    if(file.audioId){
+     const track=resources.find(resource=>resource.id===file.audioId);
+     if(track)reading.append(audioControl(file.readingTitle,track));
+    }
+    reading.append(el('h4',file.readingTitle));
+    practice.append(heading,reading);
+    for(const paragraph of file.paragraphs)practice.append(el('p',paragraph));
+    const prompts=el('ol');
+    prompts.start=2;
+    for(const question of file.questions)prompts.append(el('li',question));
+    practice.append(prompts,el('p',file.speakingPrompt,'book-speaking-prompt'));
+    player.append(practice);
+    status.textContent='';
+    return;
+   }
+   const {source,objectUrl}=makeSource(file);
+   resourceUrl=objectUrl;
+   if(source.kind==='pdf'){
+    activity=new doc.defaultView.AbortController();
+    renderPdf(doc,player,source.url,{
+     signal:activity.signal,pageChooser:true,
+     decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read,entry),
+     onPageChange:stopInlineAudio
+    });
+   }else{
+    const media=el({image:'img',audio:'audio',video:'video',frame:'iframe'}[source.kind]);
+    media.src=source.url;
+    if(source.kind==='frame'){
+     media.title=entry.name;
+     media.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-presentation');
+    }else if(source.kind==='image')media.alt=entry.name;
+    else{
+     media.controls=true;
+     media.preload='metadata';
+     media.setAttribute('playsinline','');
+     media.setAttribute('aria-label',entry.name);
+    }
+    if(source.kind==='audio'||source.kind==='video')media.addEventListener('play',stopInlineAudio);
+    player.append(media);
+   }
+   if(source.kind==='audio'||source.kind==='video')status.textContent=entry.name;
+   else status.textContent='';
+  }catch(error){if(valid())status.textContent=error.message||'This resource could not load.';}
+ }
+ signal.addEventListener('abort',()=>{resetPlayer();stopInlineAudio();speakingPractice.reset();},{once:true});
+ let lastPage=item.book.initialPage||1;
+ function highlightChapter(page){
+  activeChapter=chapterButtons.findLast(chapter=>chapter.page<=page)?.page;
+  for(const chapter of chapterButtons){
+   if(chapter.page===activeChapter)chapter.control.setAttribute('aria-current','location');
+   else chapter.control.removeAttribute('aria-current');
+  }
+ }
+ if(source.kind==='pdf'){
+  renderPdf(doc,pageArea,source.url,{
+   signal,pageChooser:true,spread:true,controlsHost:readerBar,initialPage:item.book.initialPage,
+   decoratePage:decorateListening,
+   onNavigation:(entries,navigate,texts)=>{
+    goToPage=navigate;
+    pageTexts=texts;
+    for(const {title,page} of entries){
+     const row=el('li');
+     const control=button(title,'book-chapter-link');
+     control.onclick=()=>{
+      const mobile=contents.getClientRects().length>0;
+      setContents(false,mobile);
+      navigate(page);
+     };
+     chapterButtons.push({page,control});
+     row.append(control);
+     chapterList.append(row);
+    }
+    highlightChapter(lastPage);
+   },
+   onPageChange:(page,pages)=>{
+    stopInlineAudio();
+    visiblePages=pages;
+    lastPage=page;
+    highlightChapter(page);
+   }
+  });
+ }else{
+  const media=el(source.kind==='image'?'img':'iframe');
+  media.src=source.url;
+  if(source.kind==='image')media.alt=item.title;
+  else{
+   media.title=item.title;
+   media.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-presentation');
+  }
+  pageArea.append(media);
+ }
+ return ()=>selected||inlineTrack?.id;
+}
