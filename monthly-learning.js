@@ -1,3 +1,4 @@
+import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {filmArtwork,filmPosterFallback} from './film-posters.js?v=all-posters-2';
 import {cultureFilms,novelDetails,filmFortnight,MODERN_ADAPTATION} from './culture-corner-data.js?v=compact-nov6-1';
@@ -93,6 +94,21 @@ import {MONTHLY_NOVELS} from './novels-catalog.js?v=complete-simplified-library-
 export function initializeMonthlyLearning(doc){
  const root=doc.querySelector('#portal-monthly');if(!root)return {open(){},lock(){}};
  const win=doc.defaultView,endpoint=doc.querySelector('#client-sheet-connect')?.elements.endpoint.defaultValue;let current='',stamp='',timer,ticket=0,pending=false,lastChecked=0,settings={},filmSettings={},view=0,filmCheck=0;
+ let showPage;
+ const history=createLearningStepHistory(doc,'monthly',0,index=>{
+  showPage?.(index);
+  root.scrollIntoView({block:'start',behavior:'auto'});
+ });
+ doc.addEventListener('learning-step-back',event=>{
+  if(event.detail!=='monthly')return;
+  const reader=root.querySelector('.novel-reader:not([hidden])');
+  if(reader?._closeReader){
+   event.preventDefault();
+   reader._closeReader();
+  }else if(history.back()){
+   event.preventDefault();
+  }
+ });
  const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};
  const activityArt=kind=>{const art=doc.createElement('div');art.className='culture-activity-art';art.dataset.activity=kind;art.setAttribute('aria-hidden','true');if(kind==='reading')art.innerHTML='<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21q24-12 48 0 24-12 48 0v53q-24-12-48 0-24-12-48 0Z" fill="#edf0e6"/><path d="M60 21v53M24 35q13-5 24 0M24 46q13-5 24 0M72 35q13-5 24 0M72 46q13-5 24 0"/><path d="m82 13 7-10 3 12 11 5-12 3-6 10-1-12-10-6Z" fill="#d5ed98"/><path d="M28 12V5M18 14l-5-5M40 11l4-6"/></svg>' ;return art;};
  function render(page,message=''){
@@ -111,7 +127,7 @@ export function initializeMonthlyLearning(doc){
   movies.append(movieCard(MODERN_ADAPTATION,'culture-adaptation'));
   movies.append(text('h4','Option 2 — Choose Your Film'));const grid=doc.createElement('div');grid.className='culture-film-grid';for(const film of cultureFilms(new win.Date(),filmSettings))grid.append(movieCard(film,'culture-film-card'));movies.append(grid);main.append(movies);sections.push(movies);
   function show(index){const nextView=Math.max(0,Math.min(2,index));if(nextView===2&&view!==2){view=2;stamp='';render(page);return;}view=nextView;try{win.localStorage.setItem('sb-culture-page',String(view));}catch{}root.querySelector('.real-english-side').hidden=view!==0;sections.forEach((section,i)=>section.hidden=i!==view);position.textContent=(view+1)+' of 3';prev.hidden=next.hidden=false;prev.disabled=view===0;next.disabled=view===2;const titles=['Different Voices, A Wider World','Literature: The Heartbeat of Language','From Page to Screen'],subtitles=['Watch a little, read a little, bring English into your world.','Discover stories, explore new expressions, and experience English beyond the classroom.','Experience real English through stories, dialogue, and everyday expressions.'];pageHeading.textContent=titles[view];subtitle.textContent=subtitles[view];root.dataset.culturePage=String(view+1);if(view===1&&!novels.querySelector('.culture-reading-art')){const art=activityArt('reading');art.classList.add('culture-reading-art');novels.prepend(art);}prev.textContent='←';next.textContent='→';prev.setAttribute('aria-label',view===2?'Previous page: Monthly Novel':'Previous page: Daily Readings');next.setAttribute('aria-label',view===0?'Next page: Monthly Novel':'Next page: Films');next.hidden=view===2;prev.hidden=view===0;if(view!==1){reader._closeReader?.();reader.hidden=true;versions.hidden=false;}if(view!==0)listening.querySelector('.clear-english-reading')?.pause?.();}
-  prev.onclick=()=>show(view-1);next.onclick=()=>show(view+1);const tools=text('div','');tools.className='culture-quick-links';const instruction=text('p','Choose the monthly video or Today’s Reading. Watch or read, notice useful expressions, then reflect on the questions below. Replay a line or read it aloud to practise.');instruction.className='culture-listening-instruction';const fun=layout.querySelector('.real-english-side');tools.append(instruction,fun);listening.prepend(tools);show(view);const status=text('p',message);status.className='culture-status';status.setAttribute('role','status');root.append(status,coachAction());
+  showPage=show;prev.onclick=()=>{if(!history.back())show(view-1);};next.onclick=()=>history.visit(view+1);const tools=text('div','');tools.className='culture-quick-links';const instruction=text('p','Choose the monthly video or Today’s Reading. Watch or read, notice useful expressions, then reflect on the questions below. Replay a line or read it aloud to practise.');instruction.className='culture-listening-instruction';const fun=layout.querySelector('.real-english-side');tools.append(instruction,fun);listening.prepend(tools);show(view);const status=text('p',message);status.className='culture-status';status.setAttribute('role','status');root.append(status,coachAction());
  }
  async function refreshFilms(){if(!endpoint||Date.now()-filmCheck<60000)return;filmCheck=Date.now();const controller=new AbortController(),timeout=win.setTimeout(()=>controller.abort(),6000);try{const response=await win.fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'cultureCornerFilms'}),signal:controller.signal}),result=await response.json();if(result.ok&&result.settings){const next=result.settings;if(JSON.stringify(next)!==JSON.stringify(filmSettings)){filmSettings=next;if(!root.hidden&&view===2){stamp='';render(monthlyLearningPage(new win.Date(),settings));}}}}catch{}finally{win.clearTimeout(timeout);}}
  async function refresh(force=false){let page=monthlyLearningPage(new win.Date(),settings);if(pending&&!force)return;if(!force&&current===page.key&&Date.now()-lastChecked<60000)return;const request=++ticket;pending=true;render(page);const checkStatus=root.querySelector(':scope>.culture-status');if(checkStatus)checkStatus.textContent='Checking the latest selections…';if(!endpoint){if(checkStatus)checkStatus.textContent='';pending=false;return;}const controller=new AbortController(),timeout=win.setTimeout(()=>controller.abort(),10000);try{let result;
@@ -120,6 +136,6 @@ export function initializeMonthlyLearning(doc){
  }catch{if(request===ticket){if(!root.children.length)render(page);const status=root.querySelector(':scope>.culture-status');if(status)status.textContent='Could not check for updated content. Showing the available selection; reopen Culture Corner to retry.';}}finally{win.clearTimeout(timeout);if(request===ticket)pending=false;}}
  function tick(){if(!doc.hidden&&!root.hidden)refresh();}function start(){win.clearInterval(timer);timer=win.setInterval(tick,60000);}
  doc.addEventListener('culture-films-published',()=>{filmCheck=0;if(!root.hidden)void refreshFilms();});doc.addEventListener('visibilitychange',tick);doc.addEventListener('speak-boldly-app-resume',tick);doc.addEventListener('native-english-published',()=>{lastChecked=0;if(!root.hidden)refresh(true);});win.addEventListener('pagehide',()=>win.clearInterval(timer));win.addEventListener('pageshow',start);start();
- return {open(){void refreshFilms();return refresh();},lock(){ticket++;pending=false;current='';stamp='';lastChecked=0;view=0;root.querySelector('.clear-english-reading')?.destroy?.();root.querySelector('.novel-reader')?._closeReader?.();root.replaceChildren();}};
+ return {open(){view=history.current();void refreshFilms();return refresh();},lock(){ticket++;pending=false;current='';stamp='';lastChecked=0;view=0;showPage=null;root.querySelector('.clear-english-reading')?.destroy?.();root.querySelector('.novel-reader')?._closeReader?.();root.replaceChildren();}};
 }
 

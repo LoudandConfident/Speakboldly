@@ -237,3 +237,39 @@ html body #students-portal #portal-content .learning-space-destinations[data-aud
   grid-column:2!important;grid-row:2!important;justify-self:start;
  }
 }
+
+/* Keep the offer badge inside the rounded edge of the learning card. */
+html body #students-portal #portal-content .learning-space-destinations[data-audience-layout] :is(#portal-tab-mission,#portal-tab-monthly,#portal-tab-studio)>.hub-free-badge {
+ top:10px!important;
+ right:22px!important;
+ max-width:calc(100% - 44px);
+ box-sizing:border-box;
+ white-space:nowrap;
+}
+
+html body #students-portal #portal-content .learning-space-destinations[data-audience-layout] #portal-tab-exams:not(:disabled) {
+ opacity:1!important;
+ filter:none!important;
+}
+
+html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading {
+ margin-top:-8px!important;
+}
+html body main #courses .courses-introduction {
+ padding-top:0!important;
+ margin-top:0!important;
+ margin-bottom:10px!important;
+}
+html body main #courses .courses-heading.seasonal-page-heading {padding-inline-end:0!important}
+html body main #courses .section-seasonal-decoration {display:none!important}
+html body main #courses .courses-introduction>.course-booking-note {margin-top:0!important}
+
+html body main #placement .assessment-preview-heading>h2 {
+ font:600 9px/1.6 'DM Sans',sans-serif!important;
+ letter-spacing:.6px!important;
+}
+html body main section#placement.catalog[data-view]:not([hidden]) .placement-booking-card {
+ padding-block:14px!important;
+ margin-block:14px 20px!important;
+ row-gap:8px!important;
+}

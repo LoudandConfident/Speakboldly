@@ -42,13 +42,13 @@ test('all five sectors still stop under the pointer',()=>{for(let i=0;i<WHEEL_SE
 
 // Current public wheel. Legacy issued-voucher tests above keep their original terms.
 const activeWheel=await import('./reward-wheel-offers.js');
-test('current public offers are 7% this level, enrolled-only 10% following, and 15% with an enrolled friend',()=>{
+test('public wheel offers are available to everyone, including the level after next',()=>{
  const {WHEEL_REWARDS:rewards,eligibleWheelSegments}=activeWheel;
  assert.equal(rewards.find(r=>r.id==='current-level').heading,'7% OFF');
  assert.match(rewards.find(r=>r.id==='current-level').label,/this level/);
  const following=rewards.findIndex(r=>r.id==='following-level');
- assert.equal(rewards[following].enrolledOnly,true);assert.match(rewards[following].label,/10%.*following/);
- assert(!eligibleWheelSegments().includes(following));assert(eligibleWheelSegments({enrolled:true}).includes(following));
+ assert.equal(rewards[following].label,'10% off the level after next');
+ assert(eligibleWheelSegments().includes(following));assert.deepEqual(eligibleWheelSegments({enrolled:true}),eligibleWheelSegments({enrolled:false}));
  assert.match(rewards.find(r=>r.id==='friend').label,/friend who enrols.*15%/);
 });
 test('only the five active segments can be drawn; the three free months are absent',()=>{

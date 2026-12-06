@@ -31,9 +31,9 @@ export function initializeStudentAssessment(doc) {
  const root=doc.querySelector('#students-portal'),content=root.querySelector('#portal-content'),status=root.querySelector('#portal-access-status'),panel=root.querySelector('#portal-exams');
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
  const booking=deferredController(()=>import('./student-booking.js?v=section-reopen-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session calendar'});
- const monthly=deferredController(()=>import('./monthly-learning.js?v=section-reopen-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
+ const monthly=deferredController(()=>import('./monthly-learning.js?v=portal-next-2').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
- const studio=deferredController(()=>import('./studio-preview.js?v=section-reopen-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
+ const studio=deferredController(()=>import('./studio-preview.js?v=portal-next-2').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
  const loadingNotice=createLoadingNotice(doc,root.querySelector('#client-portal'),'hub-loading-status'),pendingCatalog=new Map();
@@ -64,7 +64,24 @@ export function initializeStudentAssessment(doc) {
  function remember(level){try{doc.defaultView.sessionStorage.setItem(SESSION_KEY,JSON.stringify({token,student,level}));}catch{}}
  function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active');}
  const hubBack=root.querySelector('[data-learning-back]');if(hubBack)root.querySelector('.learning-space-heading')?.prepend(hubBack);const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
- function writeLearningAddress(id){const win=doc.defaultView,route=learningHubRoute(id),path=route?.path||'/learn/',hash='#students-portal/student'+(id?'/'+id:''),next=path+win.location.search+hash;if(win.location.pathname+win.location.search+win.location.hash===next)return;const previous=win.location.href;win.history.pushState(null,'',next);win.dispatchEvent(new win.HashChangeEvent('hashchange',{oldURL:previous,newURL:win.location.href}));}
+ function prepareLearningEntry(){
+  const win=doc.defaultView,section=learningCardFromHash(win.location.hash);
+  if(!section||win.history.state?.learningFromDashboard||win.history.state?.learningStep)return;
+  const current=win.location.href;
+  const dashboard='/learn/'+win.location.search+'#students-portal/student';
+  win.history.replaceState(null,'',dashboard);
+  win.history.pushState({learningFromDashboard:section},'',current);
+ }
+ function writeLearningAddress(id){
+  const win=doc.defaultView,route=learningHubRoute(id),path=route?.path||'/learn/';
+  const previousHash=win.location.hash,hash='#students-portal/student'+(id?'/'+id:'');
+  const next=path+win.location.search+hash;
+  if(win.location.pathname+win.location.search+previousHash===next)return;
+  const previous=win.location.href;
+  const fromDashboard=Boolean(id&&previousHash==='#students-portal/student');
+  win.history.pushState(fromDashboard?{learningFromDashboard:id}:null,'',next);
+  win.dispatchEvent(new win.HashChangeEvent('hashchange',{oldURL:previous,newURL:win.location.href}));
+ }
  function publicSectionSelected(){return tabs.some(tab=>['contact','calendar','monthly','mission','studio','accent'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');}
  function select(id,{address=true}={}){
   if(selectedSection!==id){
@@ -80,8 +97,19 @@ export function initializeStudentAssessment(doc) {
   else select(null);
  });
  doc.addEventListener('daily-mission-contact',event=>{status.textContent='';delete root.querySelector('#portal-contact').dataset.passwordLocked;openSection(doc,'students-portal/student/contact');});
- doc.addEventListener('daily-mission-home',()=>{select(null);root.querySelector('.learning-space-heading')?.scrollIntoView({block:'start',behavior:'auto'});});
- root.querySelector('[data-learning-back]')?.addEventListener('click',()=>{const studioPanel=root.querySelector('#portal-studio');if(!studioPanel.hidden&&studioPanel.dataset.studioRoom&&studioPanel.dataset.studioRoom!=='home'){doc.dispatchEvent(new doc.defaultView.Event('sb-studio-back'));return;}select(null);root.querySelector('.learning-space-heading')?.scrollIntoView({block:'start',behavior:'auto'});});
+ function backInLearning(){
+  const win=doc.defaultView;
+  const back=new win.CustomEvent('learning-step-back',{cancelable:true,detail:selectedSection});
+  if(!doc.dispatchEvent(back))return;
+  if(selectedSection&&win.history.state?.learningFromDashboard===selectedSection){
+   win.history.back();
+   return;
+  }
+  select(null);
+  root.querySelector('.learning-space-heading')?.scrollIntoView({block:'start',behavior:'auto'});
+ }
+ doc.addEventListener('daily-mission-home',backInLearning);
+ hubBack?.addEventListener('click',backInLearning);
  root.querySelectorAll('[data-learning-open]').forEach(button=>button.onclick=()=>root.querySelector('[data-portal-tab="'+button.dataset.learningOpen+'"]')?.click());
  const retryFiles=text('button','Retry loading files');retryFiles.type='button';retryFiles.className='button light small';retryFiles.hidden=true;status.after(retryFiles);
  let catalogRequest=0,catalogInFlight=0;
@@ -178,6 +206,7 @@ export function initializeStudentAssessment(doc) {
  doc.defaultView.addEventListener('hashchange',routeStudentAddress);doc.defaultView.addEventListener('popstate',routeStudentAddress);
  doc.defaultView.addEventListener('pagehide',lock);
  lock();
+ prepareLearningEntry();
  if(doc.defaultView.location.hash.endsWith('/calendar'))Promise.resolve().then(openCalendarRoute);
  else if(doc.defaultView.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload'&&new URL(doc.defaultView.location.href).searchParams.get('app')==='learner'&&(!doc.defaultView.location.hash||doc.defaultView.location.hash.startsWith('#students-portal')))Promise.resolve().then(()=>root.querySelector('[data-portal-area=client]').click());
 }

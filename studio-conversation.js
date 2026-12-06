@@ -1,4 +1,4 @@
-import {createStudioRoleplay} from './studio-roleplay-view.js?v=hub-149';
+import {createStudioRoleplay} from './studio-roleplay-view.js?v=portal-next-2';
 export {STUDIO_SCENES,STUDIO_LEVELS,STUDIO_TOPICS,studioPrompt,studioHistory,studioGuidedReply,createStudioSession} from './studio-roleplay-data.js?v=studio-practice-136';
 export async function generateStudioReply(engine,messages,onToken=()=>{},{editing=false}={}){
  const stream=await engine.chat.completions.create({messages,stream:true,max_tokens:editing?512:90,temperature:editing?0.1:0.65});let text='',finish='';

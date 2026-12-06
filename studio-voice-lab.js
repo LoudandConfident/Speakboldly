@@ -1,6 +1,6 @@
 import {VOICE_STORAGE_KEY,VOICE_MINUTE,voiceDateKey,loadVoiceDay,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=one-adventure-1';
 
-export function createVoiceLab(doc){
+export function createVoiceLab(doc,{onReview}={}){
  const win=doc.defaultView;
  const el=(tag,text,cls)=>{
   const node=doc.createElement(tag);
@@ -336,14 +336,18 @@ export function createVoiceLab(doc){
   render();
   next.focus({preventScroll:true});
  };
- next.onclick=()=>{
+ function showReview(reviewed){
   resetDay();
   if(!task().spoken)return;
-  task().reviewed=true;
+  stopSpeech();
+  audio.pause();
+  editing=false;
+  task().reviewed=reviewed;
   save();
   render();
-  reviewHeading.focus({preventScroll:true});
- };
+  (reviewed?reviewHeading:next).focus({preventScroll:true});
+ }
+ next.onclick=()=>{if(onReview)onReview();else showReview(true);};
  edit.onclick=()=>{
   stopSpeech();
   audio.pause();
@@ -380,5 +384,5 @@ export function createVoiceLab(doc){
  readDay();
  render();
  if(!storageOK)status.textContent='Progress cannot be saved in this browser. Keep this tab open while practising.';
- return {root,close,open(){active=true;resetDay();render();}};
+ return {root,close,showReview,open(){active=true;resetDay();render();}};
 }

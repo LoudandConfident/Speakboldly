@@ -12,5 +12,5 @@ export function examReportContent(record,template,keys){
 export async function buildExamReportPdf(doc,record,template,keys){
  const {buildClientNotesPdf}=await import('./notes-pdf.js?v=report-design-131'),fetchBytes=async path=>{const response=await doc.defaultView.fetch(new URL(path,doc.baseURI));if(!response.ok)throw Error('The report design could not load. Please try again.');return response.arrayBuffer();};
  const [fontBytes,boldFontBytes,logoBytes,backgroundBytes]=await Promise.all(['./document-templates/DejaVuSans.ttf','./document-templates/DejaVuSans-Bold.ttf','./document-templates/sb-policy-logo.png','./document-templates/session-whiteboard.png?v=1'].map(fetchBytes));
- const {text,runs}=examReportContent(record,template,keys);return buildClientNotesPdf({name:record.name,level:record.level,program:'Berlitz English'},text,{title:'Final exam report',fontBytes,boldFontBytes,logoBytes,backgroundBytes,richRuns:runs});
+ const {text,runs}=examReportContent(record,template,keys);return buildClientNotesPdf({name:record.name,level:record.level,program:'Other curriculums'},text,{title:'Final exam report',fontBytes,boldFontBytes,logoBytes,backgroundBytes,richRuns:runs});
 }

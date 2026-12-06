@@ -196,3 +196,17 @@ html body #students-portal #portal-studio .studio-voice-lab textarea {
   outline: 2px solid #70914c;
   outline-offset: 3px;
 }
+
+.studio-conversation .studio-reply-help {
+ margin:8px 0 0;
+ padding:0;
+ border:0;
+ box-shadow:none;
+ background:transparent;
+ font-size:13px;
+}
+.studio-conversation .studio-reply-help summary {cursor:pointer}
+.studio-conversation .studio-reply-help p {margin:8px 0 0}
+.studio-conversation .studio-reply-help:not([open]) .studio-response-choices {display:none}
+.studio-conversation .studio-reply-help[hidden] {display:none!important}
+.studio-conversation .studio-ai-status:empty {display:none}
