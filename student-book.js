@@ -1,8 +1,8 @@
-import {createActivityBook} from './student-activity-book.js?v=book-workbook-1';
-import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-workbook-1';
-import {renderPdf} from './portal-document.js?v=book-workbook-1';
+import {createActivityBook} from './student-activity-book.js?v=book-scrolling-1';
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-scrolling-1';
+import {renderPdf} from './portal-document.js?v=book-scrolling-1';
 
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-workbook-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-scrolling-1';
 
 export function bookResourcePages(item){
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
@@ -12,12 +12,29 @@ export function bookResourcePages(item){
  return first>0&&last>=first?{first,last}:null;
 }
 
-let styleRequest;
+let styleRequest,fontRequest;
+async function loadReaderFont(doc){
+ try{
+  fontRequest ||= fetch(new URL('./fonts/rubik-latin-variable.woff2',import.meta.url)).then(response=>{
+   if(!response.ok)throw Error('The book font could not load.');
+   return response.arrayBuffer();
+  }).catch(error=>{fontRequest=null;throw error;});
+  const bytes=await fontRequest;
+  const font=new doc.defaultView.FontFace('Rubik',bytes,{weight:'300 900'});
+  doc.fonts.add(await font.load());
+ }catch{/* The reader can use the browser's system font if the branded font is unavailable. */}
+}
 export function studentBookStyle(win){
- styleRequest ||= win.fetch(new URL('./student-book.css?v=book-workbook-1',import.meta.url)).then(response=>{
+ if(styleRequest)return styleRequest;
+ const stylesheet=win.fetch(new URL('./student-book.css?v=book-scrolling-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
- }).catch(error=>{styleRequest=null;throw error;});
+ });
+ const illustration=win.fetch(new URL('./document-templates/session-whiteboard.svg',import.meta.url))
+  .then(response=>response.ok?response.text():'').catch(()=>'');
+ styleRequest=Promise.all([stylesheet,illustration]).then(([css,svg])=>
+  svg?css.replace('/document-templates/session-whiteboard.svg','data:image/svg+xml,'+encodeURIComponent(svg)):css
+ ).catch(error=>{styleRequest=null;throw error;});
  return styleRequest;
 }
 
@@ -35,6 +52,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  };
  doc.head.append(el('style',item.book.style));
  doc.body.classList.add('student-book');
+ void loadReaderFont(doc);
  const shell=el('div',null,'book-shell');
 
  const header=el('header',null,'book-header');
@@ -103,8 +121,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   if(kind==='activity')activityLink=control;
   nav.append(control);
  }
- const readerBar=el('div',null,'book-reader-bar');
- pageArea.append(readerBar);
+
 
  const dialog=el('dialog',null,'book-tool-dialog');
  const dialogHeader=el('div',null,'book-tool-header');
@@ -147,7 +164,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  let part=null,visiblePages=[],selected=null,ticket=0,resourceUrl=null;
  let activity=null,returnFocus=null;
  let inlineTrack=null,inlineRequest=0;
- let activeChapter,goToPage,pageTexts,sectionIndex;
+ let activeChapter,goToPage,pageTexts,sectionIndex,restoreStudent;
+ const bookmarkKey='sb-book:'+String(item.id||item.title).replace(/-activity$/,'');
  const sectionLinks={...item.book.sections};
  const chapterButtons=[];
  const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
@@ -156,7 +174,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    const track=resources.find(entry=>entry.id===id);
    return track?audioControl(label,track):null;
   },
-  onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal
+  onTurn:stopInlineAudio,onChapter:()=>setContents(false),bookmarkKey:bookmarkKey+':workbook',signal
  }):null;
  function showWorkbook(open){
   stopInlineAudio();
@@ -169,7 +187,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   bookType.textContent=(open?'Activity Book':'Student Book')+(level?' · Level '+level:'');
   doc.title=(open?'First Steps Activity Book':item.title)+' | Speak Boldly';
   if(open)workbook.show();
-  doc.defaultView.scrollTo(0,0);
+  else if(restoreStudent)restoreStudent();
+  else doc.defaultView.scrollTo(0,0);
   if(contents.getClientRects().length)contents.focus({preventScroll:true});
  }
  if(workbook){
@@ -443,9 +462,10 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,pageChooser:true,spread:true,controlsHost:readerBar,initialPage:item.book.initialPage,
+   signal,flow:{bookmarkKey:bookmarkKey+':student'},initialPage:item.book.initialPage,
    decoratePage:decorateListening,
-   onNavigation:(entries,navigate,texts)=>{
+   onNavigation:(entries,navigate,texts,restore)=>{
+    restoreStudent=restore;
     goToPage=navigate;
     pageTexts=texts;
     for(const {title,page} of entries){

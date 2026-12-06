@@ -1,6 +1,6 @@
 import {publicDocumentUrl} from './public-document-url.js?v=custom-domain';
-import {renderPdf} from './portal-document.js?v=book-workbook-1';
-import {openStudentBook,studentBookStyle} from './student-book.js?v=book-workbook-1';
+import {renderPdf} from './portal-document.js?v=book-scrolling-1';
+import {openStudentBook,studentBookStyle} from './student-book.js?v=book-scrolling-1';
 export function learningDocumentEmbed(value,base){
  const url=publicDocumentUrl(value,base);if(url.protocol!=='https:'&&!(url.origin===new URL(base).origin&&['localhost','127.0.0.1'].includes(url.hostname)))throw new Error('This document cannot be displayed.');
  if(url.hostname==='drive.google.com'){
@@ -47,7 +47,7 @@ export function openLearningDocument(doc,item){
 
 function openBookTab(owner,item,source,objectUrl){
  const win=item.bookWindow,doc=win.document;doc.documentElement.lang='en';doc.title=item.title+' | Speak Boldly';doc.head.replaceChildren();doc.body.replaceChildren();
- const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1';const style=doc.createElement('style');style.textContent='*{box-sizing:border-box}body{margin:0;background:#eef2e9;color:#174b3c;font:16px system-ui,sans-serif}header{position:sticky;top:0;background:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #cbd5c6;z-index:2}h1{font-size:17px;margin:0}button{border:1px solid #b7c7b2;border-radius:24px;background:white;color:#174b3c;padding:10px 16px;cursor:pointer}button:hover{background:#dce9cf}button:disabled{opacity:.4;cursor:default}main{max-width:1000px;margin:16px auto;padding:0 12px 24px}canvas{display:block;margin:auto;background:white;box-shadow:0 3px 16px #183a2720}.document-page-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}iframe{width:100%;height:85vh;border:0;background:white}img{max-width:100%}';doc.head.append(meta,style);
+ const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1';const style=doc.createElement('style');style.textContent='*{box-sizing:border-box}body{margin:0;background:#eef2e9;color:#174b3c;font:16px system-ui,sans-serif}header{position:sticky;top:0;background:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #cbd5c6;z-index:2}h1{font-size:17px;margin:0}button{border:1px solid #b7c7b2;border-radius:24px;background:white;color:#174b3c;padding:10px 16px;cursor:pointer}button:hover{background:#dce9cf}button:disabled{opacity:.4;cursor:default}main{max-width:1000px;margin:16px auto;padding:0 12px 24px}canvas{display:block;margin:auto;background:white;box-shadow:0 3px 16px #183a2720}.document-page-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}iframe{width:100%;height:85vh;border:0;background:white}img{max-width:100%}';const base=doc.createElement('base');base.href=owner.baseURI;doc.head.append(meta,base,style);
  const controller=new win.AbortController();
  const returnToLibrary=()=>{owner.defaultView.focus();win.close();};
  const releaseSource=url=>{if(url)owner.defaultView.URL.revokeObjectURL(url);};
