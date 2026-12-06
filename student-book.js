@@ -1,7 +1,8 @@
-import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-exercise-icon-1';
-import {renderPdf} from './portal-document.js?v=book-exercise-icon-1';
+import {createActivityBook} from './student-activity-book.js?v=book-workbook-1';
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-workbook-1';
+import {renderPdf} from './portal-document.js?v=book-workbook-1';
 
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-exercise-icon-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-workbook-1';
 
 export function bookResourcePages(item){
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
@@ -13,7 +14,7 @@ export function bookResourcePages(item){
 
 let styleRequest;
 export function studentBookStyle(win){
- styleRequest ||= win.fetch(new URL('./student-book.css?v=book-exercise-icon-1',import.meta.url)).then(response=>{
+ styleRequest ||= win.fetch(new URL('./student-book.css?v=book-workbook-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  }).catch(error=>{styleRequest=null;throw error;});
@@ -44,7 +45,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  brand.append(mark,el('span','Speak Boldly'));
  const heading=el('div',null,'book-heading');
  const level=Number(item.book.level);
- heading.append(el('p',level?'Student Book · Level '+level:'Student Book'),el('h1',item.title));
+ const bookType=el('p',level?'Student Book · Level '+level:'Student Book');
+ heading.append(bookType,el('h1',item.title));
  const exit=button('← Library','book-back');
  exit.setAttribute('aria-label','Back to library');
  exit.onclick=back;
@@ -88,14 +90,17 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const actions=el('div',null,'book-header-actions');
  exit.replaceWith(actions);
  actions.append(contents,exit);
+ let activityLink;
  for(const kind of ['glossary','grammar','activity','kit']){
   const control=button(sections[kind][0],'book-contents-link');
   control.setAttribute('aria-haspopup','dialog');
   control.onclick=()=>{
    const mobile=contents.getClientRects().length>0;
    setContents(false);
+   if(kind==='activity'&&workbook){showWorkbook(workbook.shell.hidden);return;}
    openTool(kind,mobile?contents:control);
   };
+  if(kind==='activity')activityLink=control;
   nav.append(control);
  }
  const readerBar=el('div',null,'book-reader-bar');
@@ -145,6 +150,34 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  let activeChapter,goToPage,pageTexts,sectionIndex;
  const sectionLinks={...item.book.sections};
  const chapterButtons=[];
+ const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
+ const workbook=exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
+  makeAudio:(id,label)=>{
+   const track=resources.find(entry=>entry.id===id);
+   return track?audioControl(label,track):null;
+  },
+  onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal
+ }):null;
+ function showWorkbook(open){
+  stopInlineAudio();
+  workbook.dismiss();
+  workbook.shell.hidden=!open;
+  workbook.chapters.hidden=!open;
+  chapterList.hidden=open;
+  pageArea.hidden=open;
+  activityLink.textContent=open?'Student Book':'Activity Book';
+  bookType.textContent=(open?'Activity Book':'Student Book')+(level?' · Level '+level:'');
+  doc.title=(open?'First Steps Activity Book':item.title)+' | Speak Boldly';
+  if(open)workbook.show();
+  doc.defaultView.scrollTo(0,0);
+  if(contents.getClientRects().length)contents.focus({preventScroll:true});
+ }
+ if(workbook){
+  activityLink.removeAttribute('aria-haspopup');
+  chapters.append(workbook.chapters);
+  main.insertBefore(workbook.shell,sidebar);
+  showWorkbook(Boolean(item.book.openActivity));
+ }
  function stopInlineAudio(){
   inlineRequest++;
   if(!inlineTrack)return;
@@ -193,6 +226,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   if(inlineTrack?.control===control){stopInlineAudio();return;}
   stopInlineAudio();
   speakingPractice.dismiss();
+  workbook?.dismiss();
   player.querySelector('audio,video')?.pause();
   const request=inlineRequest;
   const win=doc.defaultView;

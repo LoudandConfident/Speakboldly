@@ -2600,3 +2600,8 @@ main #vision.vision-editorial .vision-purpose .vision-enrollment-promise{padding
 @media(max-width:680px){#reviews .reviews-layout{gap:16px!important}#reviews .reviews-copy{padding:18px 23px 21px!important}#reviews .reviews-album-area .review-cards{height:var(--review-deck-height,460px)!important}#reviews .reviews-album-area .review-card{padding:23px 19px!important}}
 main #home .hero .home-speech-links .home-speech-bubble,main #home .hero .home-speech-links .home-speech-bubble:nth-child(2){padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
 main #home .hero .home-speech-links .home-speech-bubble>span{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;inset:auto!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;text-align:center!important;transform:none!important}
+.learning-document-preview.learning-book-cover {aspect-ratio:17/22;padding:0;background:#164236;border-color:#164236}
+.learning-book-cover-title {display:flex;flex-direction:column;align-items:flex-start;justify-content:end;gap:5%;width:100%;height:100%;padding:12%;text-align:left;color:#fbfdf6;background:linear-gradient(157deg,#164236 40%,#267650 40%,#267650 46%,#d5ebaf 46%,#d5ebaf 49%,#164236 49%)}
+.learning-book-cover-title small {margin-bottom:auto;color:#e0efce;font-size:clamp(9px,1.5vw,13px)}
+.learning-book-cover-title strong {font-size:clamp(17px,3vw,32px);line-height:1.1}
+.learning-book-cover-title>span {font-size:clamp(11px,1.4vw,16px)}

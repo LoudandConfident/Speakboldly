@@ -1,7 +1,7 @@
-export function createBookSpeakingPractice(doc,container,onRecord){
+export function createBookSpeakingPractice(doc,container,onRecord,{instructions:prompt='Read a line from the page aloud, then play your recording back.'}={}){
  const win=doc.defaultView;
  const instructions=doc.createElement('p');
- instructions.textContent='Read a line from the page aloud, then play your recording back.';
+ instructions.textContent=prompt;
  const record=doc.createElement('button'),clear=doc.createElement('button');
  record.type=clear.type='button';
  record.textContent='Record';

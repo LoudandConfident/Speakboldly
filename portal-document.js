@@ -1,4 +1,5 @@
 import {fileBytes} from './exam-api.js';
+export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage}={}){
  const status=doc.createElement('p');
@@ -23,14 +24,14 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
   const file=new URL(url,doc.baseURI),privateFile=file.pathname.startsWith('/api/files/');
   const source=privateFile?{data:await fileBytes(url)}:{url:file.href,rangeChunkSize:131072,disableAutoFetch:true};
   if(disposed)return;
-  loadingTask=pdfjs.getDocument({...source,isEvalSupported:false});
+  loadingTask=pdfjs.getDocument({...source,isEvalSupported:false,ownerDocument:doc});
   const pdf=await loadingTask.promise;
   if(!viewer.isConnected||disposed){dispose();return;}
   observer=new doc.defaultView.MutationObserver(()=>{if(!viewer.isConnected)dispose();});
   observer.observe(doc.body,{childList:true,subtree:true});
    const bar=doc.createElement('div'),prev=doc.createElement('button'),next=doc.createElement('button');
   const label=doc.createElement('span'),canvas=doc.createElement('canvas');
-  const phone=spread?doc.defaultView.matchMedia('(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)'):null;
+  const phone=spread?doc.defaultView.matchMedia(bookSinglePageQuery):null;
   const showSpread=()=>spread&&!phone.matches;
   const hasLeaves=spread||decoratePage;
   const folio=hasLeaves?doc.createElement('div'):viewer;

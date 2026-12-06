@@ -15,8 +15,27 @@ export function learningDocumentPreview(url){try{const parsed=new URL(url);if(pa
 export function createLearningDocumentCard(doc,item,open){
 const card=doc.createElement('article');card.className='learning-document-card'+(!item.enabled?' learning-document-closed':'');
 const control=doc.createElement(item.enabled?'button':'div');control.className='learning-document-preview';if(item.enabled){control.type='button';control.setAttribute('aria-label','Open '+learningDocumentTitle(item.title));control.onclick=open;}
-const preview=item.enabled?learningDocumentPreview(item.url):null;
-if(preview){const img=doc.createElement('img');img.src=preview;img.alt='Preview of '+learningDocumentTitle(item.title);img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();const placeholder=doc.createElement('span');placeholder.className='learning-document-placeholder';placeholder.textContent='Open document to view';control.append(placeholder);};control.append(img);}else{const placeholder=doc.createElement('span');placeholder.className='learning-document-placeholder';placeholder.textContent=item.enabled?'Open document to view':'Stay Tuned';control.append(placeholder);}
-const name=doc.createElement('h4');name.textContent=learningDocumentTitle(item.title);name.title=learningDocumentTitle(item.title);const status=doc.createElement('p');status.textContent=item.enabled?(isLearningBook(item)?'Open student book ↗':learningDocumentPart(item)==='audio'?'Play audio':'Open activity'):'Closed by your instructor';card.append(control,name,status);return card;
+const preview=item.enabled?(item.studentBook?item.cover:learningDocumentPreview(item.url)):null;
+if(item.studentBook)control.classList.add('learning-book-cover');
+const fallback=()=>{
+ const panel=doc.createElement('span');
+ if(item.studentBook){
+  panel.className='learning-book-cover-title';
+  const series=doc.createElement('small');series.textContent='Speak Boldly · Level 1';
+  const title=doc.createElement('strong');title.textContent='First Steps';
+  const type=doc.createElement('span');type.textContent=item.openActivity?'Activity Book':'Student Book';
+  panel.append(series,title,type);
+ }else{
+  panel.className='learning-document-placeholder';
+  panel.textContent=item.enabled?'Open document to view':'Stay Tuned';
+ }
+ control.replaceChildren(panel);
+};
+if(preview){
+ const img=doc.createElement('img');
+ img.src=preview;img.alt='';img.loading='lazy';img.decoding='async';img.onerror=fallback;
+ control.append(img);
+}else fallback();
+const name=doc.createElement('h4');name.textContent=learningDocumentTitle(item.title);name.title=learningDocumentTitle(item.title);const status=doc.createElement('p');status.textContent=item.enabled?(item.studentBook?(item.openActivity?'Open activity book':'Open student book'):isLearningBook(item)?'Open student book ↗':learningDocumentPart(item)==='audio'?'Play audio':'Open activity'):'Closed by your instructor';card.append(control,name,status);return card;
 }
 

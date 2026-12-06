@@ -6,9 +6,15 @@ export const firstStepsBook={
  studentBook:true,
  enabled:true
 };
+export const firstStepsActivityBook={
+ ...firstStepsBook,
+ id:'student-book:first-steps-activity',
+ title:'Level 1 — Activity — First Steps Activity Book',
+ openActivity:true
+};
 export const firstStepsVersion='first-steps-v1';
 
-export async function createFirstStepsBook(win,authorize,valid,{initialPage}={}){
+function firstStepsFiles(win,authorize,valid){
  const root=new URL('./student-book-content/'+firstStepsVersion+'/',import.meta.url);
  async function key(){
   const access=await authorize(firstStepsVersion);
@@ -25,6 +31,19 @@ export async function createFirstStepsBook(win,authorize,valid,{initialPage}={})
    name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(firstStepsVersion+'/'+name)
   },decryptionKey,bytes.subarray(12));
  }
+ return {key,openFile};
+}
+
+export async function loadFirstStepsCover(win,authorize,valid){
+ const {key,openFile}=firstStepsFiles(win,authorize,valid);
+ const cipher=await key();
+ if(!cipher)return null;
+ const cover=await openFile('cover',cipher);
+ return valid()?new win.Blob([cover],{type:'image/webp'}):null;
+}
+
+export async function createFirstStepsBook(win,authorize,valid,{initialPage,openActivity=false}={}){
+ const {key,openFile}=firstStepsFiles(win,authorize,valid);
  const cipher=await key();
  if(!cipher)return null;
  const [manifest,document]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher)]);
@@ -42,6 +61,6 @@ export async function createFirstStepsBook(win,authorize,valid,{initialPage}={})
   return {inline:{blob:new win.Blob([audio],{type:mimeType}),mimeType}};
  };
  const mimeType='application/pdf';
- return {...firstStepsBook,title:'First Steps',inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:1,initialPage,sections,companions,load}};
+ return {...(openActivity?firstStepsActivityBook:firstStepsBook),title:'First Steps',inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
+  book:{level:1,initialPage,openActivity,sections,companions,load}};
 }

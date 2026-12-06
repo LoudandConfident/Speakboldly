@@ -1,4 +1,4 @@
-import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=book-exercise-icon-1';
+import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=book-workbook-1';
 import {courses} from './courses.js?v=english-day-out-22';
 import {courseIllustration} from './course-illustrations.js?v=outings-22';
 const aliases={writing:'business-writing',speaking:'meetings','reclaim-focus':'focus'};
@@ -17,11 +17,11 @@ export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,cho
  const entry=MATERIAL_FOLDERS.find(f=>f.id===folder);if(!entry)return;const levels=materialFolderLevels(items,folder);target.append(el('h4',entry.title));const goBack=button((folder==='general'||levels.length>1)&&level?'Choose another level':'All library folders',back);goBack.className='button light small';target.append(goBack);
  if(!level&&(folder==='general'||levels.length>1)){target.append(el('p','Choose your level.'));const grid=el('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',entry.title+' levels');for(const n of levels){const b=button('Level '+n,()=>chooseLevel(n));b.disabled=false;grid.append(b);}target.append(grid);return;}
  target.dataset.learningLevel=level;target.dataset.learningCategory='material';if(folder==='general')target.append(el('p','Level '+level));
- const interactive=items.find(item=>item.studentBook&&learningDocumentLevel(item)===level);
- if(interactive){
+ const interactive=items.filter(item=>item.studentBook&&learningDocumentLevel(item)===level);
+ if(interactive.length){
   const shelf=el('div');
   shelf.className='learning-document-grid';
-  shelf.append(createLearningDocumentCard(doc,interactive,e=>open(interactive,e)));
+  for(const book of interactive)shelf.append(createLearningDocumentCard(doc,book,e=>open(book,e)));
   target.append(shelf);
   return;
  }
