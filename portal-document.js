@@ -1,5 +1,5 @@
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-footer-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-series-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -39,9 +39,11 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     leaf.style.aspectRatio=size.width+'/'+size.height;
     return leaf;
    });
+   if(flow.cover)pages[0].append(flow.cover);
    const requests=new Map();
    async function loadPage(number,visible){
     const leaf=pages[number-1];
+    if(number===1&&flow.cover)return;
     if(!visible){
      requests.get(number)?.abort();
      requests.delete(number);
@@ -68,8 +70,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    }
    signal.addEventListener('abort',()=>requests.forEach(pending=>pending.abort()),{once:true});
    const reader=createBookFlow(doc,viewer,{
-    pages,sections,initialPage,kind:'Student Book',
-    onChange:onPageChange,onNear:loadPage,signal
+    pages,sections,initialPage,kind:flow.kind||'Student Book',
+    onChange:onPageChange,onNear:loadPage,signal,scrollHost:flow.scrollHost
    });
    onNavigation?.(sections,reader.goTo,pageTexts,reader.restore);
    status.textContent='';

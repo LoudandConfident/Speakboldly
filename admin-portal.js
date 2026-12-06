@@ -52,6 +52,33 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  let sheetGeneration=0,sheetLoading=false,lastSheetLoad=0;
  let unlocked=false,clients=[],editingId=null,editingHistoryId=null,isAdvancing=false,pendingClientId=null;let materialCatalog={};updateClientsToggle();const rewardsAdmin=initializeRewardsAdmin(doc,()=>unlocked,()=>clients);const instructorExams=initializeInstructorExamTools(doc,()=>unlocked,()=>clients);
  const programLabel=doc.createElement('label');programLabel.textContent='Program';const programChooser=doc.createElement('select');programChooser.name='program';programChooser.append(new doc.defaultView.Option('Choose a program',''));for(const program of CLIENT_PROGRAMS)programChooser.append(new doc.defaultView.Option(program.title,program.title));programLabel.append(programChooser);form.elements.level.closest('label').after(programLabel);
+ const overviewPanel=root.querySelector('#admin-overview');
+ let bookLibrary=overviewPanel.querySelector('#instructor-student-books');
+ if(!bookLibrary){
+  bookLibrary=doc.createElement('details');
+  bookLibrary.id='instructor-student-books';
+  bookLibrary.className='instructor-student-books';
+  const label=doc.createElement('summary');
+  label.textContent='Student Books';
+  const list=doc.createElement('div');
+  list.dataset.instructorBookList='';
+  bookLibrary.append(label,list);
+  overviewPanel.prepend(bookLibrary);
+ }
+ let instructorBooks,loadingBooks=false;
+ bookLibrary.addEventListener('toggle',async()=>{
+  if(!unlocked||!bookLibrary.open||instructorBooks||loadingBooks)return;
+  const list=bookLibrary.querySelector('[data-instructor-book-list]');
+  loadingBooks=true;
+  list.textContent='Loading Student Books…';
+  try{
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=book-series-1');
+   list.replaceChildren();
+   instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
+  }catch{
+   list.textContent='Student Books could not load. Reopen this section to retry.';
+  }finally{loadingBooks=false;}
+ });
  const hoursAdjustment=initializeHoursAdjustment(doc,form,programChooser);
  const advance=doc.createElement('button');advance.type='button';advance.className='button light small';advance.textContent='Move to next level';advance.hidden=true;root.querySelector('#save-admin-client').before(advance);
  advance.onclick=()=>{if(!unlocked||!editingId||editingHistoryId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';form.elements.hours.value='0';hoursAdjustment.reset();status.textContent='Choose the next level and program, then Save changes. The previous line will stay dimmed and editable.';form.elements.level.focus();};
@@ -208,7 +235,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  function openClientInfo(id,historyId=null){const client=clients.find(c=>c.id===id);if(!client||!unlocked)return;const history=historyId?client.enrollmentHistory?.find(entry=>entry.id===historyId):null;if(historyId&&!history)return;editingId=client.id;editingHistoryId=historyId;isAdvancing=false;for(const key of ['name','email','code','level','payment','amountPaid','hours'])form.elements[key].value=key==='level'&&history?history.level:key==='hours'&&history?(history.hours??0):client[key]??(key==='amountPaid'?0:'');const program=history?history.program:client.program||'';if(program&&![...programChooser.options].some(option=>option.value===program))programChooser.append(new doc.defaultView.Option(program,program));programChooser.value=program;hoursAdjustment.reset();advance.hidden=Boolean(history);root.querySelector('#save-admin-client').textContent='Save changes';root.querySelector('#cancel-admin-edit').hidden=false;renderAccess(client.permissions);openClientPage();status.textContent=history?'Editing previous level '+history.level+' for '+client.name+'. Their current level stays unchanged.':'Editing '+client.name;form.elements.name.focus();}
  function openClientPage(){editActions.hidden=!editingId;root.querySelector('#admin-overview').hidden=true;root.querySelector('#admin-client-page').hidden=false;root.querySelector('#admin-client-page-title').textContent=editingId?'Edit client folder':'Add client';doc.defaultView.location.hash='students-portal/client';}
  function showDashboard(){root.querySelector('#admin-overview').hidden=false;root.querySelector('#admin-client-page').hidden=true;doc.defaultView.location.hash='students-portal/teacher';}
- function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;seasonalThemes?.lock();rewardsAdmin.lock();instructorExams.lock();french?.lock();nativeEnglish?.lock();hubAccessEditor?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();documents?.lock();switches?.lock();weeklyPasswords?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
+ function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();instructorExams.lock();french?.lock();nativeEnglish?.lock();hubAccessEditor?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();documents?.lock();switches?.lock();weeklyPasswords?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
  let loginMemory={};const loginLimit=()=>{try{return JSON.parse(doc.defaultView.localStorage.getItem(LOGIN_LIMIT_KEY)||JSON.stringify(loginMemory));}catch{return loginMemory;}};
  const saveLoginLimit=value=>{loginMemory=value;try{doc.defaultView.localStorage.setItem(LOGIN_LIMIT_KEY,JSON.stringify(value));}catch{}};
 

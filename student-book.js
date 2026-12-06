@@ -1,8 +1,9 @@
-import {createActivityBook} from './student-activity-book.js?v=book-footer-1';
-import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-footer-1';
-import {renderPdf} from './portal-document.js?v=book-footer-1';
+import {createSeriesCover} from './student-book-series.js?v=book-series-1';
+import {createActivityBook} from './student-activity-book.js?v=book-series-1';
+import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-series-1';
+import {renderPdf} from './portal-document.js?v=book-series-1';
 
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-footer-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-series-1';
 
 export function bookResourcePages(item){
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
@@ -26,7 +27,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=book-footer-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=book-series-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -112,6 +113,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const actions=el('div',null,'book-header-actions');
  exit.replaceWith(actions);
  actions.append(contents,exit);
+ const recordLink=button('Record a response','book-contents-link');
+ recordLink.hidden=true;
+ recordLink.onclick=()=>{
+  setContents(false);
+  openTool('record',contents.getClientRects().length?contents:recordLink);
+ };
  let activityLink;
  for(const kind of ['glossary','grammar','activity','kit']){
   const control=button(sections[kind][0],'book-contents-link');
@@ -127,6 +134,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
 
 
+ nav.append(recordLink);
  const dialog=el('dialog',null,'book-tool-dialog');
  const dialogHeader=el('div',null,'book-tool-header');
  const title=el('h2');
@@ -172,13 +180,64 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const sectionLinks={...item.book.sections};
  const chapterButtons=[];
  const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
- const workbook=exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
+ const workbook=item.book.loadActivity?createPdfWorkbook():exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
   makeAudio:(id,label)=>{
    const track=resources.find(entry=>entry.id===id);
    return track?audioControl(label,track):null;
   },
   onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal
  }):null;
+ function createPdfWorkbook(){
+  const workbookShell=el('section',null,'book-activity-reader');
+  workbookShell.setAttribute('aria-label','Activity Book pages');
+  const workbookChapters=el('ul',null,'book-activity-chapters');
+  let pending=false,restore,objectUrl;
+  const chapterItems=[];
+  signal.addEventListener('abort',()=>releaseSource(objectUrl),{once:true});
+  const enabled=()=>!signal.aborted;
+  async function show(){
+   if(restore){restore();return;}
+   if(pending)return;
+   pending=true;
+   const loading=el('p','Loading Activity Book…','document-load-status');
+   workbookShell.append(loading);
+   try{
+    const file=await item.book.loadActivity(enabled);
+    if(!file||!enabled())return;
+    const {source:pdf,objectUrl:url}=makeSource(file);
+    objectUrl=url;
+    loading.remove();
+    void renderPdf(doc,workbookShell,pdf.url,{
+     signal,flow:{kind:'Activity Book',cover:createSeriesCover(doc,item.book.series,true)},
+     decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read),
+     onNavigation:(entries,navigate,_texts,reopen)=>{
+      restore=reopen;
+      for(const {title,page} of entries){
+       const row=el('li');
+       const link=button(title,'book-chapter-link');
+       link.onclick=()=>{setContents(false);navigate(page);};
+       chapterItems.push({link,page});
+       row.append(link);
+       workbookChapters.append(row);
+      }
+      highlight(1);
+     },
+     onPageChange:page=>{stopInlineAudio();highlight(page);}
+    });
+   }catch{
+    if(enabled())loading.textContent='The Activity Book could not load. Reopen it to try again.';
+    pending=false;
+   }
+  }
+  function highlight(page){
+   const current=chapterItems.findLast(entry=>entry.page<=page);
+   for(const item of chapterItems){
+    if(item===current)item.link.setAttribute('aria-current','location');
+    else item.link.removeAttribute('aria-current');
+   }
+  }
+  return {shell:workbookShell,chapters:workbookChapters,show,dismiss:stopInlineAudio};
+ }
  function showWorkbook(open){
   stopInlineAudio();
   workbook.dismiss();
@@ -186,9 +245,10 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   workbook.chapters.hidden=!open;
   chapterList.hidden=open;
   pageArea.hidden=open;
+  recordLink.hidden=!(open&&item.book.loadActivity);
   activityLink.textContent=open?'Student Book':'Activity Book';
   bookType.textContent=(open?'Activity Book':'Student Book')+(level?' · Level '+level:'');
-  doc.title=(open?'First Steps Activity Book':item.title)+' | Speak Boldly';
+  doc.title=item.title+(open?' Activity Book':' Student Book')+' | Speak Boldly';
   if(open)workbook.show();
   else if(restoreStudent)restoreStudent();
   else doc.defaultView.scrollTo(0,0);
@@ -226,7 +286,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    &&page>=entry.pages.first&&page<=entry.pages.last
    &&(activityEntry?entry.activityId===activityEntry.id:!entry.activityId));
   const {text,anchor}=await read().catch(()=>({text:'',anchor:null}));
-  if(signal.aborted||!leaf.isConnected)return;
+  if(signal.aborted||!leaf.isConnected||!leaf.querySelector('canvas'))return;
   const wrapper=el('div',null,'book-page-listening');
   if(anchor){
    wrapper.style.left=anchor.left+'%';
@@ -235,8 +295,9 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   if(tracks.length){
    for(const entry of tracks)wrapper.append(audioControl(entry.label||entry.name,entry));
   }else{
-   const passage=text.match(/(?:^|\n)\s*\d*\s*\/\s*(READING|DIALOGUE|SOUND LAB)\s*\n([^\n]+)/i);
+   const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?\d*\s*\/\s*(READING|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING)\s*\n([^\n]+)/i);
    if(!activityEntry&&!passage)return;
+   if(!activityEntry&&passage?.[1].toUpperCase()==='LISTENING')return;
    const spoken=(passage?text.slice(passage.index+passage[0].length):text)
     .split(/LANGUAGE IN THE TEXT/i)[0].trim();
    if(!spoken||!doc.defaultView.speechSynthesis)return;
@@ -298,11 +359,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   stopInlineAudio();
   speakingPractice.dismiss();
   part=kind;
-  title.textContent=sections[kind][0];
-  const showsResources=kind!=='answers';
+  title.textContent=kind==='record'?'Record a response':sections[kind][0];
+  const showsResources=kind!=='answers'&&kind!=='record';
   list.hidden=!showsResources;
   notesLabel.hidden=kind!=='answers';
-  speaking.hidden=kind!=='activity';
+  speaking.hidden=kind!=='activity'&&kind!=='record';
+  if(kind==='record')speaking.open=true;
   switchView.hidden=kind!=='activity'&&kind!=='answers';
   switchView.textContent=kind==='answers'?'Back to Activity Book':'My Answers';
   showSectionLinks();
@@ -349,7 +411,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   for(const entry of sectionLinks[part]||[]){
    const control=button(entry.title,'book-resource');
    control.append(el('small','Page '+entry.page));
-   control.onclick=()=>{dialog.close();goToPage?.(entry.page);};
+   control.onclick=()=>{dialog.close();if(workbook&&!workbook.shell.hidden)showWorkbook(false);goToPage?.(entry.page);};
    const row=el('li');
    row.append(control);
    shortcuts.append(row);
@@ -465,7 +527,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,flow:true,initialPage:item.book.initialPage,
+   signal,flow:{cover:item.book.series?createSeriesCover(doc,item.book.series):null},initialPage:item.book.initialPage,
    decoratePage:decorateListening,
    onNavigation:(entries,navigate,texts,restore)=>{
     restoreStudent=restore;

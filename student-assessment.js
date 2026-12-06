@@ -1,22 +1,22 @@
-import {firstStepsBook,firstStepsActivityBook,firstStepsVersion,createFirstStepsBook,loadFirstStepsCover} from './student-book-content.js?v=book-footer-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=book-series-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=hub-148';
 import {deferredController} from './deferred-controller.js?v=section-reopen-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,practiceAccessKey} from './practice-zone.js?v=hub-148';
-import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=book-footer-1';
+import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=book-series-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant} from './hub-level-access.js?v=section-reopen-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=book-footer-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=book-series-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
 import {learningFolderPasswordGroup} from './learning-hub-sections.js?v=ask-coach-1';
 import {chooseLearningLevel} from './learning-level-dialog.js?v=password-free-1';
-import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=book-footer-1';
+import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=book-series-1';
 import {ensurePortalFolderTree,portalItemFolder} from './portal-folder-tree.js?v=learning-space';
 import {initializePractice} from './student-practice.js';
 import {assertPortalAllowed,noteWrongPassword,PORTAL_ATTEMPT_KEY,PORTAL_LOCK_MESSAGE,clearFolderPasswords,unlockStudentFolder} from './student-portal-attempts.js?v=ask-coach-1';
@@ -63,7 +63,7 @@ export function initializeStudentAssessment(doc) {
  function call(action,data={}){if(action!=='studentPortalAccess')return performCall(action,data);const signature=JSON.stringify([token,hubGrantPayload(),data]);if(pendingCatalog.has(signature))return pendingCatalog.get(signature);const promise=performCall(action,data).finally(()=>{if(pendingCatalog.get(signature)===promise)pendingCatalog.delete(signature);});pendingCatalog.set(signature,promise);return promise;}
  const collect=form=>{const answers=form.dataset.examVersion==='2'?{examVersion:2,A:{},B:{},C:{},D:{},E:'',F:{}}:{A:{},B:{},C:{},D:'',E:''};for(const [name,value]of new doc.defaultView.FormData(form)){const [section,number]=name.split('.');if(number)answers[section][number]=(section==='A'||(answers.examVersion===2&&section==='C'))?Number(value):value;else answers[section]=value;}return answers;};
  function remember(level){try{doc.defaultView.sessionStorage.setItem(SESSION_KEY,JSON.stringify({token,student,level}));}catch{}}
- function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;loadingNotice.clear();pendingCatalog.clear();if(firstStepsCover)doc.defaultView.URL.revokeObjectURL(firstStepsCover);firstStepsCover=null;crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active');}
+ function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active');}
  const hubBack=root.querySelector('[data-learning-back]');if(hubBack)root.querySelector('.learning-space-heading')?.prepend(hubBack);const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
  function prepareLearningEntry(){
   const win=doc.defaultView,section=learningCardFromHash(win.location.hash);
@@ -113,31 +113,26 @@ export function initializeStudentAssessment(doc) {
  hubBack?.addEventListener('click',backInLearning);
  root.querySelectorAll('[data-learning-open]').forEach(button=>button.onclick=()=>root.querySelector('[data-portal-tab="'+button.dataset.learningOpen+'"]')?.click());
  const retryFiles=text('button','Retry loading files');retryFiles.type='button';retryFiles.className='button light small';retryFiles.hidden=true;status.after(retryFiles);
- let catalogRequest=0,catalogInFlight=0,firstStepsCover=null;
- async function authorizeFirstSteps(book){
+ let catalogRequest=0,catalogInFlight=0;
+ async function authorizeStudentBook(book){
   const access=await call('studentBookAccess',{book});
   if(access.available!==true)throw Error('The Student Book is unavailable.');
   return access;
  }
  function fileLoadError(error){if(publicSectionSelected()||content.hidden)return;status.textContent=error.message;retryFiles.hidden=false;}
- async function findFirstSteps(){
-  if(activeLearningSection!=='material'||libraryFolder!=='general'||learningLevel!==1||!hasHubGrant('material:1'))return false;
+ async function findStudentBook(){
+  const series=studentBookForLevel(learningLevel);
+  if(activeLearningSection!=='material'||libraryFolder!=='general'||!series||!hasHubGrant('material:'+series.level))return null;
   try{
-   const result=await call('studentBookAccess',{book:firstStepsVersion,checkOnly:true});
-   return result.available===true;
-  }catch{return false;}
+   const result=await call('studentBookAccess',{book:studentBookVersion(series),checkOnly:true});
+   return result.available===true?series:null;
+  }catch{return null;}
  }
  async function reloadFiles(silent=false){const endLoading=silent?()=>{}:loadingNotice.start('Loading your files…');const current=epoch,request=++catalogRequest;catalogInFlight++;retryFiles.hidden=true;if(!publicSectionSelected())status.textContent='Loading files…';try{
- const isFirstSteps=await findFirstSteps();
+ const series=await findStudentBook();
  if(current!==epoch||request!==catalogRequest)return;
- if(isFirstSteps){
-  if(!firstStepsCover){
-   const valid=()=>current===epoch&&request===catalogRequest;
-   const cover=await loadFirstStepsCover(doc.defaultView,authorizeFirstSteps,valid).catch(()=>null);
-   if(!valid())return;
-   if(cover)firstStepsCover=doc.defaultView.URL.createObjectURL(cover);
-  }
-  const books=[{...firstStepsBook,cover:firstStepsCover},firstStepsActivityBook];
+ if(series){
+  const books=studentBookCards(series);
   updateLearningDocumentAccess(doc,books);
   renderFiles(books);
   status.textContent='';
@@ -211,8 +206,8 @@ export function initializeStudentAssessment(doc) {
    await loadDocumentViewer();
    if(!valid())return;
    if(item.studentBook){
-    const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:1'):reading===documentRequest);
-    const native=await createFirstStepsBook(win,authorizeFirstSteps,available,{openActivity:item.openActivity});
+    const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
+    const native=await loadNativeStudentBook(win,authorizeStudentBook,available,{series:item.series,openActivity:item.openActivity});
     if(!native||!valid())return;
     native.book.style=await documentViewer.studentBookStyle(win);
     if(!valid())return;

@@ -1,5 +1,5 @@
-import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-footer-1';
-import {createBookFlow} from './book-reading-flow.js?v=book-footer-1';
+import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-series-1';
+import {createBookFlow} from './book-reading-flow.js?v=book-series-1';
 
 const instructions={
  choice:'Choose the correct answer.',

@@ -1,6 +1,6 @@
 export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView}){
  const win=doc.defaultView;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
@@ -130,7 +130,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  function measure(){
   frame=0;
   if(!host.getClientRects().length)return;
-  const boundary=parseFloat(win.getComputedStyle(host).getPropertyValue('--book-header-height'))+30;
+  const headerHeight=parseFloat(win.getComputedStyle(host).getPropertyValue('--book-header-height'))||0;
+  const boundary=headerHeight+30+(scrollHost===win?0:scrollHost.getBoundingClientRect().top);
   let lo=0,hi=groups.length-1;
   while(lo<hi){
    const mid=Math.ceil((lo+hi)/2);
@@ -144,10 +145,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  }
  function restore(){
   if(!host.getClientRects().length)return;
-  if(current===1)win.scrollTo(0,0);
+  if(current===1)scrollHost.scrollTo(0,0);
   else goTo(current);
  }
- win.addEventListener('scroll',watch,{signal,passive:true});
+ scrollHost.addEventListener('scroll',watch,{signal,passive:true});
  mobile.addEventListener('change',()=>{regroup();restore();},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();

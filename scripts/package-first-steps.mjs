@@ -1,7 +1,8 @@
 import {createCipheriv,randomBytes} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
-import {firstStepsVersion} from '../student-book-content.js';
+import {studentBookForLevel,studentBookVersion} from '../student-book-content.js';
+const firstStepsVersion=studentBookVersion(studentBookForLevel(1));
 
 const [sourcePath,outputPath,keyPath]=process.argv.slice(2);
 if(!sourcePath||!outputPath||!keyPath)throw Error('Pass the manuscript directory, encrypted output directory and separate private key file.');
