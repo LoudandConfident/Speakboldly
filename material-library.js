@@ -17,5 +17,13 @@ export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,cho
  const entry=MATERIAL_FOLDERS.find(f=>f.id===folder);if(!entry)return;const levels=materialFolderLevels(items,folder);target.append(el('h4',entry.title));const goBack=button((folder==='general'||levels.length>1)&&level?'Choose another level':'All library folders',back);goBack.className='button light small';target.append(goBack);
  if(!level&&(folder==='general'||levels.length>1)){target.append(el('p','Choose your level.'));const grid=el('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',entry.title+' levels');for(const n of levels){const b=button('Level '+n,()=>chooseLevel(n));b.disabled=false;grid.append(b);}target.append(grid);return;}
  target.dataset.learningLevel=level;target.dataset.learningCategory='material';if(folder==='general')target.append(el('p','Level '+level));
+ const interactive=items.find(item=>item.studentBook&&learningDocumentLevel(item)===level);
+ if(interactive){
+  const shelf=el('div');
+  shelf.className='learning-document-grid';
+  shelf.append(createLearningDocumentCard(doc,interactive,e=>open(interactive,e)));
+  target.append(shelf);
+  return;
+ }
  const parts=el('div');parts.className='library-level-parts';for(const [part,label]of [['book','Main book'],['activity','Activities'],['audio','Audio']]){const section=el('section');section.className='library-level-part';section.dataset.libraryPart=part;section.append(el('h4',label));const files=el('div');files.className='learning-document-grid';for(const item of items.filter(i=>learningDocumentFolder(i)===folder&&(!learningDocumentLevel(i)||learningDocumentLevel(i)===level)&&learningDocumentPart(i)===part))files.append(createLearningDocumentCard(doc,item,e=>open(item,e)));if(!files.children.length)files.append(el('p','No files uploaded yet.'));section.append(files);parts.append(section);}target.append(parts);
 }

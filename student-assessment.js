@@ -1,21 +1,22 @@
+import {firstStepsBook,firstStepsVersion,createFirstStepsBook} from './student-book-content.js?v=first-steps-native-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=hub-148';
 import {deferredController} from './deferred-controller.js?v=section-reopen-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,practiceAccessKey} from './practice-zone.js?v=hub-148';
-import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=book-exercise-icon-1';
+import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=first-steps-native-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant} from './hub-level-access.js?v=section-reopen-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=book-exercise-icon-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=first-steps-native-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
 import {learningFolderPasswordGroup} from './learning-hub-sections.js?v=ask-coach-1';
 import {chooseLearningLevel} from './learning-level-dialog.js?v=password-free-1';
-import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=book-exercise-icon-1';
+import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=first-steps-native-1';
 import {ensurePortalFolderTree,portalItemFolder} from './portal-folder-tree.js?v=learning-space';
 import {initializePractice} from './student-practice.js';
 import {assertPortalAllowed,noteWrongPassword,PORTAL_ATTEMPT_KEY,PORTAL_LOCK_MESSAGE,clearFolderPasswords,unlockStudentFolder} from './student-portal-attempts.js?v=ask-coach-1';
@@ -114,7 +115,23 @@ export function initializeStudentAssessment(doc) {
  const retryFiles=text('button','Retry loading files');retryFiles.type='button';retryFiles.className='button light small';retryFiles.hidden=true;status.after(retryFiles);
  let catalogRequest=0,catalogInFlight=0;
  function fileLoadError(error){if(publicSectionSelected()||content.hidden)return;status.textContent=error.message;retryFiles.hidden=false;}
- async function reloadFiles(silent=false){const endLoading=silent?()=>{}:loadingNotice.start('Loading your files…');const current=epoch,request=++catalogRequest;catalogInFlight++;retryFiles.hidden=true;if(!publicSectionSelected())status.textContent='Loading files…';try{const response=await call('studentPortalAccess');if(current!==epoch||request!==catalogRequest)return;updatePasswordMetadata(response);updateLearningDocumentAccess(doc,response.items);renderFiles(response.items);if(!busy)showAssessment(response.items);if(!publicSectionSelected())status.textContent='';return response;}catch(error){if(current===epoch&&request===catalogRequest)fileLoadError(error);throw error;}finally{catalogInFlight--;endLoading();}}
+ async function findFirstSteps(){
+  if(activeLearningSection!=='material'||libraryFolder!=='general'||learningLevel!==1||!hasHubGrant('material:1'))return false;
+  try{
+   const result=await call('studentBookAccess',{book:firstStepsVersion,checkOnly:true});
+   return result.available===true;
+  }catch{return false;}
+ }
+ async function reloadFiles(silent=false){const endLoading=silent?()=>{}:loadingNotice.start('Loading your files…');const current=epoch,request=++catalogRequest;catalogInFlight++;retryFiles.hidden=true;if(!publicSectionSelected())status.textContent='Loading files…';try{
+ const isFirstSteps=await findFirstSteps();
+ if(current!==epoch||request!==catalogRequest)return;
+ if(isFirstSteps){
+  updateLearningDocumentAccess(doc,[firstStepsBook]);
+  renderFiles([firstStepsBook]);
+  status.textContent='';
+  return;
+ }
+ const response=await call('studentPortalAccess');if(current!==epoch||request!==catalogRequest)return;updatePasswordMetadata(response);updateLearningDocumentAccess(doc,response.items);renderFiles(response.items);if(!busy)showAssessment(response.items);if(!publicSectionSelected())status.textContent='';return response;}catch(error){if(current===epoch&&request===catalogRequest)fileLoadError(error);throw error;}finally{catalogInFlight--;endLoading();}}
  retryFiles.onclick=async()=>{retryFiles.disabled=true;try{await reloadFiles();}catch{}finally{retryFiles.disabled=false;}};
  function updatePasswordMetadata(response){passwordMetadata=null;}
  const openingCards=new Set();
@@ -181,6 +198,21 @@ export function initializeStudentAssessment(doc) {
   try{
    await loadDocumentViewer();
    if(!valid())return;
+   if(item.studentBook){
+    const authorize=async book=>{
+     const access=await call('studentBookAccess',{book});
+     if(access.available!==true)throw Error('The Student Book is unavailable.');
+     return access;
+    };
+    const native=await createFirstStepsBook(win,authorize,valid);
+    if(!native||!valid())return;
+    native.book.style=await documentViewer.studentBookStyle(win);
+    if(!valid())return;
+    openLearningDocument(doc,{...native,bookWindow});
+    opened=true;
+    status.textContent='';
+    return;
+   }
    if(learningDocumentCategory(item)==='exercises'&&(item.requiresAccess||!item.url)){
     const key=practiceAccessKey(item,hubEntry);
     if(!key)throw Error('Practice Zone is currently closed by your instructor.');
