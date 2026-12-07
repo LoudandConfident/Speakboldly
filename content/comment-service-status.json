@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-07T08:41:43.660Z",
+  "checkedAt": "2026-12-07T09:19:51.834Z",
   "comments": {
     "reachable": true,
     "ok": true,
@@ -11,8 +11,10 @@
     "ready": true
   },
   "practiceDrive": {
-    "reachable": false,
-    "ready": false,
-    "error": "HTTP 502; Error 502 (Server Error)!!1; 23 seconds"
+    "reachable": true,
+    "elapsedMs": 20199,
+    "httpStatus": 200,
+    "ready": true,
+    "files": 30
   }
 }
