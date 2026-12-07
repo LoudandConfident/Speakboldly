@@ -67,7 +67,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     requests.set(number,pending);
     const board=doc.createElement('canvas');
     try{
-     const read=await draw(number,board,pending.signal);
+     const read=await draw(number,board,pending.signal,flow.preview?3:1.55);
      if(disposed||pending.signal.aborted||!leaf.isConnected)return;
      leaf.replaceChildren(board);
      decoratePage?.(number,leaf,read);
@@ -199,10 +199,10 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     catch{if(disposed)return;}
    }
   }
-  async function draw(number,board,requestSignal){
+  async function draw(number,board,requestSignal,scale=1.55){
    const item=await pdf.getPage(number);
    if(disposed||requestSignal?.aborted)return;
-   const viewport=item.getViewport({scale:1.55});
+   const viewport=item.getViewport({scale});
    board.width=viewport.width;
    board.height=viewport.height;
    const paint=item.render({canvasContext:board.getContext('2d'),viewport});

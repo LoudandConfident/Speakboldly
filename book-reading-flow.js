@@ -53,7 +53,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  tools.append(zoomOut,zoom,zoomIn);
  let singleOverride;
  if(preview){
-  const layout=button('▥','Switch reading layout',()=>{
+  const layout=button('One page','Switch reading layout',()=>{
    singleOverride=host.dataset.singlePage!=='true';
    regroup();
    restore();
@@ -67,6 +67,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  if(preview)host.append(footer,content);
  else host.append(content,footer);
  let groups=[],groupIndex=-1,zoomIndex=0,frame=0;
+ let shown=[];
+ let shownSection;
  let current=Math.min(pages.length,Math.max(1,initialPage));
  const starts=sections.map((entry,index)=>({
   ...entry,end:(sections[index+1]?.page||pages.length+1)-1
@@ -84,6 +86,9 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   chapter.append(heading,scroll);
   content.append(chapter);
   section.heading=heading;
+  section.node=chapter;
+  section.sheet=sheet;
+  if(preview)chapter.hidden=true;
  }
  const toolbarSize=new win.ResizeObserver(()=>{
   if(!footer.offsetHeight)return;
@@ -92,18 +97,23 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   host.closest('.book-shell')?.style.setProperty('--book-footer-height',height);
  });
  toolbarSize.observe(footer);
- const near=onNear?new win.IntersectionObserver(records=>{
+ const near=onNear&&!preview?new win.IntersectionObserver(records=>{
   for(const {target,isIntersecting} of records)onNear(Number(target.dataset.flowPage),isIntersecting);
  },{rootMargin:'700px 0px'}):null;
  pages.forEach((page,index)=>{
   page.dataset.flowPage=String(index+1);
+  if(preview)page.hidden=true;
   near?.observe(page);
  });
 
  function regroup(){
   const single=singleOverride??(!preview&&mobile.matches);
   const mode=tools.querySelector('.book-preview-view-toggle');
-  if(mode){mode.title=single?'In single-page view':'In two-page view';mode.setAttribute('aria-pressed',String(single));}
+  if(mode){
+   mode.textContent=single?'Two pages':'One page';
+   mode.setAttribute('aria-pressed',String(single));
+   mode.title=single?'Show two pages side by side':'Show one page at a time';
+  }
   groups=starts.flatMap(section=>{
    const size=single?1:2,items=[];
    for(let first=section.page;first<=section.end;first+=size){
@@ -117,24 +127,44 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  }
 
  function activate(index,page=groups[index].first){
-  const changed=groupIndex!==index||current!==page;
+  const {first,last,section}=groups[index];
+  const spread=first===last?[first]:[first,last];
+  const changed=groupIndex!==index||current!==page||
+   (preview&&(shown[0]!==spread[0]||shown[1]!==spread[1]));
   groupIndex=index;
   current=page;
-  const {first,last,section}=groups[index];
+  if(preview){
+   if(shownSection&&shownSection!==section)shownSection.node.hidden=true;
+   section.node.hidden=false;
+   section.sheet.dataset.pageCount=String(spread.length);
+   for(const number of shown){
+    if(spread.includes(number))continue;
+    pages[number-1].hidden=true;
+    onNear?.(number,false);
+   }
+   for(const number of spread){
+    if(shown.includes(number))continue;
+    pages[number-1].hidden=false;
+    onNear?.(number,true);
+   }
+   shown=spread;
+   shownSection=section;
+  }
   chapterLabel.textContent=section.title;
   if(chapterSelect)chapterSelect.value=section.page;
   if(doc.activeElement!==pageNumber)pageNumber.value=page;
   pageLabel.textContent=(first===last?'Page '+first:'Pages '+first+'–'+last)+' of '+pages.length;
   previous.disabled=index===0;
   next.disabled=index===groups.length-1;
-  if(changed)onChange?.(page,first===last?[first]:[first,last]);
+  if(changed)onChange?.(page,spread);
  }
 
  function goTo(page){
   if(!Number.isInteger(page)||page<1||page>pages.length)return;
   const index=groups.findIndex(group=>group.first<=page&&page<=group.last);
   activate(index,page);
-  groups[index].anchor.scrollIntoView({block:'start',inline:'nearest'});
+  const target=preview?groups[index].section.heading:groups[index].anchor;
+  target.scrollIntoView({block:'start',inline:'nearest'});
  }
 
  function setZoom(index,{scroll=true}={}){
@@ -152,7 +182,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   frame=0;
   if(!host.getClientRects().length)return;
   const headerHeight=parseFloat(win.getComputedStyle(host).getPropertyValue('--book-header-height'))||0;
-  const boundary=headerHeight+(preview?footer.offsetHeight:0)+30+(scrollHost===win?0:scrollHost.getBoundingClientRect().top);
+  const boundary=headerHeight+30+(scrollHost===win?0:scrollHost.getBoundingClientRect().top);
   let lo=0,hi=groups.length-1;
   while(lo<hi){
    const mid=Math.ceil((lo+hi)/2);
@@ -169,7 +199,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   if(current===1)scrollHost.scrollTo(0,0);
   else goTo(current);
  }
- scrollHost.addEventListener('scroll',watch,{signal,passive:true});
+ if(!preview)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
  mobile.addEventListener('change',()=>{regroup();restore();},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();

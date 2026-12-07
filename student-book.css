@@ -610,7 +610,7 @@
 .student-book .book-preview-shell .book-flow-actions button:hover {background:var(--reader-pale)}
 .student-book .book-preview-shell .book-flow-actions button[aria-pressed=true] {background:var(--reader-mid);color:white}
 .book-preview-shell .book-flow-page-count {min-width:0;padding:6px 8px;border-radius:99px;background:#fff;color:var(--reader-deep);font-weight:700;white-space:nowrap}
-.book-preview-shell .book-flow-content {--book-fit:min(100%,1050px);padding-bottom:calc(58svh + 70px)}
+.book-preview-shell .book-flow-content {--book-fit:min(100%,1050px);padding-bottom:20px}
 .book-preview-shell .book-flow-section {margin-bottom:15px}
 .book-preview-shell .book-flow-chapter-title {
  box-sizing:border-box;margin-bottom:5px;padding:7px 12px;border-color:var(--book-line);border-radius:8px;
@@ -695,8 +695,11 @@
  .book-preview-shell .book-flow-tools .book-preview-view-toggle {margin-left:9px}
  .book-preview-shell .book-flow-tools .book-flow-zoom {text-align:center}
  .book-preview-shell .book-flow-tools button {min-width:34px;min-height:34px}
- .book-preview-shell .book-flow-tools .book-preview-view-toggle::after {content:" Layout";font-size:11px}
+ .book-preview-shell .book-flow-content {padding-bottom:65px}
 }
 @media(max-width:899px), (pointer:coarse) and (max-height:600px){
  .book-preview-header .book-header-actions {display:flex}
 }
+
+.book-preview-shell .book-flow-sheet[data-page-count="1"] {grid-template-columns:minmax(0,1fr);max-width:calc(560px * var(--book-zoom))}
+.book-preview-shell .book-flow-sheet[data-page-count="1"]::after {display:none}

@@ -4,9 +4,9 @@ import {createStudioConversation,createLocalStudioEngine} from './studio-convers
 import {createStoryStore} from './studio-story-data.js?v=hub-149';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomArt={
- story:'<svg viewBox="0 0 120 100" fill="none" aria-hidden="true"><path d="M17 24q22-9 43 0 21-9 43 0v57q-21-9-43 0-21-9-43 0Z" fill="#e4eccd" stroke="currentColor" stroke-width="2"/><path d="M60 24v57M26 56h25m18-19h25m-25 9h18M26 65h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="38" cy="40" r="10" fill="#c6d69d"/><path d="M31 45q7-14 14 0M77 66l6-8 11 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
- voice:'<svg viewBox="0 0 120 100" fill="none" aria-hidden="true"><circle cx="60" cy="46" r="35" fill="#e4eccd"/><rect x="49" y="18" width="22" height="45" rx="11" stroke="currentColor" stroke-width="2"/><path d="M39 49v4a21 21 0 0 0 42 0v-4M60 74v13M47 87h26M25 31q-11 15 0 30M95 31q11 15 0 30M34 37q-6 9 0 18M86 37q6 9 0 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M55 30h10M55 38h10" stroke="currentColor" stroke-width="1.5"/></svg>',
- roleplay:'<svg viewBox="0 0 120 100" fill="none" aria-hidden="true"><circle cx="62" cy="48" r="36" fill="#d5e5a8"/><path d="M18 21h58v35H49L32 70V56H18Z" fill="#f9faf1" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M80 42h23v35H90l-9 10V77H60V63" fill="#d5ed98" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M31 34h31M31 43h21M72 57h18M72 66h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+ voice:'voice-lab-illustration.webp',
+ roleplay:'roleplay-room-illustration.webp',
+ story:'story-room-illustration.webp'
 };
 export function initializeStudioPreview(doc,{engineFactory=createLocalStudioEngine}={}){
  const root=doc.querySelector('#portal-studio');if(!root)return {open(){},lock(){}};
@@ -71,8 +71,18 @@ export function initializeStudioPreview(doc,{engineFactory=createLocalStudioEngi
  function build(){
   built=true;root.removeAttribute('data-stay-tuned');root.classList.add('studio-open');root.replaceChildren();
   home=el('div',null,'studio-room-home studio-floating-rooms');const grid=el('div',null,'studio-room-grid');
-  for(const [key,title,copy]of [['voice','Voice Lab','Speak for one minute.'],['roleplay','Roleplay Room','Practise real-life conversations.'],['story','Story Room','Follow the pictures and tell it your way.']]){
-   const card=el('button',null,'studio-room-card studio-room-card-'+key);card.type='button';card.dataset.studioRoomChoice=key;card.setAttribute('aria-label',title);const art=el('span',null,'studio-room-art');art.innerHTML=roomArt[key];card.append(art,el('strong',title,'studio-room-title'),el('span',copy,'studio-room-copy'),el('span',null,'studio-float-arrow'));card.lastElementChild.setAttribute('aria-hidden','true');card.onclick=()=>history.visit(key);cards.set(key,card);grid.append(card);
+  for(const [key,title] of Object.entries(roomTitles)){
+   const card=el('button',null,'studio-room-card studio-room-card-'+key);
+   card.type='button';
+   card.dataset.studioRoomChoice=key;
+   card.setAttribute('aria-label',title);
+   const art=el('img',null,'studio-room-art');
+   art.alt='';
+   art.src=new URL('./images/studio/'+roomArt[key],import.meta.url).href;
+   card.append(art,el('strong',title,'studio-room-title'));
+   card.onclick=()=>history.visit(key);
+   cards.set(key,card);
+   grid.append(card);
   }
   home.append(grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;const nav=el('div',null,'studio-room-nav');nav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;nav.append(back);
   voiceHost=el('section',null,'studio-room-view studio-voice-area');voiceHost.dataset.studioRoomView='voice';voiceHost.setAttribute('aria-label','Voice Lab');roleHost=el('section',null,'studio-room-view');roleHost.dataset.studioRoomView='roleplay';roleHost.setAttribute('aria-label','Roleplay Room');frame.append(nav,voiceHost,roleHost);for(const key of ['story']){const host=el('section',null,'studio-room-view');host.hidden=true;host.dataset.studioRoomView=key;host.setAttribute('aria-label',roomTitles[key]);storyHosts.set(key,host);frame.append(host);}
