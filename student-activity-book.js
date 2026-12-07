@@ -12,7 +12,7 @@ function normalize(value){
  return value.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
 }
 
-export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signal}){
+export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signal,preview=false}){
  const el=(tag,text,cls)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
@@ -115,7 +115,7 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
  });
  reader=createBookFlow(doc,shell,{
   pages:sheets,sections:entries.map((entry,index)=>({title:entry.name,page:index*2+1})),
-  kind:'Activity Book',signal,
+  kind:'Activity Book',signal,preview,
   onChange:(page)=>{
    pages.get(shown)?.recorder.dismiss();
    onTurn();

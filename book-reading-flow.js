@@ -1,6 +1,6 @@
 export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false}){
  const win=doc.defaultView;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
@@ -22,6 +22,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  toolbar.setAttribute('aria-label',kind+' navigation');
  footer.append(toolbar);
  const chapterLabel=el('p',null,'book-flow-current');
+ const chapterSelect=preview?el('select',null,'book-preview-chapters'):null;
+ if(chapterSelect){
+  chapterSelect.setAttribute('aria-label','Choose chapter');
+  for(const section of sections)chapterSelect.add(new win.Option(section.title,section.page));
+  chapterSelect.onchange=()=>goTo(Number(chapterSelect.value));
+ }
  const navigation=el('div',null,'book-flow-actions');
  const previous=button('←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
  const next=button('→','Next page',()=>goTo(groups[groupIndex+1]?.first));
@@ -45,10 +51,21 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  const zoom=el('output','100%','book-flow-zoom');
  zoom.setAttribute('aria-label','Zoom level');
  tools.append(zoomOut,zoom,zoomIn);
- toolbar.append(chapterLabel,navigation,tools);
+ let singleOverride;
+ if(preview){
+  const layout=button('▥','Switch reading layout',()=>{
+   singleOverride=host.dataset.singlePage!=='true';
+   regroup();
+   restore();
+  });
+  layout.className='book-preview-view-toggle';
+  tools.append(layout);
+ }
+ toolbar.append(chapterSelect||chapterLabel,navigation,tools);
  const content=el('div',null,'book-flow-content');
  host.classList.add('book-flow');
- host.append(content,footer);
+ if(preview)host.append(footer,content);
+ else host.append(content,footer);
  let groups=[],groupIndex=-1,zoomIndex=0,frame=0;
  let current=Math.min(pages.length,Math.max(1,initialPage));
  const starts=sections.map((entry,index)=>({
@@ -84,15 +101,18 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  });
 
  function regroup(){
+  const single=singleOverride??(!preview&&mobile.matches);
+  const mode=tools.querySelector('.book-preview-view-toggle');
+  if(mode){mode.title=single?'In single-page view':'In two-page view';mode.setAttribute('aria-pressed',String(single));}
   groups=starts.flatMap(section=>{
-   const size=mobile.matches?1:2,items=[];
+   const size=single?1:2,items=[];
    for(let first=section.page;first<=section.end;first+=size){
     const last=Math.min(first+size-1,section.end);
     items.push({first,last,section,anchor:first===section.page?section.heading:pages[first-1]});
    }
    return items;
   });
-  host.dataset.singlePage=String(mobile.matches);
+  host.dataset.singlePage=String(single);
   activate(groups.findIndex(group=>group.first<=current&&current<=group.last),current);
  }
 
@@ -102,6 +122,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   current=page;
   const {first,last,section}=groups[index];
   chapterLabel.textContent=section.title;
+  if(chapterSelect)chapterSelect.value=section.page;
   if(doc.activeElement!==pageNumber)pageNumber.value=page;
   pageLabel.textContent=(first===last?'Page '+first:'Pages '+first+'–'+last)+' of '+pages.length;
   previous.disabled=index===0;
@@ -131,7 +152,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   frame=0;
   if(!host.getClientRects().length)return;
   const headerHeight=parseFloat(win.getComputedStyle(host).getPropertyValue('--book-header-height'))||0;
-  const boundary=headerHeight+30+(scrollHost===win?0:scrollHost.getBoundingClientRect().top);
+  const boundary=headerHeight+(preview?footer.offsetHeight:0)+30+(scrollHost===win?0:scrollHost.getBoundingClientRect().top);
   let lo=0,hi=groups.length-1;
   while(lo<hi){
    const mid=Math.ceil((lo+hi)/2);

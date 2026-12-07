@@ -86,7 +86,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
     kind:flow.kind||'Student Book',onChange:onPageChange,
     onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
-    signal,scrollHost:flow.scrollHost
+    signal,scrollHost:flow.scrollHost,preview:flow.preview
    });
    onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
    status.textContent='';
