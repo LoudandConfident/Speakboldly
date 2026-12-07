@@ -79,7 +79,7 @@ html body main #home[data-view] .hero-copy .home-kicker{position:absolute!import
 @media(max-width:680px) and (pointer:coarse){
  html body main #home[data-view][id]:not([hidden]){display:block!important;height:auto!important}
  html body main #home[data-view][id]:not([hidden])>.hero{
-  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:2/3!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:100/147!important;
  }
  html body main #home[data-view][id] .home-picture-and-reviews .coaching-photo img{
   width:100%!important;height:100%!important;object-fit:cover!important;object-position:50% 50%!important;transform:none!important;

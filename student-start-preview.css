@@ -110,10 +110,10 @@ html body main #courses #course-grid .course-body{
  .home-proof-strip figcaption a svg{flex:none}
 }
 
-/* The cover is the first screen. The review and practice copy follows it. */
+/* Let the review and practice strip peek below the desktop cover. */
 html body main #home[data-view]>.hero{background-color:#193c32}
 html body main #home[data-view]:not([hidden])>.hero{
- min-height:max(0px,calc(100svh - var(--home-top-space,92px)))!important;
+ min-height:max(0px,calc(100svh - var(--home-top-space,92px) - 24px))!important;
 }
 @media(max-width:680px){
  html body main #home[data-view]:not([hidden])>.hero{
