@@ -1,4 +1,5 @@
-import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=book-exercise-icon-1';
+import {loadSeriesStyles} from './student-book-series.js?v=book-world-1';
+import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=book-world-1';
 import {courses} from './courses.js?v=english-day-out-22';
 import {courseIllustration} from './course-illustrations.js?v=outings-22';
 const aliases={writing:'business-writing',speaking:'meetings','reclaim-focus':'focus'};
@@ -14,14 +15,23 @@ export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,cho
  const el=(tag,value)=>{const n=doc.createElement(tag);if(value)n.textContent=value;return n;},button=(label,action)=>{const b=el('button',label);b.type='button';b.className='portal-level-button';b.onclick=action;return b;};
  target.replaceChildren(el('h3','SB Student Zone'));delete target.dataset.learningLevel;delete target.dataset.learningCategory;
  if(!folder){const grid=el('div');grid.className='material-folder-grid';grid.setAttribute('aria-label','Material Library folders');for(const entry of MATERIAL_FOLDERS){const b=button('',()=>chooseFolder(entry.id));b.dataset.libraryFolder=entry.id;const illustration=el('span');illustration.className='material-program-illustration';illustration.innerHTML=courseIllustration(entry);const label=el('span',entry.title);label.className='material-program-title';b.append(illustration,label);grid.append(b);}target.append(grid);return;}
- const entry=MATERIAL_FOLDERS.find(f=>f.id===folder);if(!entry)return;const levels=materialFolderLevels(items,folder);target.append(el('h4',entry.title));const goBack=button((folder==='general'||levels.length>1)&&level?'Choose another level':'All library folders',back);goBack.className='button light small';target.append(goBack);
+ const entry=MATERIAL_FOLDERS.find(f=>f.id===folder);if(!entry)return;const levels=materialFolderLevels(items,folder);const heading=el('div');heading.className='book-shelf-heading';
+ loadSeriesStyles(doc);
+ const pickLevel=(folder==='general'||levels.length>1)&&level;
+ const title=el('h4',entry.title+(pickLevel?' · Level '+level:''));
+ const goBack=button('',back);
+ goBack.className='book-level-switch';
+ const arrow=el('span',pickLevel?'↔':'‹');arrow.setAttribute('aria-hidden','true');
+ goBack.append(arrow,el('strong',pickLevel?'Switch level':'All library folders'));
+ heading.append(title,goBack);
+ target.append(heading);
  if(!level&&(folder==='general'||levels.length>1)){target.append(el('p','Choose your level.'));const grid=el('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',entry.title+' levels');for(const n of levels){const b=button('Level '+n,()=>chooseLevel(n));b.disabled=false;grid.append(b);}target.append(grid);return;}
- target.dataset.learningLevel=level;target.dataset.learningCategory='material';if(folder==='general')target.append(el('p','Level '+level));
- const interactive=items.find(item=>item.studentBook&&learningDocumentLevel(item)===level);
- if(interactive){
+ target.dataset.learningLevel=level;target.dataset.learningCategory='material';
+ const interactive=items.filter(item=>item.studentBook&&learningDocumentLevel(item)===level);
+ if(interactive.length){
   const shelf=el('div');
   shelf.className='learning-document-grid';
-  shelf.append(createLearningDocumentCard(doc,interactive,e=>open(interactive,e)));
+  for(const book of interactive)shelf.append(createLearningDocumentCard(doc,book,e=>open(book,e)));
   target.append(shelf);
   return;
  }

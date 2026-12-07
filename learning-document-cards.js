@@ -1,3 +1,4 @@
+import {createSeriesCover} from './student-book-series.js?v=book-world-1';
 export function learningDocumentTitle(title){const original=String(title||'Document').replace(/\s*\[SB-folder:[a-z-]+\]\s*/g,' ').replace(/\bBerlitz\b\s*/gi,'').trim();if(/^Level (?:1[0-2]|[1-9]) Book$/i.test(original))return original;return original.replace(/\.(pdf|docx?|pptx?|png|webp|gif|jpe?g|mp3|wav|m4a|ogg|aac|flac|mp4|webm)$/i,'').replace(/[_]+/g,' ').replace(/^level[\s-]*(?:1[0-2]|[1-9])[\s:–—-]+/i,'').replace(/^(?:main book|book|activit(?:y|ies)|audio|listening|practice)\s*[—–:-]\s*/i,'').trim()||original;}
 export function isLearningBook(item){const title=String(item.sourceName||item.title||'');if(/\b(?:worksheet|workbook|exercise|choose|complete|test|exam|activit(?:y|ies)|practice)\b/i.test(title))return false;return /\b(?:main book|novel|reader|drama|little women)\b/i.test(title)||(learningDocumentCategory(item)==='material'&&learningDocumentPart(item)==='book');}
 export function learningDocumentLevel(item){const match=String(item.title||'').match(/(?:^|[^a-z0-9])level[\s_-]*(1[0-2]|[1-9])(?:[^0-9]|$)/i);return match?Number(match[1]):null;}
@@ -15,8 +16,20 @@ export function learningDocumentPreview(url){try{const parsed=new URL(url);if(pa
 export function createLearningDocumentCard(doc,item,open){
 const card=doc.createElement('article');card.className='learning-document-card'+(!item.enabled?' learning-document-closed':'');
 const control=doc.createElement(item.enabled?'button':'div');control.className='learning-document-preview';if(item.enabled){control.type='button';control.setAttribute('aria-label','Open '+learningDocumentTitle(item.title));control.onclick=open;}
-const preview=item.enabled?learningDocumentPreview(item.url):null;
-if(preview){const img=doc.createElement('img');img.src=preview;img.alt='Preview of '+learningDocumentTitle(item.title);img.loading='lazy';img.decoding='async';img.onerror=()=>{img.remove();const placeholder=doc.createElement('span');placeholder.className='learning-document-placeholder';placeholder.textContent='Open document to view';control.append(placeholder);};control.append(img);}else{const placeholder=doc.createElement('span');placeholder.className='learning-document-placeholder';placeholder.textContent=item.enabled?'Open document to view':'Stay Tuned';control.append(placeholder);}
-const name=doc.createElement('h4');name.textContent=learningDocumentTitle(item.title);name.title=learningDocumentTitle(item.title);const status=doc.createElement('p');status.textContent=item.enabled?(isLearningBook(item)?'Open student book ↗':learningDocumentPart(item)==='audio'?'Play audio':'Open activity'):'Closed by your instructor';card.append(control,name,status);return card;
+const preview=item.enabled&&!item.series?learningDocumentPreview(item.url):null;
+if(item.series)control.classList.add('learning-book-cover');
+const fallback=()=>{
+ if(item.series){control.replaceChildren(createSeriesCover(doc,item.series,item.openActivity));return;}
+ const panel=doc.createElement('span');
+ panel.className='learning-document-placeholder';
+ panel.textContent=item.enabled?'Open document to view':'Stay Tuned';
+ control.replaceChildren(panel);
+};
+if(preview){
+ const img=doc.createElement('img');
+ img.src=preview;img.alt='';img.loading='lazy';img.decoding='async';img.onerror=fallback;
+ control.append(img);
+}else fallback();
+const name=doc.createElement('h4');name.textContent=learningDocumentTitle(item.title);name.title=learningDocumentTitle(item.title);const status=doc.createElement('p');status.textContent=item.enabled?(item.studentBook?(item.openActivity?'Open activity book':'Open student book'):isLearningBook(item)?'Open student book ↗':learningDocumentPart(item)==='audio'?'Play audio':'Open activity'):'Closed by your instructor';card.append(control,name,status);return card;
 }
 

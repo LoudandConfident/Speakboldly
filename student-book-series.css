@@ -1,0 +1,83 @@
+@font-face {
+ font-family:Rubik;
+ src:url('./fonts/rubik-latin-variable.woff2') format('woff2');
+ font-weight:300 900;
+ font-display:swap;
+}
+.learning-document-preview.learning-book-cover {aspect-ratio:1;padding:0;border:0;background:#213b33}
+.sb-series-cover {
+ --cover-main:#175544;
+ --cover-dark:#12382e;
+ --cover-accent:#c6e59c;
+ --cover-photo-pos:0% 0%;
+ position:relative;
+ box-sizing:border-box;
+ isolation:isolate;
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ width:100%;
+ height:100%;
+ min-height:0;
+ aspect-ratio:1;
+ padding:6.5%;
+ container-type:inline-size;
+ overflow:hidden;
+ border-radius:inherit;
+ color:#fff;
+ background:
+  repeating-linear-gradient(71deg,transparent 0 23px,#ffffff14 24px,transparent 25px 43px),
+  linear-gradient(160deg,var(--cover-main) 0 69%,var(--cover-dark) 69%);
+ font-family:Rubik,system-ui,sans-serif;
+ text-align:left;
+}
+.sb-series-cover[data-series="building-connections"] {--cover-main:#116766;--cover-dark:#113e47;--cover-accent:#b6e5db;--cover-photo-pos:100% 0%}
+.sb-series-cover[data-series="beyond-the-basics"] {--cover-main:#2354a1;--cover-dark:#10294f;--cover-accent:#b8d8ff;--cover-photo-pos:0% 100%}
+.sb-series-cover[data-series="everyday-confidence"] {--cover-main:#483985;--cover-dark:#281f49;--cover-accent:#d5c4fb;--cover-photo-pos:100% 100%}
+.sb-series-brand,.sb-series-level,.sb-series-title,.sb-series-type {position:relative;z-index:1}
+.sb-series-brand {font-size:clamp(9px,5.5cqi,25px);font-weight:650;text-transform:uppercase;line-height:1.12;letter-spacing:.025em}
+.sb-series-level {margin-top:.35em;color:var(--cover-accent);font-size:clamp(8px,4.5cqi,19px);line-height:1.15}
+.sb-series-title {margin-top:auto;font-family:Georgia,serif;font-size:clamp(16px,11.6cqi,68px);font-weight:700;line-height:.96;letter-spacing:-.04em;max-width:100%;text-wrap:balance}
+.sb-series-type {margin-top:.4em;color:var(--cover-accent);font-size:clamp(9px,5.4cqi,23px);font-weight:550;line-height:1.18}
+.sb-series-photo {
+ position:relative;
+ z-index:0;
+ display:block;
+ width:100%;
+ aspect-ratio:2;
+ flex:none;
+ margin-top:4%;
+ border-top:2px solid var(--cover-accent);
+ background:var(--cover-dark) url('/images/first-steps-series-photos.webp') no-repeat;
+ background-size:200% 200%;
+ background-position:var(--cover-photo-pos);
+ border-radius:2px;
+}
+.book-flow-pdf-leaf:has(>.sb-series-cover) {aspect-ratio:1!important;border:0;border-radius:6px;overflow:hidden}
+.sb-series-cover[data-series="building-connections"] .sb-series-photo {
+ background-image:url('/images/building-connections-cover-photo.webp');
+ background-size:contain;
+ background-position:center;
+}
+
+.sb-series-number {position:absolute;right:7%;top:5%;color:var(--cover-accent);font:italic 600 clamp(23px,16cqi,85px)/.92 Georgia,serif;opacity:.58}
+#portal-material .book-level-switch,.book-level-switch {
+ display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:7px 15px;
+ border:1px solid #8aa487;border-radius:99px;color:#183e31;background:#eef5df;
+ font:650 14px/1.2 system-ui,sans-serif;
+}
+#portal-material .book-level-switch:hover,.book-level-switch:hover {background:#dfeec0}
+.book-level-switch span {font-size:19px;line-height:1}
+#portal-material .book-shelf-heading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+#portal-material .book-shelf-heading h4 {margin:0;font:700 clamp(19px,5vw,32px)/1.12 Georgia,serif}
+#portal-material .learning-document-card h4 {font:700 clamp(16px,3vw,23px)/1.1 Georgia,serif}
+
+.sb-series-cover .sb-series-title,
+#portal-material .book-shelf-heading h4,
+#portal-material .learning-document-card h4 {font-family:Georgia,serif!important}
+#portal-material .book-level-switch span {
+ display:grid;place-items:center;
+ width:23px;height:23px;
+ border-radius:50%;color:#f6f9ec;background:#315b42;
+ font-weight:600;
+}

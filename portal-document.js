@@ -1,6 +1,7 @@
 import {fileBytes} from './exam-api.js';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=book-world-1';
 
-export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage}={}){
+export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
  status.className='document-load-status';
  status.textContent='Loading document…';
@@ -23,14 +24,79 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
   const file=new URL(url,doc.baseURI),privateFile=file.pathname.startsWith('/api/files/');
   const source=privateFile?{data:await fileBytes(url)}:{url:file.href,rangeChunkSize:131072,disableAutoFetch:true};
   if(disposed)return;
-  loadingTask=pdfjs.getDocument({...source,isEvalSupported:false});
+  loadingTask=pdfjs.getDocument({...source,isEvalSupported:false,ownerDocument:doc});
   const pdf=await loadingTask.promise;
   if(!viewer.isConnected||disposed){dispose();return;}
   observer=new doc.defaultView.MutationObserver(()=>{if(!viewer.isConnected)dispose();});
   observer.observe(doc.body,{childList:true,subtree:true});
+  if(flow){
+   const [cover,sections]=await Promise.all([pdf.getPage(1),outline()]);
+   if(disposed)return;
+   const size=cover.getViewport({scale:1});
+   const pages=Array.from({length:pdf.numPages},()=>{
+    const leaf=doc.createElement('div');
+    leaf.className='document-book-leaf book-flow-pdf-leaf';
+    leaf.style.aspectRatio=size.width+'/'+size.height;
+    return leaf;
+   });
+   pages.forEach((leaf,index)=>{
+    leaf.dataset.sourcePage=String(index+1);
+    leaf.dataset.bookPageKey='pdf-'+(index+1);
+   });
+   if(flow.cover)pages[0].append(flow.cover);
+   const layout=flow.layout?.(sections,pages)||{sections,pages};
+   const pageMap={
+    fromSource:page=>layout.pages.findIndex(leaf=>Number(leaf.dataset.sourcePage)===page)+1,
+    toSource:page=>Number(layout.pages[page-1]?.dataset.sourcePage)||null,
+    key:page=>layout.pages[page-1]?.dataset.bookPageKey,
+    fromKey:key=>layout.pages.findIndex(leaf=>leaf.dataset.bookPageKey===key)+1
+   };
+   layout.pages.forEach((leaf,index)=>{if(!leaf.dataset.sourcePage)flow.decorateExtraPage?.(index+1,leaf);});
+   const requests=new Map();
+   async function loadPage(number,visible){
+    const leaf=pages[number-1];
+    if(number===1&&flow.cover)return;
+    if(!visible){
+     requests.get(number)?.abort();
+     requests.delete(number);
+     leaf.replaceChildren();
+     return;
+    }
+    if(disposed||requests.has(number)||leaf.firstChild)return;
+    const pending=new doc.defaultView.AbortController();
+    requests.set(number,pending);
+    const board=doc.createElement('canvas');
+    try{
+     const read=await draw(number,board,pending.signal);
+     if(disposed||pending.signal.aborted||!leaf.isConnected)return;
+     leaf.replaceChildren(board);
+     decoratePage?.(number,leaf,read);
+    }catch{
+     if(!pending.signal.aborted&&!disposed){
+      const retry=doc.createElement('button');
+      retry.textContent='Retry page '+number;
+      retry.onclick=()=>{leaf.replaceChildren();void loadPage(number,true);};
+      leaf.replaceChildren(retry);
+     }
+    }finally{if(requests.get(number)===pending)requests.delete(number);}
+   }
+   signal.addEventListener('abort',()=>requests.forEach(pending=>pending.abort()),{once:true});
+   const reader=createBookFlow(doc,viewer,{
+    pages:layout.pages,sections:layout.sections,
+    initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
+    kind:flow.kind||'Student Book',onChange:onPageChange,
+    onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
+    signal,scrollHost:flow.scrollHost
+   });
+   onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
+   status.textContent='';
+   reader.restore();
+   return;
+  }
+
    const bar=doc.createElement('div'),prev=doc.createElement('button'),next=doc.createElement('button');
   const label=doc.createElement('span'),canvas=doc.createElement('canvas');
-  const phone=spread?doc.defaultView.matchMedia('(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)'):null;
+  const phone=spread?doc.defaultView.matchMedia(bookSinglePageQuery):null;
   const showSpread=()=>spread&&!phone.matches;
   const hasLeaves=spread||decoratePage;
   const folio=hasLeaves?doc.createElement('div'):viewer;
@@ -92,10 +158,11 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    if(!chapterSelect||!chapters.length)return;
    chapterSelect.value=String(chapters.findLast(chapter=>chapter.page<=page)?.page||1);
   };
-  async function loadChapters(){
+  async function outline(){
+   const sections=[{title:'Start of book',page:1}];
    try{
-    const outline=await pdf.getOutline();
-    const targets=await Promise.all((outline||[]).filter(entry=>entry.dest).map(async entry=>{
+    const entries=await pdf.getOutline();
+    const targets=await Promise.all((entries||[]).filter(entry=>entry.dest).map(async entry=>{
      try{
       const destination=Array.isArray(entry.dest)?entry.dest:await pdf.getDestination(entry.dest);
       if(!destination)return null;
@@ -104,18 +171,24 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
       return {title:entry.title,page:index+1};
      }catch{return null;}
     }));
-    if(disposed)return;
-    chapters=[{title:'Start of book',page:1},...targets.filter(chapter=>chapter&&chapter.page>1)].sort((a,b)=>a.page-b.page);
-    if(onNavigation){onNavigation(chapters,render,pageTexts);return;}
-    if(!targets.some(Boolean))return;
-    for(const chapter of chapters)chapterSelect.append(new doc.defaultView.Option(chapter.title,chapter.page));
-    chapterSelect.hidden=false;
-    syncChapter();
-    chapterSelect.onchange=()=>render(Number(chapterSelect.value));
-   }catch{if(!disposed)onNavigation?.([{title:'Start of book',page:1}],render,pageTexts);}
+    for(const target of targets){
+     if(target&&target.page>1&&target.page<=pdf.numPages&&!sections.some(entry=>entry.page===target.page))sections.push(target);
+    }
+   }catch{/* A PDF can omit or provide an unreadable outline. */}
+   return sections.sort((a,b)=>a.page-b.page);
+  }
+  async function loadChapters(){
+   chapters=await outline();
+   if(disposed)return;
+   if(onNavigation){onNavigation(chapters,render,pageTexts);return;}
+   if(chapters.length===1)return;
+   for(const chapter of chapters)chapterSelect.append(new doc.defaultView.Option(chapter.title,chapter.page));
+   chapterSelect.hidden=false;
+   syncChapter();
+   chapterSelect.onchange=()=>render(Number(chapterSelect.value));
   }
   if(chapterSelect||onNavigation)void loadChapters();
-  const asText=items=>items.map(item=>item.str+(item.hasEOL?'\n':' ')).join('');
+  function asText(items){return items.map(item=>item.str+(item.hasEOL?'\n':' ')).join('');}
   async function* pageTexts(){
    for(let number=1;number<=pdf.numPages&&!disposed;number++){
     try{
@@ -126,17 +199,21 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     catch{if(disposed)return;}
    }
   }
-  async function draw(number,board){
+  async function draw(number,board,requestSignal){
    const item=await pdf.getPage(number);
-   if(disposed)return;
+   if(disposed||requestSignal?.aborted)return;
    const viewport=item.getViewport({scale:1.55});
    board.width=viewport.width;
    board.height=viewport.height;
-   await item.render({canvasContext:board.getContext('2d'),viewport}).promise;
+   const paint=item.render({canvasContext:board.getContext('2d'),viewport});
+   const cancel=()=>paint.cancel();
+   requestSignal?.addEventListener('abort',cancel,{once:true});
+   try{await paint.promise;}
+   finally{requestSignal?.removeEventListener('abort',cancel);}
    board.setAttribute('aria-label','Book page '+number);
    return async()=>{
     const {items}=await item.getTextContent();
-    const labels=items.filter(part=>/^\s*(?:\d{1,2}\s*[/.)]|(?:exercise|activity|task)\s+\d{1,2}\b)/i.test(part.str));
+    const labels=items.filter(part=>/^\s*(?:[AS]\d{2}\.\d{2}\b|\d{1,2}\s*[/.)]|(?:exercise|activity|task)\s+\d{1,2}\b)/i.test(part.str));
     const label=labels.find(part=>/\/\s*(?:READING|DIALOGUE|SOUND LAB)\b/i.test(part.str))||labels[0];
     const [x,y]=label?viewport.convertToViewportPoint(label.transform[4],label.transform[5]):[];
     return {

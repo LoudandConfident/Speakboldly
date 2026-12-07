@@ -1,17 +1,21 @@
-// The published files are sealed. Only the enrollment endpoint may return the key.
-export const firstStepsBook={
- id:'student-book:first-steps',
- title:'Level 1 — Main Book — First Steps',
- section:'levels',
- studentBook:true,
- enabled:true
-};
-export const firstStepsVersion='first-steps-v1';
+// Each level has separate encrypted assets and a key returned by its enrollment gate.
+import {studentBookSeries} from './student-book-series.js?v=book-world-1';
 
-export async function createFirstStepsBook(win,authorize,valid,{initialPage}={}){
- const root=new URL('./student-book-content/'+firstStepsVersion+'/',import.meta.url);
+export function studentBookCards(book){
+ const title='Level '+book.level+' — ';
+ const studentBook={id:'student-book:'+book.id,title:title+'Main Book — '+book.name,section:'levels',studentBook:true,enabled:true,series:book};
+ return [studentBook,{...studentBook,id:studentBook.id+'-activity',title:title+'Activity — '+book.name+' Activity Book',openActivity:true}];
+}
+export function studentBookForLevel(level){
+ return studentBookSeries.find(book=>book.level===level);
+}
+export function studentBookVersion(book){return book.id+'-v1';}
+
+export async function loadNativeStudentBook(win,authorize,valid,{series,openActivity=false}){
+ const version=studentBookVersion(series);
+ const root=new URL('./student-book-content/'+version+'/',import.meta.url);
  async function key(){
-  const access=await authorize(firstStepsVersion);
+  const access=await authorize(version);
   if(!valid())return null;
   const raw=Uint8Array.from(win.atob(access.contentKey),character=>character.charCodeAt(0));
   if(raw.length!==32)throw Error('The Student Book is unavailable.');
@@ -22,14 +26,24 @@ export async function createFirstStepsBook(win,authorize,valid,{initialPage}={})
   if(!response.ok)throw Error('The Student Book file could not load.');
   const bytes=new Uint8Array(await response.arrayBuffer());
   return win.crypto.subtle.decrypt({
-   name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(firstStepsVersion+'/'+name)
+   name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(version+'/'+name)
   },decryptionKey,bytes.subarray(12));
  }
  const cipher=await key();
  if(!cipher)return null;
- const [manifest,document]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher)]);
+ const [manifest,document,edition]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher),openFile('chapter-edition',cipher)]);
  if(!valid())return null;
- const {sections,companions}=JSON.parse(new TextDecoder().decode(manifest));
+ const decoder=new TextDecoder();
+ const {sections,companions,activityPdf,recordings={}}=JSON.parse(decoder.decode(manifest));
+ const lessons=JSON.parse(decoder.decode(edition));
+ const readRecording=async(track,accent,selected)=>{
+  const asset=recordings[track]?.[accent];
+  if(!asset||!valid()||!selected())return null;
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const bytes=await openFile(asset,activeKey);
+  return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:'audio/mpeg'}),mimeType:'audio/mpeg'}}:null;
+ };
  const load=async(id,selected)=>{
   const entry=companions.find(item=>item.id===id);
   if(!entry||!valid()||!selected())return null;
@@ -42,6 +56,12 @@ export async function createFirstStepsBook(win,authorize,valid,{initialPage}={})
   return {inline:{blob:new win.Blob([audio],{type:mimeType}),mimeType}};
  };
  const mimeType='application/pdf';
- return {...firstStepsBook,title:'First Steps',inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:1,initialPage,sections,companions,load}};
+ const loadActivity=activityPdf?async selected=>{
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const bytes=await openFile('activity',activeKey);
+  return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
+ }:null;
+ return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
+  book:{level:series.level,series,openActivity,sections,companions,lessons,load,readRecording,loadActivity}};
 }
