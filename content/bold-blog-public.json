@@ -1,6 +1,15 @@
 {
   "posts": [
     {
+      "id": "the-death-of-attention",
+      "title": "The Death of Attention: Are We Losing the Ability to Think Deeply?",
+      "topic": "Attention, learning & digital habits",
+      "date": "2026-12-07",
+      "releaseYear": 2027,
+      "published": true,
+      "pages": []
+    },
+    {
       "id": "the-quiet-power-of-consistency",
       "releaseDate": "2026-12-01",
       "title": "Quiet Power of Consistency",

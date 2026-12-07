@@ -1,9 +1,9 @@
 import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=book-world-1';
 import {createSeriesCover} from './student-book-series.js?v=book-world-1';
-import {createActivityBook} from './student-activity-book.js?v=book-world-1';
+import {createActivityBook} from './student-activity-book.js?v=studio-reader-2027';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=book-world-1';
+import {renderPdf} from './portal-document.js?v=studio-reader-2027';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -29,7 +29,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=book-world-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=studio-reader-2027',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });

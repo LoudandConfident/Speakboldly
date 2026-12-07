@@ -1,7 +1,7 @@
 import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=book-world-1';
 import {loadNativeStudentBook} from './student-book-content.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=book-world-1';
+import {renderPdf} from './portal-document.js?v=studio-reader-2027';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';

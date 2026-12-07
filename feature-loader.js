@@ -2,13 +2,13 @@
 export function initializeFeatureLoader(doc,win){
 
  const groups={
-  'students-portal':['./learning-hub-entry.js?v=same-tab-112'],
+  'students-portal':['./learning-hub-entry.js?v=studio-reader-2027'],
   'assessment':['./placement-assessment.js?v=brief-personal-2'],
   'reviews':['./reviews.js?v=same-tab-112'],
   'daily-quote':['./home-gallery.js?v=motivation-library-89'],
   'learner-profile':['./learner-profile.js?v=brief-personal-2'],
   'learner-results':['./learner-profile.js?v=brief-personal-2'],
-  'boldly-notes':['./boldly-notes.js?v=compact-reading-19']
+  'boldly-notes':['./boldly-notes.js?v=studio-reader-2027']
  };
  const pending=new Map();let adminReady=false,missionReady=false;
  async function optional(module,label){const root=doc.getElementById('students-portal');const notice=doc.createElement('p');notice.className='sb-loading';notice.setAttribute('role','status');notice.setAttribute('aria-label',label);root.prepend(notice);try{await import(module);notice.remove();return true;}catch{notice.className='';notice.textContent='We couldn’t load '+label+' just now. Check your connection and reopen this section.';return false;}}

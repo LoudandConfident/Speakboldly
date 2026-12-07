@@ -1,8 +1,8 @@
-import {isBlogComingSoon,blogReleaseDate,blogComingSoonLabel,blogPostDate,watchBlogReleaseDates} from './blog-availability.js?v=release-dates-142';
+import {isBlogComingSoon,blogReleaseDate,blogComingSoonLabel,blogPostDate,watchBlogReleaseDates} from './blog-availability.js?v=studio-reader-2027';
 import {createBlogComments} from './blog-comments.js?v=comments-copy-18';
 import {paginateBlogContent,ensureBoldQuestion} from './blog-pagination.js?v=compact-reading-19';
 import {addReadingTools,addBlogSharing,BLOG_WORDS} from './blog-reading-tools.js?v=six-terms-19';
-import {EDITORIAL_POSTS,mergeBlogPosts} from './bold-blog-posts.js';
+import {EDITORIAL_POSTS,mergeBlogPosts} from './bold-blog-posts.js?v=studio-reader-2027';
 import {BEYOND_FOOTER_LINES} from './beyond-shell.js?v=2';
 export function initializeBoldlyNotes(doc,win){
  const root=doc.querySelector('#boldly-notes');if(!root||root.dataset.stayTuned==='true')return;
@@ -18,7 +18,7 @@ export function initializeBoldlyNotes(doc,win){
    const publishedDate=blogPostDate(item);
    if(publishedDate){date.dateTime=publishedDate;date.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'numeric',month:'long',year:'numeric'}).format(new Date(publishedDate+'T12:00:00Z'));}
    read.className='button small light blog-read-article';
-   if(isBlogComingSoon(item)){card.classList.add('blog-post-coming-soon');a.removeAttribute('href');a.setAttribute('aria-disabled','true');date.textContent=blogComingSoonLabel(item);date.dateTime=publishedDate;card.dataset.releaseDate=blogReleaseDate(item);read.textContent='';read.hidden=true;read.className='blog-release-pending';}
+   if(isBlogComingSoon(item)){card.classList.add('blog-post-coming-soon');a.removeAttribute('href');a.setAttribute('aria-disabled','true');date.textContent=blogComingSoonLabel(item);date.dateTime=publishedDate;card.dataset.releaseDate=blogReleaseDate(item);if(item.releaseYear)card.dataset.releaseYear=item.releaseYear;read.textContent='';read.hidden=true;read.className='blog-release-pending';}
    a.append(el('p',item.topic),title,date,read);card.append(a);list.append(card);
   }
  }

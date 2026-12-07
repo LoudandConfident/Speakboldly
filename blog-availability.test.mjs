@@ -45,3 +45,14 @@ test('a local editorial deadline survives a remote listing that omits its releas
  try{const result=mergeBlogPosts([{id:post.id,title:post.title,date:post.date}]).find(item=>item.id===post.id);assert.equal(result.releaseDate,'2027-01-15');assert.equal(isBlogComingSoon(result,new Date('2027-01-14')),true);}
  finally{EDITORIAL_POSTS.pop();}
 });
+
+
+test('year-only previews stay dimmed and expose no reading pages before a date is set',()=>{
+ const id='the-death-of-attention';
+ assert.equal(blogComingSoonLabel(id),'Coming in 2027');
+ for(const date of ['2026-12-07','2027-01-01','2027-12-31']){
+  assert.equal(isBlogComingSoon(id,new Date(date)),true);
+ }
+ const entries=mergeBlogPosts([{id,title:'The Death of Attention',date:'2026-12-07',pages:['Private draft placeholder']}]);
+ assert.deepEqual(entries.find(post=>post.id===id).pages,[]);
+});

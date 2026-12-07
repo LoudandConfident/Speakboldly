@@ -550,3 +550,11 @@ html body main #courses .courses-heading{min-height:28px!important;padding:0!imp
 html body #students-portal .learning-space-card.is-enrolled-locked{opacity:1!important;filter:none!important;cursor:pointer}
 html body #students-portal .learning-space-card.is-enrolled-locked .student-zone-enrolled-badge{white-space:nowrap;font-size:8px!important}
 @media(max-width:680px){html body main #courses.catalog[data-view]{padding-top:18px!important}html body main #courses .courses-introduction>.course-booking-note{margin-top:0!important}}
+
+html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] {
+ background:#cdd8cb!important;
+ border-top-color:#9aab92!important;
+}
+html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] .boldly-note-main-link {opacity:1!important}
+html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] :is(h3,.boldly-note-main-link>p) {opacity:.76!important}
+html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] .blog-post-date {font-weight:750}

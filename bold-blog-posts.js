@@ -1,3 +1,15 @@
+export const UPCOMING_BLOG_POSTS = [
+  {
+    "id": "the-death-of-attention",
+    "title": "The Death of Attention: Are We Losing the Ability to Think Deeply?",
+    "topic": "Attention, learning & digital habits",
+    "date": "2026-12-07",
+    "releaseYear": 2027,
+    "published": true,
+    "pages": []
+  }
+];
+
 export const EDITORIAL_POSTS = [
   {
     "id": "the-quiet-power-of-consistency",
@@ -268,4 +280,19 @@ export const EDITORIAL_POSTS = [
     }
   }
 ];
-export function mergeBlogPosts(remote=[]){remote=remote.map(p=>{const local=EDITORIAL_POSTS.find(item=>item.id===p.id);return {...p,...(local?.releaseDate?{releaseDate:local.releaseDate}:{}),...(p.id==='the-quiet-power-of-consistency'?{title:'Quiet Power of Consistency'}:{})};});const keys=new Set(remote.flatMap(p=>[p.id,String(p.title||'').trim().toLowerCase()]));return [...remote,...EDITORIAL_POSTS.filter(p=>p.published&&!keys.has(p.id)&&!keys.has(p.title.trim().toLowerCase()))].sort((a,b)=>String(b.releaseDate||b.date).localeCompare(String(a.releaseDate||a.date)));}
+export function mergeBlogPosts(remote=[]){
+ const localPosts=[...EDITORIAL_POSTS,...UPCOMING_BLOG_POSTS];
+ const localById=new Map(localPosts.map(post=>[post.id,post]));
+ remote=remote.map(post=>{
+  const local=localById.get(post.id);
+  if(local?.releaseYear)return local;
+  return {
+   ...post,
+   ...(local?.releaseDate?{releaseDate:local.releaseDate}:{}),
+   ...(post.id==='the-quiet-power-of-consistency'?{title:'Quiet Power of Consistency'}:{})
+  };
+ });
+ const keys=new Set(remote.flatMap(post=>[post.id,String(post.title||'').trim().toLowerCase()]));
+ return [...remote,...localPosts.filter(post=>post.published&&!keys.has(post.id)&&!keys.has(post.title.trim().toLowerCase()))]
+  .sort((a,b)=>String(b.releaseDate||b.date).localeCompare(String(a.releaseDate||a.date)));
+}
