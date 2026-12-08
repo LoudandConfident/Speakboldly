@@ -2,8 +2,6 @@ import {STORY,retellSceneForDate} from './studio-story-data.js?v=retell-1';
 import {storySceneArt} from './studio-story-art.js?v=adult-145';
 import {voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=voice-daily-138';
 
-const draftKey='sb-studio-retell-scene-v1';
-
 export function createStudioStoryRoom(doc){
  const win=doc.defaultView;
  const el=(tag,text,cls)=>{
@@ -59,9 +57,6 @@ export function createStudioStoryRoom(doc){
   uk.disabled=!input.value.trim()||!voiceForAccent(voices,'uk');
   status.textContent=input.value.trim()&&us.disabled&&uk.disabled?'This device has no available US or UK voice. You can still retell the scene aloud.':'';
  }
- function save(){
-  try{win.localStorage.setItem(draftKey,JSON.stringify({slot:current.slot,text:input.value}));}catch{}
- }
  function refreshScene(){
   const next=retellSceneForDate(new win.Date());
   if(current?.slot===next.slot)return;
@@ -73,10 +68,6 @@ export function createStudioStoryRoom(doc){
   caption.textContent=current.scene.caption;
   source.textContent=current.scene.text;
   input.value='';
-  try{
-   const draft=JSON.parse(win.localStorage.getItem(draftKey));
-   if(draft?.slot===current.slot&&typeof draft.text==='string')input.value=draft.text.slice(0,input.maxLength);
-  }catch{}
   refreshVoices();
  }
  function play(accent){
@@ -98,7 +89,7 @@ export function createStudioStoryRoom(doc){
   }
   next();
  }
- input.oninput=()=>{stopPlayback();save();refreshVoices();};
+ input.oninput=()=>{stopPlayback();refreshVoices();};
  us.onclick=()=>play('us');
  uk.onclick=()=>play('uk');
  stopButton.onclick=stopPlayback;
@@ -112,10 +103,14 @@ export function createStudioStoryRoom(doc){
  }
  function stop(){
   stopPlayback();
+  input.value='';
+  refreshVoices();
   win.clearInterval(timer);
   timer=null;
   speech?.removeEventListener('voiceschanged',refreshVoices);
  }
+ win.addEventListener('pagehide',stop);
+ win.addEventListener('pageshow',event=>{if(event.persisted&&!root.closest('[hidden]'))open();});
  open();
  return {root,open,stop};
 }

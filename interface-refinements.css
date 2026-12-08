@@ -617,42 +617,19 @@ html body:has(main>:is(#boldly-notes,#placement,#learner-profile,#learner-result
 #boldly-notes:has([data-notes-reader]:not([hidden])) #page-back-arrow {display:none!important}
 html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {position:static;display:inline-grid!important;place-items:center;width:42px;height:40px;color:inherit}
 
-html body #students-portal #portal-monthly .culture-punch-line {
+html body #students-portal #portal-monthly .culture-novel-top {
  display:grid;
- align-content:center;
- justify-items:center;
- gap:10px;
- box-sizing:border-box;
- width:min(100%,420px);
- aspect-ratio:1;
- padding:clamp(18px,6vw,40px);
- margin:0 auto 20px;
- border:1px solid #abc29d;
- border-radius:50%;
- background:radial-gradient(circle at 28% 23%,#f6f8e6,#e4efd7 76%);
- color:#193c32;
- text-align:center;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:clamp(12px,3vw,32px);
 }
-html body #students-portal #portal-monthly .culture-punch-line h3 {margin:0!important;font:700 clamp(19px,4.8vw,31px)/1.1 Georgia,serif!important}
-html body #students-portal #portal-monthly .culture-punch-line p {margin:0;font-size:clamp(11px,2vw,14px);line-height:1.3;text-wrap:balance}
-html body #students-portal #portal-monthly .culture-punch-line .culture-book-choices {
- display:grid!important;
- grid-template-columns:repeat(2,minmax(0,1fr));
- width:100%;
- gap:7px!important;
- margin:4px 0 0!important;
+html body #students-portal #portal-monthly .culture-novel-top p {
+ max-width:900px;
+ font-size:14px!important;
+ line-height:1.65!important;
+ margin:10px 0!important;
 }
-html body #students-portal #portal-monthly .culture-punch-line .culture-book-choice {
- min-height:78px!important;
- width:100%!important;
- padding:9px 4px!important;
- gap:4px!important;
- text-align:center;
- align-items:center;
-}
-html body #students-portal #portal-monthly .culture-punch-line .culture-book-choice strong {font-size:clamp(11px,2.8vw,15px)!important;overflow-wrap:anywhere}
-html body #students-portal #portal-monthly .culture-punch-line .culture-book-choice small {font-size:clamp(8px,1.8vw,10px)!important}
-
+html body #students-portal #portal-monthly .culture-novel-top>.real-english-fun {justify-self:end}
 /* Keep Back above each workspace title. Studio rooms use their own single arrow. */
 html body #students-portal.learning-section-open #portal-content .learning-space-heading {
  grid-template-columns:minmax(0,1fr)!important;
@@ -725,4 +702,26 @@ html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {
 }
 html body:has(#portal-studio:not([hidden])[data-studio-room]:not([data-studio-room="home"]))>#sb-fixed-page-help {
  display:none!important;
+}
+
+#portal-studio .voice-live-transcript {
+ display:grid;
+ gap:7px;
+ box-sizing:border-box;
+ width:100%;
+ max-width:54ch;
+ min-height:96px;
+ margin:14px 0 0;
+ padding:12px 14px;
+ border:1px solid #a0b58d;
+ border-radius:8px;
+ background:#f8faef;
+ color:#244639;
+ text-align:left;
+}
+#portal-studio .voice-live-transcript[hidden] {display:none}
+#portal-studio .voice-live-transcript p {
+ margin:0;
+ line-height:1.5;
+ overflow-wrap:anywhere;
 }

@@ -1,4 +1,4 @@
-import {VOICE_STORAGE_KEY,VOICE_MINUTE,voiceDateKey,loadVoiceDay,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=one-adventure-1';
+import {VOICE_MINUTE,voiceDateKey,loadVoiceDay,voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=one-adventure-1';
 
 export function createVoiceLab(doc,{onReview}={}){
  const win=doc.defaultView;
@@ -18,8 +18,9 @@ export function createVoiceLab(doc,{onReview}={}){
  const instructions=el('ol',null,'studio-activity-instructions');
  for(const line of [
   'Read the prompt. Tap Start speaking and talk for one minute.',
-  'Tap Finish speaking, then Review my words. Compare the transcript with your recording and edit any words the browser missed.',
-  'Listen in US or UK English, then tap Repeat and say it again.'
+  'Tap Finish speaking, then Review my words. Listen to your recording and compare it with the transcript. Edit any words the browser missed.',
+  'Tap Listen US or Listen UK to hear the same words in that accent. Compare the sounds, stress and rhythm with your recording.',
+  'Tap Repeat and say it again, matching the accent you just heard.'
  ])instructions.append(el('li',line));
  const speakPanel=el('section',null,'voice-practice-card');
  const topic=el('h4'),prompt=el('p',null,'voice-prompt');
@@ -30,6 +31,12 @@ export function createVoiceLab(doc,{onReview}={}){
  const speakingActions=el('div',null,'voice-actions');
  speakingActions.append(speak,spoke,next);
  speakPanel.append(el('p','Your one-minute prompt','voice-note voice-prompt-label'),topic,prompt,clock,speakingActions);
+
+ const liveTranscript=el('div',null,'voice-live-transcript');
+ const liveWords=el('p','Listening for words…');
+ liveTranscript.hidden=true;
+ liveTranscript.append(el('strong','Words recognized so far'),liveWords);
+ speakPanel.append(liveTranscript);
 
  const review=el('section',null,'voice-practice-card');
  const reviewHeading=el('h4','Your words');
@@ -74,19 +81,12 @@ export function createVoiceLab(doc,{onReview}={}){
  const Mic=win.SpeechRecognition||win.webkitSpeechRecognition;
  const canRecord=Boolean(win.MediaRecorder&&win.navigator.mediaDevices?.getUserMedia);
  const synth=win.SpeechSynthesisUtterance?win.speechSynthesis:null;
- let state,capture=null,timer=null,editing=false,active=true,storageOK=true;
+ let state,capture=null,timer=null,editing=false,active=true;
  let recordingUrl='',speechToken=0,currentAccent=null;
  const now=()=>win.Date.now();
  const task=()=>state.task;
 
- function readDay(){
-  let saved;
-  try{saved=win.localStorage.getItem(VOICE_STORAGE_KEY);}catch{storageOK=false;}
-  state=loadVoiceDay(saved,new win.Date());
- }
- function save(){
-  try{win.localStorage.setItem(VOICE_STORAGE_KEY,JSON.stringify(state));}catch{storageOK=false;}
- }
+ function readDay(){state=loadVoiceDay(null,new win.Date());}
  function resetDay(){
   if(state.date===voiceDateKey(new win.Date()))return;
   stop();
@@ -124,8 +124,20 @@ export function createVoiceLab(doc,{onReview}={}){
   voiceNote.textContent=!usVoice&&!ukVoice?'US and UK read-aloud are unavailable on this device.':
    !usVoice?'US read-aloud is unavailable on this device.':'UK read-aloud is unavailable on this device.';
  }
+ function updateLiveTranscript(){
+  liveTranscript.hidden=!capture||!Mic||capture.noTranscription;
+  if(liveTranscript.hidden)return;
+  const parent=capture.kind==='repeat'?review:speakPanel;
+  if(liveTranscript.parentElement!==parent){
+   if(parent===review)repeatClock.after(liveTranscript);
+   else speakPanel.append(liveTranscript);
+  }
+  const previous=capture.kind==='speak'?task().transcript:'';
+  liveWords.textContent=[previous,capture.finalText].filter(Boolean).join(' ')||'Listening for words…';
+ }
  function render(){
   const t=task();
+  updateLiveTranscript();
   root.dataset.stage=t.reviewed?'review':'speak';
   speakPanel.hidden=t.reviewed;
   review.hidden=!t.reviewed;
@@ -167,18 +179,17 @@ export function createVoiceLab(doc,{onReview}={}){
   recognition.continuous=true;
   recognition.interimResults=true;
   recognition.onresult=event=>{
-   if(capture!==op)return;
-   const final=[],interim=[];
-   for(let i=0;i<event.results.length;i++){
-    const result=event.results[i];
-    (result.isFinal?final:interim).push(result[0].transcript.trim());
-   }
-   op.finalText=[prefix,...final].filter(Boolean).join(' ');
-   op.interim=interim.filter(Boolean).join(' ');
+   if(capture!==op||op.recognition!==recognition)return;
+   const final=Array.from(event.results)
+    .filter(result=>result.isFinal)
+    .map(result=>result[0].transcript.trim());
+   op.finalText=[prefix,...final].filter(Boolean).join(' ').slice(0,6000);
+   updateLiveTranscript();
   };
   recognition.onerror=event=>{
-   if(capture!==op||op.stopping||['no-speech','aborted'].includes(event.error))return;
+   if(capture!==op||op.recognition!==recognition||op.stopping||['no-speech','aborted'].includes(event.error))return;
    op.noTranscription=true;
+   updateLiveTranscript();
    status.textContent='Automatic transcription is unavailable. You can add your words after speaking.';
   };
   recognition.onend=()=>{
@@ -186,8 +197,6 @@ export function createVoiceLab(doc,{onReview}={}){
    op.recognition=null;
    if(op.stopping)completeCapture(op);
    else if(op.restarts++<10){
-    op.finalText=[op.finalText,op.interim].filter(Boolean).join(' ');
-    op.interim='';
     win.setTimeout(()=>transcribe(op),150);
    }
   };
@@ -215,7 +224,7 @@ export function createVoiceLab(doc,{onReview}={}){
   stopSpeech();
   audio.pause();
   const limit=kind==='speak'?VOICE_MINUTE-task().spokenMs:VOICE_MINUTE;
-  const op={kind,task:task(),limit,started:null,finalText:'',interim:'',restarts:0,acknowledged:false};
+  const op={kind,task:task(),limit,started:null,finalText:'',restarts:0,acknowledged:false};
   capture=op;
   render();
   status.textContent=canRecord?'Opening your microphone…':'';
@@ -240,7 +249,7 @@ export function createVoiceLab(doc,{onReview}={}){
   win.clearTimeout(op.grace);
   capture=null;
   const t=op.task;
-  const heard=[op.finalText,op.interim].filter(Boolean).join(' ');
+  const heard=op.finalText;
   const elapsed=op.started===null?0:Math.min(op.limit,Math.max(0,op.ended-op.started));
   if(op.kind==='speak'){
    t.spokenMs=Math.min(VOICE_MINUTE,t.spokenMs+elapsed);
@@ -253,7 +262,6 @@ export function createVoiceLab(doc,{onReview}={}){
    t.repeatText=heard.slice(0,6000);
    t.repeated=true;
   }
-  save();
   render();
   if(!active)return;
   if(op.kind==='speak'){
@@ -323,7 +331,6 @@ export function createVoiceLab(doc,{onReview}={}){
   about.open=false;
   state=loadVoiceDay(null,new win.Date());
   status.textContent='';
-  save();
   render();
  }
  function stop(){
@@ -340,7 +347,6 @@ export function createVoiceLab(doc,{onReview}={}){
   if(task().spokenMs<VOICE_MINUTE)return;
   task().spoken=true;
   status.textContent='';
-  save();
   render();
   next.focus({preventScroll:true});
  };
@@ -351,7 +357,6 @@ export function createVoiceLab(doc,{onReview}={}){
   audio.pause();
   editing=false;
   task().reviewed=reviewed;
-  save();
   render();
   (reviewed?reviewHeading:next).focus({preventScroll:true});
  }
@@ -374,7 +379,6 @@ export function createVoiceLab(doc,{onReview}={}){
   resetDay();
   if(!editing)return;
   task().text=text.value.trim().slice(0,6000);
-  save();
   closeEditor();
  };
  cancelEdit.onclick=closeEditor;
@@ -387,10 +391,10 @@ export function createVoiceLab(doc,{onReview}={}){
   if(doc.hidden)stop();
   else if(!root.closest('[hidden]')){active=true;resetDay();refreshVoices();}
  });
- win.addEventListener('pagehide',stop);
+ win.addEventListener('pagehide',close);
+ win.addEventListener('pageshow',()=>{if(!root.closest('[hidden]'))active=true;});
  synth?.addEventListener?.('voiceschanged',()=>{if(active)refreshVoices();});
  readDay();
  render();
- if(!storageOK)status.textContent='Progress cannot be saved in this browser. Keep this tab open while practising.';
  return {root,close,showReview,open(){active=true;resetDay();render();}};
 }

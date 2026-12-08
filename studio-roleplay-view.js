@@ -142,7 +142,7 @@ export function createStudioRoleplay(doc){
   releaseMic(true);
   speech?.cancel();
  }
- function open(){
+ function resetConversation(){
   stop();
   conversation=createGuidedConversation(topic.value,level.value);
   log.replaceChildren();
@@ -163,8 +163,15 @@ export function createStudioRoleplay(doc){
   bubble(conversation.reply(reply));
   refreshHelp();
  };
- topic.onchange=level.onchange=restart.onclick=open;
+ function open(){
+  topic.value=STUDIO_TOPICS[0].id;
+  level.value=STUDIO_LEVELS[0].id;
+  resetConversation();
+ }
+ topic.onchange=level.onchange=restart.onclick=resetConversation;
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stop();});
+ win.addEventListener('pagehide',stop);
+ win.addEventListener('pageshow',event=>{if(event.persisted&&!root.closest('[hidden]'))open();});
  open();
  return {root,open,stop};
 }

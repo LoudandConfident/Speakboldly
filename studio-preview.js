@@ -1,5 +1,5 @@
 import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
-import {createStudioConversation} from './studio-conversation.js?v=guided-room-1';
+import {createStudioConversation} from './studio-conversation.js?v=fresh-practice-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomArt={
  voice:'voice-lab-illustration.webp',
@@ -58,12 +58,12 @@ export function initializeStudioPreview(doc){
   if(key==='story'){
    const host=storyHosts.get(key),ready=storyControllers.get(key);if(ready){ready.open();return;}
    host.replaceChildren(el('p','Opening your story…','studio-room-loading'));
-   try{storyModule||=import('./studio-story-room.js?v=retell-1');const {createStudioStoryRoom}=await storyModule;if(ticket!==selection||active!==key||root.hidden)return;const controller=createStudioStoryRoom(doc);storyControllers.set(key,controller);host.replaceChildren(controller.root);}
+   try{storyModule||=import('./studio-story-room.js?v=fresh-practice-1');const {createStudioStoryRoom}=await storyModule;if(ticket!==selection||active!==key||root.hidden)return;const controller=createStudioStoryRoom(doc);storyControllers.set(key,controller);host.replaceChildren(controller.root);}
    catch{storyModule=null;if(ticket===selection)host.replaceChildren(el('p','This story could not load. Go back and try again.','studio-room-loading'));}return;
   }
   if(voice){voice.open();return;}
   voiceHost.replaceChildren(el('p','Opening Voice Lab…','studio-room-loading'));
-  try{voiceModule||=import('./studio-voice-lab.js?v=clear-1');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
+  try{voiceModule||=import('./studio-voice-lab.js?v=live-words-1');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
   catch{voiceModule=null;if(ticket===selection)voiceHost.replaceChildren(el('p','Voice Lab could not load. Go back and try opening it again.','studio-room-loading'));}
  }
  function build(){

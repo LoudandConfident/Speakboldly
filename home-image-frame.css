@@ -94,5 +94,5 @@ html body main #home[data-view] .hero-copy .home-kicker{position:absolute!import
 
 /* Raise both lines of homepage copy together. */
 html body main #home[data-view] .hero-copy :is(.home-kicker,.home-slogan) {
- translate:0 calc(-1 * clamp(7px,1vw,12px));
+ translate:0 calc(-1 * clamp(12px,1.3vw,18px));
 }
