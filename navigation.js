@@ -16,7 +16,7 @@ export function initializeNavigation(doc,win){
  if(down&&win.ResizeObserver){const sizeObserver=new win.ResizeObserver(updateDownArrow);sizeObserver.observe(doc.querySelector('main')||doc.body);}
  const trail=[];const back=doc.createElement('a');back.id='page-back-arrow';back.className='plain-back-arrow';back.setAttribute('aria-label','Back to previous page');back.innerHTML='<svg viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M35 13H5m11-9L5 13l11 9"/></svg>';back.hidden=true;back.addEventListener('click',event=>{event.preventDefault();if(win.location.hash.startsWith('#students-portal/student/')){const parent=doc.querySelector('[data-learning-back]');if(parent&&!parent.hidden){parent.click();return;}win.location.hash='students-portal/student';return;}win.location.hash=back.hash;});doc.querySelector('main')?.prepend(back);
  const headings=new Map();for(const view of doc.querySelectorAll('[data-view]')){if(view.id==='home')continue;let row,title;if(view.id==='boldly-notes'){row=view.querySelector('.bold-blog-masthead');title=row?.querySelector('h2');}else{row=doc.createElement('div');title=view.id==='students-portal'?view.querySelector(':scope>.eyebrow'):view.id==='placement'?null:view.querySelector('h2');view.prepend(row);if(title)row.append(title);}row.classList.add('sb-page-heading');if(title){title.classList.remove('sb-page-intro-title');title.classList.add('sb-page-title');}headings.set(view.id,row);}
- const focusedViews=new Set(['boldly-notes','placement','assessment','learner-profile','learner-results']);
+ const focusedViews=new Set(['boldly-notes','assessment','learner-profile','learner-results']);
  let active=null,transition=null,request=0;
  function showView(){
   const views=[...doc.querySelectorAll('[data-view]')];
@@ -34,7 +34,7 @@ export function initializeNavigation(doc,win){
    doc.querySelectorAll('[data-open-view]').forEach(b=>{if(b.dataset.openView===(['assessment','learner-profile','learner-results'].includes(next.id)?'placement':next.id)||(b.closest('#main-navigation')&&b.dataset.openView==='programs'&&next.id==='courses'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
    if(trail.at(-1)!==next.id){if(trail.at(-2)===next.id)trail.pop();else trail.push(next.id);}
    const parent=next.id==='students-portal'&&win.location.hash.includes('/student/')?'students-portal/student':['assessment','learner-profile','learner-results'].includes(next.id)?'placement':'home';back.href='#'+(parent==='students-portal/student'?parent:trail.at(-2)||parent);back.hidden=!focusedViews.has(next.id);
-   const heading=headings.get(next.id);if(next.id==='placement')next.prepend(back);else if(heading)heading.prepend(back);else doc.querySelector('main')?.prepend(back);active=next;const resetScroll=()=>{if(ticket===request)win.scrollTo({top:0,left:0,behavior:'instant'});};resetScroll();win.requestAnimationFrame(()=>win.requestAnimationFrame(resetScroll));updateDownArrow();
+   const heading=headings.get(next.id);if(heading)heading.prepend(back);else doc.querySelector('main')?.prepend(back);active=next;const resetScroll=()=>{if(ticket===request)win.scrollTo({top:0,left:0,behavior:'instant'});};resetScroll();win.requestAnimationFrame(()=>win.requestAnimationFrame(resetScroll));updateDownArrow();
   };
   if(animate&&typeof doc.startViewTransition==='function'){
    const current=doc.startViewTransition(update);transition=current;

@@ -612,10 +612,11 @@ html body main #contact .contact-faq-footer>.contact-faq-link:hover{background:#
 /* Keep the workspace and its Back control in view on learning pages. */
 html body.focused-learning-page:has(dialog.hub-password-popup[open])>header,
 html body:has(#students-portal:not([hidden]) :is(#client-portal):not([hidden]) :is(#daily-mission,#portal-monthly,#portal-material,#portal-exams,#portal-exercises,#portal-practice,#portal-studio):not([hidden]))>header,
-html body:has(main>:is(#boldly-notes,#placement,#learner-profile,#learner-results):not([hidden]))>header {display:none!important}
+html body:has(>#assessment-dialog[open])>header,
+html body:has(main>:is(#boldly-notes,#assessment,#learner-profile,#learner-results):not([hidden]))>header {display:none!important}
 
 #boldly-notes:has([data-notes-reader]:not([hidden])) #page-back-arrow {display:none!important}
-html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {position:static;display:inline-grid!important;place-items:center;width:42px;height:40px;color:inherit}
+html body main #boldly-notes #page-back-arrow:not([hidden]) {position:static;display:inline-grid!important;place-items:center;width:42px;height:40px;color:inherit}
 
 html body #students-portal #portal-monthly .culture-novel-top {
  display:grid;
@@ -697,7 +698,7 @@ html body #portal-studio .studio-room-nav>.button svg {margin:0}
 #portal-studio .studio-input-status:empty {display:none}
 html body #students-portal.learning-section-open #portal-content .learning-space-heading>[data-learning-back],
 html body #portal-studio.studio-open>.studio-room-nav>.button,
-html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {
+html body main #boldly-notes #page-back-arrow:not([hidden]) {
  transform:translateX(min(0px,calc(16px - 6vw)));
 }
 html body:has(#portal-studio:not([hidden])[data-studio-room]:not([data-studio-room="home"]))>#sb-fixed-page-help {
