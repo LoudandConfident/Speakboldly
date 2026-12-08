@@ -1,4 +1,4 @@
-import {createStudioRoleplay} from './studio-roleplay-view.js?v=portal-next-2';
+import {createStudioRoleplay} from './studio-roleplay-view.js?v=guided-room-1';
 export {STUDIO_SCENES,STUDIO_LEVELS,STUDIO_TOPICS,studioPrompt,studioHistory,studioGuidedReply,createStudioSession} from './studio-roleplay-data.js?v=studio-practice-136';
 export async function generateStudioReply(engine,messages,onToken=()=>{},{editing=false}={}){
  const stream=await engine.chat.completions.create({messages,stream:true,max_tokens:editing?512:90,temperature:editing?0.1:0.65});let text='',finish='';
@@ -15,4 +15,4 @@ export async function createLocalStudioEngine(win,onProgress,{signal,purpose='co
  try{engine=await Promise.race([cancelled,CreateWebWorkerMLCEngine(worker,model,{initProgressCallback:value=>onProgress(value.text,value.progress)},{context_window_size:2048})]);}catch(error){worker.terminate();throw error;}finally{signal?.removeEventListener('abort',abort);}
  return {reply:(messages,onToken)=>generateStudioReply(engine,messages,onToken),edit:(messages,onToken)=>generateStudioReply(engine,messages,onToken,{editing:true}),interrupt(){engine.interruptGenerate();},async dispose(){engine.interruptGenerate();try{await engine.unload();}finally{worker.terminate();}}};
 }
-export function createStudioConversation(doc,{engineFactory=createLocalStudioEngine}={}){return createStudioRoleplay(doc,{engineFactory});}
+export function createStudioConversation(doc){return createStudioRoleplay(doc);}

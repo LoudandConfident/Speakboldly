@@ -14,14 +14,22 @@ export function createVoiceLab(doc,{onReview}={}){
   return node;
  };
  const root=el('div',null,'studio-voice-lab');
- const heading=el('h3','Your voice. A little adventure.');
+ const heading=el('h3','Voice Lab');
+ const instructions=el('ol',null,'studio-activity-instructions');
+ for(const line of [
+  'Read the prompt. Tap Start speaking and talk for one minute.',
+  'Tap Finish speaking, then Review my words. Compare the transcript with your recording and edit any words the browser missed.',
+  'Listen in US or UK English, then tap Repeat and say it again.'
+ ])instructions.append(el('li',line));
  const speakPanel=el('section',null,'voice-practice-card');
  const topic=el('h4'),prompt=el('p',null,'voice-prompt');
  const clock=el('strong','1:00','voice-minute-clock');
  clock.setAttribute('role','timer');
  clock.setAttribute('aria-label','Speaking time remaining');
- const speak=button('Speak',true),spoke=button('I spoke',true),next=button('Next',true);
- speakPanel.append(topic,prompt,clock,el('p','Speak about the prompt for one minute.','voice-note'),speak,spoke,next);
+ const speak=button('Start speaking',true),spoke=button('Finish speaking',true),next=button('Review my words',true);
+ const speakingActions=el('div',null,'voice-actions');
+ speakingActions.append(speak,spoke,next);
+ speakPanel.append(el('p','Your one-minute prompt','voice-note voice-prompt-label'),topic,prompt,clock,speakingActions);
 
  const review=el('section',null,'voice-practice-card');
  const reviewHeading=el('h4','Your words');
@@ -61,7 +69,7 @@ export function createVoiceLab(doc,{onReview}={}){
  status.setAttribute('role','status');
  const about=el('details',null,'voice-lab-about');
  about.append(el('summary','About transcription and audio'),el('p','Your browser may mishear words and may use an online transcription service. US and UK playback uses synthetic voices. You can compare what you recorded, what the browser heard, and what you edited. The transcript and recordings reset when you leave Voice Lab.'));
- root.append(heading,speakPanel,review,status,about);
+ root.append(heading,instructions,speakPanel,review,status,about);
 
  const Mic=win.SpeechRecognition||win.webkitSpeechRecognition;
  const canRecord=Boolean(win.MediaRecorder&&win.navigator.mediaDevices?.getUserMedia);
@@ -249,7 +257,7 @@ export function createVoiceLab(doc,{onReview}={}){
   render();
   if(!active)return;
   if(op.kind==='speak'){
-   status.textContent=t.spoken?'':t.spokenMs>=VOICE_MINUTE?'Time’s up. Tap I spoke when you’re ready.':'';
+   status.textContent=t.spoken?'':t.spokenMs>=VOICE_MINUTE?'Time’s up. Tap Finish speaking to review your words.':'';
    if(t.spoken)next.focus({preventScroll:true});
    else if(t.spokenMs>=VOICE_MINUTE)spoke.focus({preventScroll:true});
   }else{

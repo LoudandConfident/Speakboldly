@@ -53,3 +53,14 @@ export function createStoryStore(win){
  let state;try{state=loadStoryDrafts(win.localStorage.getItem(STORY_STORAGE_KEY));}catch{state=loadStoryDrafts(null);}
  return {state,save(){try{win.localStorage.setItem(STORY_STORAGE_KEY,JSON.stringify(state));return true;}catch{return false;}}};
 }
+
+const retellDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
+
+export function retellSceneForDate(date=new Date()){
+ const parts=retellDate.formatToParts(date);
+ const value=name=>Number(parts.find(part=>part.type===name).value);
+ const day=Date.UTC(value('year'),value('month')-1,value('day'));
+ const slot=Math.floor((day-Date.UTC(2026,11,8))/(2*86400000));
+ const index=((slot%STORY.scenes.length)+STORY.scenes.length)%STORY.scenes.length;
+ return {slot,index,scene:STORY.scenes[index]};
+}

@@ -652,3 +652,74 @@ html body #students-portal #portal-monthly .culture-punch-line .culture-book-cho
 }
 html body #students-portal #portal-monthly .culture-punch-line .culture-book-choice strong {font-size:clamp(11px,2.8vw,15px)!important;overflow-wrap:anywhere}
 html body #students-portal #portal-monthly .culture-punch-line .culture-book-choice small {font-size:clamp(8px,1.8vw,10px)!important}
+
+/* Keep Back above each workspace title. Studio rooms use their own single arrow. */
+html body #students-portal.learning-section-open #portal-content .learning-space-heading {
+ grid-template-columns:minmax(0,1fr)!important;
+ column-gap:0!important;
+}
+html body #students-portal.learning-section-open #portal-content .learning-space-heading>[data-learning-back] {
+ grid-column:1!important;
+ grid-row:1!important;
+ justify-self:start;
+}
+html body #students-portal.learning-section-open #portal-content .learning-space-heading>h3 {
+ grid-column:1!important;
+ grid-row:2!important;
+}
+html body #students-portal:has(#portal-studio:not([hidden])[data-studio-room]:not([data-studio-room="home"])) #portal-content .learning-space-heading {
+ display:none!important;
+}
+html body #portal-studio.studio-open>.studio-room-nav {
+ position:static;
+ display:flex;
+ justify-content:flex-start;
+ margin:0 0 12px;
+}
+html body #portal-studio.studio-open>.studio-room-nav[hidden] {display:none!important}
+html body #portal-studio .studio-room-nav>.button {
+ display:inline-grid;
+ place-items:center;
+ width:44px;
+ padding:0!important;
+ border:none;
+ background:transparent;
+ box-shadow:none;
+}
+html body #portal-studio .studio-room-nav>.button svg {margin:0}
+#portal-studio .studio-activity-instructions {
+ box-sizing:border-box;
+ max-width:68ch;
+ margin:10px 0 20px;
+ padding:12px 16px 12px 35px;
+ border-left:3px solid #adc298;
+ border-radius:0 12px 12px 0;
+ background:#edf2e5;
+ color:#244639;
+ font-size:14px;
+ line-height:1.5;
+}
+#portal-studio .studio-activity-instructions li+li {margin-top:5px}
+#portal-studio .voice-prompt-label {font-weight:700}
+#portal-studio .studio-conversation .studio-reply-help {
+ display:block;
+ width:100%;
+ max-width:none;
+ margin:12px 0;
+ border:1px solid #99b487;
+ border-radius:12px;
+ background:#e6efda;
+}
+#portal-studio .studio-conversation .studio-reply-help[hidden] {display:none}
+#portal-studio .studio-conversation .studio-reply-help>summary {padding:10px 13px;font-size:15px;font-weight:700}
+#portal-studio .studio-speak-reply {display:inline-flex;align-items:center;gap:7px;min-height:44px}
+#portal-studio .studio-speak-reply svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#portal-studio .studio-speak-reply[aria-pressed=true] {background:#d5e7bd}
+#portal-studio .studio-retell .story-retell-scene {margin:12px 0;width:min(100%,300px)}
+#portal-studio .studio-retell .story-retell-scene svg {width:100%;height:auto}
+#portal-studio .studio-input-status:empty {display:none}
+html body #students-portal.learning-section-open #portal-content .learning-space-heading>[data-learning-back],
+html body #portal-studio.studio-open>.studio-room-nav>.button,
+html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {
+ transform:translateX(min(0px,calc(16px - 6vw)));
+}

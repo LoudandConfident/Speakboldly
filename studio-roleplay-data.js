@@ -5,7 +5,7 @@ export const STUDIO_TOPICS=[
 ];
 export const STUDIO_LEVELS=[
  {id:'simplified',title:'Simplified',minutes:5,english:'A1–A2'},
- {id:'challenging',title:'Challenging',minutes:10,english:'B2–C1'}
+ {id:'challenging',title:'Advanced',minutes:10,english:'B2–C1'}
 ];
 const version=(opening,choices,lines,branches=[])=>({opening,choices,lines,branches});
 export const STUDIO_SCENES=[
@@ -52,4 +52,63 @@ export function createStudioSession(level='simplified',{now=()=>Date.now()}={}){
  let remaining=studioLevel(level).minutes*60000,started=false,since=null;
  const left=()=>Math.max(0,remaining-(since===null?0:Math.max(0,now()-since)));
  return {get remaining(){return left();},get phase(){return left()===0?'complete':since!==null?'running':started?'paused':'ready';},start(){if(since===null&&left()>0){started=true;since=now();}},pause(){remaining=left();since=null;},reset(next=level){level=next;remaining=studioLevel(level).minutes*60000;started=false;since=null;}};
+}
+
+const roomConversations={
+ everyday:{
+  role:'Barista',
+  questions:[
+   ['What would you like to drink?','What can I get started for you today?',/\b(coffee|latte|tea|cappuccino|espresso|water|chocolate|juice|americano|mocha|matcha|lemonade)\b/i,['A latte, please.','Could I have a tea, please?']],
+   ['Would you like it hot or iced?','Would you prefer it hot or over ice?',/\b(hot|iced|cold|warm)\b/i,['Hot, please.','I’d prefer it iced.'],[/\b(iced|cold)\b/i,'Iced it is.','Hot it is.']],
+   ['Is that for here or to take away?','Will you be staying here or taking it with you?',/\b(here|away|go|staying|inside|outside|takeout)\b/i,['For here, please.','I’ll take it with me.'],[/\b(away|go|takeout|with me)\b/i,'I’ll put it in a takeaway cup.','I’ll bring it to your table.']],
+   ['Would you like to pay by cash or card?','How would you prefer to pay?',/\b(cash|card|contactless|phone|apple pay|google pay)\b/i,['By card, please.','I’ll pay in cash.'],[/\bcash\b/i,'I can take cash at the till.','You can tap your card here.']]
+  ],
+  help:[[/milk|dairy/i,'We have regular milk and oat milk.'],[/size/i,'We offer small, medium and large.'],[/how much|price|cost/i,'Most drinks are around four pounds.']],
+  closing:'Thanks for your order. I’ll get that ready for you.'
+ },
+ travel:{
+  role:'Receptionist',
+  questions:[
+   ['Do you have a reservation?','Welcome. Shall I look up an existing reservation, or are you booking a room today?',/\b(yes|no|name|reservation|book|booking|booked|room)\b/i,['Yes, it’s under Alex Reed.','No, I’d like to book a room.'],[/\b(no|don.t have|haven.t)\b/i,'That’s fine. We have rooms available.','I can help you check in.']],
+   ['How many nights will you stay?','How long are you planning to stay with us?',/\b(\d+|one|two|three|four|five|six|night|nights|week|weeks|until)\b/i,['Two nights, please.','I’m staying until Friday.']],
+   ['Would you like breakfast?','Would you like breakfast included in your stay?',/\b(yes|no|please|breakfast|include|without|skip)\b/i,['Yes, please include breakfast.','No, thank you.'],[/\b(no|without|skip)\b/i,'Of course. I’ll leave breakfast off the booking.','Great. Breakfast starts at seven.']],
+   ['Do you need anything else for your stay?','Is there anything else I can arrange while I have your booking open?',/\S/,['Could you give me the Wi-Fi password?','No, that’s everything, thank you.']]
+  ],
+  help:[[/wi.?fi|internet/i,'The Wi-Fi details are on your key card.'],[/check.?out/i,'Check-out is at eleven.'],[/parking/i,'You can park behind the hotel.']],
+  closing:'You’re all set. Enjoy your stay!'
+ },
+ business:{
+  role:'Colleague',
+  questions:[
+   ['What should we do first on this project?','Which part of the project should we prioritise, and why?',/\b(first|start|focus|priorit\w*|should|need|draft|design|plan|research|budget|scope|report)\b/i,['I think we should start with the plan.','We should prioritise the draft so people can review it.']],
+   ['Can you send a first draft by Thursday?','Would Thursday be realistic for a first draft?',/\b(yes|no|can|could|thursday|friday|monday|deadline|time|draft|realistic|impossible)\b/i,['Yes, I can send it on Thursday.','Thursday is too early. Could we aim for Friday?'],[/\b(no|too early|can.t|cannot|friday|monday|need more time)\b/i,'Let’s give the draft more time.','Great. I’ll make time to review the draft.']],
+   ['What help would you need from me?','What would help you deliver it on time?',/\S/,['Could you send me the latest figures?','I’ll need someone to check the numbers.']],
+   ['When can we check in again?','When would be a good time to review our progress together?',/\b(monday|tuesday|wednesday|thursday|friday|week|today|tomorrow|morning|afternoon|\d+)\b/i,['Tomorrow morning would work.','Let’s meet again on Friday.']]
+  ],
+  help:[[/budget|cost/i,'We need to keep costs within the current budget.'],[/who.+review|who.+check/i,'I can review the first draft with you.'],[/scope|priority/i,'The first draft is the priority. We can agree on extra work after we review it.']],
+  closing:'Thanks. We have a plan and a time to check in.'
+ }
+};
+
+export function createGuidedConversation(topic='everyday',level='simplified'){
+ const scene=roomConversations[topic]||roomConversations.everyday;
+ let turn=0;
+ const questionIndex=studioLevel(level).id==='simplified'?0:1;
+ const question=()=>scene.questions[turn]?.[questionIndex]||scene.closing;
+ return {
+  role:scene.role,question,
+  get suggestions(){return scene.questions[turn]?.[3]||[];},
+  get complete(){return turn>=scene.questions.length;},
+  reply(value){
+   if(turn>=scene.questions.length)return scene.closing;
+   const text=String(value).trim().replace(/[’]/g,"'");
+   const [, , accepts, , acknowledgement]=scene.questions[turn];
+   const asked=/\?|^(?:what|when|where|who|how|do|does|could|would|is|can|may)\b/i.test(text);
+   const answer=asked?scene.help.find(([pattern])=>pattern.test(text))?.[1]:'';
+   if(!accepts.test(text))return (answer||'Could you tell me a little more?')+' '+question();
+   const response=acknowledgement?(acknowledgement[0].test(text)?acknowledgement[1]:acknowledgement[2]):answer;
+   turn++;
+   return [response,question()].filter(Boolean).join(' ');
+  }
+ };
 }

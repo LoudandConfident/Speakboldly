@@ -34,3 +34,34 @@ test('editing gets room for a complete passage, roleplay retains its short repli
  const truncated={chat:{completions:{async create(){return(async function*(){yield{choices:[{delta:{content:'The unfinished'},finish_reason:'length'}]};})();}}}};
  await assert.rejects(generateStudioReply(truncated,[],undefined,{editing:true}),/stopped early/);
 });
+
+test('retelling keeps a scene for two Cairo days and advances at midnight',async()=>{
+ const {retellSceneForDate}=await import('./studio-story-data.js');
+ const first=new Date('2026-12-07T22:00:00Z');
+ const before=new Date('2026-12-09T21:59:59Z');
+ const after=new Date('2026-12-09T22:00:00Z');
+ assert.equal(retellSceneForDate(first).index,retellSceneForDate(before).index);
+ assert.equal(retellSceneForDate(after).index,retellSceneForDate(before).index+1);
+ const scenes=Array.from({length:6},(_,index)=>retellSceneForDate(new Date(Date.UTC(2026,11,8+2*index))).index);
+ assert.equal(new Set(scenes).size,6);
+});
+
+test('guided roleplay follows the current question and acknowledges different answers',async()=>{
+ const {createGuidedConversation}=await import('./studio-roleplay-data.js');
+ const cafe=createGuidedConversation('everyday');
+ assert.match(cafe.reply('Do you have oat milk?'),/oat milk.+What would you like to drink/i);
+ assert.match(cafe.reply('A latte, please.'),/hot or iced/i);
+ assert.match(cafe.reply('Iced, please.'),/^Iced it is\./);
+ assert.match(cafe.reply('To take away, please.'),/takeaway cup/);
+ assert.match(cafe.reply('By card, please.'),/tap your card/);
+ assert.equal(cafe.complete,true);
+ const hotel=createGuidedConversation('travel','challenging');
+ assert.match(hotel.reply('No, I want to book a room.'),/rooms available/);
+ assert.match(hotel.reply('For two nights.'),/breakfast/i);
+ assert.match(hotel.reply('No breakfast, thank you.'),/leave breakfast off/);
+ assert.match(hotel.reply('What is the Wi-Fi password?'),/Wi-Fi details/);
+ const work=createGuidedConversation('business','challenging');
+ assert.match(work.question(),/prioritise/);
+ assert.match(work.reply('We should focus on the draft.'),/Thursday/);
+ assert.match(work.reply('Can we do Friday instead?'),/more time/);
+});

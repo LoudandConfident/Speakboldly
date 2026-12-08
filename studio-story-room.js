@@ -1,90 +1,121 @@
-import {STORY,storyText,storyWordCount,storyInputError,storyCorrectionMessages,parseStoryCorrection} from './studio-story-data.js?v=adult-145';
+import {STORY,retellSceneForDate} from './studio-story-data.js?v=retell-1';
 import {storySceneArt} from './studio-story-art.js?v=adult-145';
 import {voiceForAccent,voiceSpeechChunks} from './studio-voice-data.js?v=voice-daily-138';
-import {compareStudioWords} from './studio-word-comparison.js';
 
-export function createStudioStoryRoom(doc,{mode='story',store,engineFactory}={}){
- const win=doc.defaultView,shorter=mode==='shorter',draft=store.state[mode];
- const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
- const button=(text,cls='button light small')=>{const n=el('button',text,cls);n.type='button';return n;};
- const root=el('div',null,'studio-story-room');root.dataset.storyMode=mode;
- const top=el('div',null,'story-room-heading');top.append(el('h3',shorter?'Say more with less.':STORY.title),el('p',shorter?'Keep the meaning. Find clear words for a natural, 30-second telling.':'Two people. Two gifts. Follow the scenes, then tell the story your way.'));
- const steps=el('div',null,'story-stepper');steps.setAttribute('role','group');steps.setAttribute('aria-label','Story practice steps');const stepButtons=[];
- for(const [key,label]of [['read','1 · Read'],['write',shorter?'2 · Shorten':'2 · Retell'],['listen','3 · Polish & listen']]){const b=button(label,'story-step');b.onclick=()=>showStage(key);b.dataset.storyStep=key;steps.append(b);stepButtons.push(b);}
- const layout=el('div',null,'story-room-layout'),visual=el('div',null,'story-visual-panel'),storyTitle=el('div',null,'story-source-title');storyTitle.append(el('h4',shorter?STORY.title:'Follow the story'),el('span','O. HENRY · A SHORT RETELLING'));
- const referenceToggle=button('Show story pictures','story-reference-toggle');visual.id='studio-'+mode+'-pictures';referenceToggle.setAttribute('aria-controls',visual.id);referenceToggle.onclick=()=>{root.dataset.reference=root.dataset.reference==='open'?'closed':'open';referenceToggle.setAttribute('aria-expanded',String(root.dataset.reference==='open'));referenceToggle.textContent=root.dataset.reference==='open'?'Hide story pictures':'Show story pictures';};
- const scenes=el('div',null,'story-scenes');scenes.setAttribute('aria-label','Six scenes from '+STORY.title);
- STORY.scenes.forEach((scene,index)=>{const figure=el('figure',null,'story-scene'),art=el('div',null,'story-scene-art');art.innerHTML=storySceneArt(index,'studio-'+mode);const caption=el('figcaption');caption.append(el('span',String(index+1),'story-scene-number'),el('span',scene.title));figure.append(art,caption);figure.setAttribute('aria-label','Scene '+(index+1)+': '+scene.caption);scenes.append(figure);});
- const currentLine=el('p',STORY.scenes[0].text,'story-current-line');currentLine.setAttribute('aria-live','polite');
- let sceneIndex=0;const sceneNav=el('div',null,'story-scene-nav'),prev=button('','story-scene-arrow'),next=button('','story-scene-arrow'),position=el('span','1 of 6');prev.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 10H4m5-5-5 5 5 5"/></svg>';next.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 10h11m-5-5 5 5-5 5"/></svg>';prev.setAttribute('aria-label','Previous story picture');next.setAttribute('aria-label','Next story picture');
- function chooseScene(index){sceneIndex=Math.max(0,Math.min(5,index));scenes.scrollTo({left:scenes.children[sceneIndex].offsetLeft-scenes.firstElementChild.offsetLeft,behavior:win.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});position.textContent=(sceneIndex+1)+' of 6';currentLine.textContent=STORY.scenes[sceneIndex].text;prev.disabled=sceneIndex===0;next.disabled=sceneIndex===5;}
- prev.onclick=()=>chooseScene(sceneIndex-1);next.onclick=()=>chooseScene(sceneIndex+1);prev.disabled=true;sceneNav.append(prev,position,next);
- scenes.addEventListener('scroll',()=>{if(scenes.scrollWidth<=scenes.clientWidth+2)return;const width=scenes.children[1].offsetLeft-scenes.children[0].offsetLeft;sceneIndex=Math.max(0,Math.min(5,Math.round(scenes.scrollLeft/width)));position.textContent=(sceneIndex+1)+' of 6';currentLine.textContent=STORY.scenes[sceneIndex].text;prev.disabled=!sceneIndex;next.disabled=sceneIndex===5;},{passive:true});
- const source=el('details',null,'story-source'),sourceSummary=el('summary',shorter?'The longer version':'Read the whole story'),sourceText=el('p'),sourceCount=el('small'),sourceActions=el('div',null,'story-source-actions'),useRetelling=button('Use my retelling','story-source-chip'),useFable=button('Use story text','story-source-chip');
- source.append(sourceSummary,sourceText,sourceCount);if(shorter){sourceActions.append(useRetelling,useFable);source.append(sourceActions);}visual.append(storyTitle,scenes,sceneNav,currentLine);
- const task=el('div',null,'story-task-panel'),readPanel=el('div',null,'story-read-panel');
- readPanel.append(el('span',shorter?'THE 30-SECOND CHALLENGE':'LOOK · READ · RETELL','story-task-kicker'),el('h4',shorter?'How much can you leave out?':'Make the story yours.'),el('p',shorter?'Keep the characters, the problem and the ending. Cut repetition and extra detail. Clearer matters more than faster.':'Look through the six scenes and read the story. Then hide the text and retell the events in your own sentences.'));
- const begin=button(shorter?'Try a shorter telling':'I’m ready to retell','button small');begin.onclick=()=>showStage('write');readPanel.append(begin);
- const mobileBegin=button(shorter?'Try a shorter telling':'I’m ready to retell','button small story-start-mobile');mobileBegin.onclick=()=>showStage('write');
- visual.append(mobileBegin,source,el('small',STORY.credit,'story-credit'));
- if(shorter){const example=el('details',null,'story-example');example.append(el('summary','See one possible short version'),el('p',STORY.shorterExample));source.append(example);}
- const writePanel=el('div',null,'story-write-panel'),label=el('label',shorter?'Your shorter version':'Your version'),input=el('textarea');input.maxLength=1800;input.rows=5;input.spellcheck=true;input.setAttribute('aria-label',shorter?'Write your shorter story':'Retell the story in your own words');input.placeholder=shorter?'Tell the same story in about 45–60 words…':'What did Della and Jim each give up? Tell it in your own words…';label.append(input);
- const count=el('p',null,'story-word-count'),dictation=el('p','Type, or use the microphone on your English keyboard. Read your words before checking.','story-small-note');
- const check=button('Check my English','button small'),cancel=button('Stop checking'),own=button('Continue with my own text'),aiActions=el('div',null,'story-ai-actions');cancel.hidden=true;aiActions.append(check,cancel,own);
- const aiNote=el('p','First use downloads a free on-device AI model on compatible browsers. No account or API key. Your text stays on this device.','story-ai-note'),autoLabel=el('label',null,'story-auto-check'),auto=el('input');auto.type='checkbox';auto.checked=true;auto.disabled=true;autoLabel.append(auto,doc.createTextNode('Check again when I pause typing'));const progress=el('progress');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','Preparing on-device AI');
- writePanel.append(label,count,dictation,aiActions,progress,autoLabel,aiNote);
- const listenPanel=el('div',null,'story-listen-panel'),resultLabel=el('label'),resultTitle=el('strong'),suggestion=el('textarea');suggestion.rows=4;suggestion.maxLength=2200;suggestion.setAttribute('aria-label','Your version to listen to');resultLabel.append(resultTitle,suggestion);
- const resultCount=el('p',null,'story-word-count'),reviewNote=el('p',null,'story-small-note'),compare=el('details',null,'story-compare');compare.append(el('summary','Compare the changes'));const original=el('p',null,'story-original'),changed=el('p',null,'story-changes');compare.append(el('strong','Before'),original,el('strong','Suggested version'),changed);
- const voiceHeading=el('h4','Listen, then try it aloud.'),voiceActions=el('div',null,'story-voice-actions'),us=button('Listen · US','story-accent-button'),uk=button('Listen · UK','story-accent-button'),stopVoice=button('Stop','story-voice-stop');us.setAttribute('aria-label','Listen to this version in American English');uk.setAttribute('aria-label','Listen to this version in British English');voiceActions.append(us,uk,stopVoice);const voiceNote=el('p',null,'story-small-note');
- const repeat=el('p','Notice the pauses, stress and rhythm. Listen in the other accent, then say your version again.','story-repeat-guide');
- const timerPanel=el('div',null,'story-short-timer'),clock=el('strong','0:30'),timerButton=button('Try my 30 seconds','button small'),timerReset=button('Start again');clock.setAttribute('role','timer');clock.setAttribute('aria-label','Speaking time remaining');clock.setAttribute('aria-live','off');timerPanel.append(clock,timerButton,timerReset,el('p','Speak at a natural pace. This timer does not record you.'));timerPanel.hidden=!shorter;
- const edit=button('Edit my text'),checkAgain=button('Check this version'),listenFooter=el('div',null,'story-listen-footer');listenFooter.append(edit,checkAgain);listenPanel.append(resultLabel,resultCount,reviewNote,compare,voiceHeading,voiceActions,voiceNote,repeat,timerPanel,listenFooter);
- const status=el('p',null,'story-room-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');const about=el('details',null,'story-about');about.append(el('summary','About AI, accents & saving'),el('p','AI suggestions can miss mistakes or change meaning; review them before using them. This is practice, not a grade. AI runs locally after an initial model download and may not work on every browser. US and UK read-aloud use matching synthetic device voices; availability and quality depend on your device. Text is saved only in this browser. Keyboard dictation follows your device settings.'));
- task.append(readPanel,writePanel,listenPanel,status,about);layout.append(visual,task);root.append(top,steps,referenceToggle,layout);
- let active=true,engine=null,loading=false,busy=false,controller=null,generation=0,debounce=null,timeout=null,speechGeneration=0,speaking=null,remaining=30000,timerStarted=null,timerHandle=null;
- const canSpeak=Boolean(win.speechSynthesis&&win.SpeechSynthesisUtterance);
- function save(){if(!store.save())status.textContent='Your browser cannot save this text. Keep this tab open to retain it.';}
- function sourceValue(){const story=store.state.story;return shorter&&draft.source==='retelling'?(story.corrected.trim()||story.text.trim()||storyText()):storyText();}
- function refreshSource(){const available=Boolean(store.state.story.corrected.trim()||store.state.story.text.trim());useRetelling.disabled=!available;useRetelling.setAttribute('aria-pressed',String(draft.source==='retelling'));useFable.setAttribute('aria-pressed',String(draft.source!=='retelling'));sourceText.textContent=sourceValue();sourceCount.textContent=storyWordCount(sourceText.textContent)+' words';}
- useRetelling.onclick=()=>{draft.source='retelling';refreshSource();save();};useFable.onclick=()=>{draft.source='reference';refreshSource();save();};
- function voices(){try{return canSpeak?win.speechSynthesis.getVoices():[];}catch{return [];}}
- function refreshVoices(){const all=voices();us.disabled=!canSpeak||!voiceForAccent(all,'us')||!draft.corrected.trim();uk.disabled=!canSpeak||!voiceForAccent(all,'uk')||!draft.corrected.trim();stopVoice.disabled=!speaking;voiceNote.textContent=!canSpeak?'Read-aloud is not available in this browser. You can still practise aloud.':us.disabled||uk.disabled?'A matching US or UK voice is missing on this device. Available accents stay enabled; there is no substitute accent.':'Device voices · US and UK English. Listen to the version above, then repeat at a comfortable pace.';}
- function stopSpeech(){speechGeneration++;if(canSpeak)win.speechSynthesis.cancel();speaking=null;us.textContent='Listen · US';uk.textContent='Listen · UK';refreshVoices();}
- function play(accent){
-  if(!active||!canSpeak||!draft.corrected.trim())return;const voice=voiceForAccent(voices(),accent);if(!voice)return;if(speaking===accent){stopSpeech();return;}pauseTimer();stopSpeech();const ticket=speechGeneration,text=draft.corrected,chunks=voiceSpeechChunks(text);let index=0;speaking=accent;(accent==='us'?us:uk).textContent='Stop listening';refreshVoices();
-  const nextChunk=()=>{if(!active||ticket!==speechGeneration||text!==draft.corrected)return;if(index===chunks.length){speaking=null;us.textContent='Listen · US';uk.textContent='Listen · UK';refreshVoices();return;}const utterance=new win.SpeechSynthesisUtterance(chunks[index++]);utterance.voice=voice;utterance.lang=accent==='us'?'en-US':'en-GB';utterance.rate=.93;utterance.onend=nextChunk;utterance.onerror=()=>{if(ticket===speechGeneration){stopSpeech();status.textContent='Read-aloud paused. Tap an available accent to try again.';}};try{win.speechSynthesis.speak(utterance);}catch{utterance.onerror();}};nextChunk();
+const draftKey='sb-studio-retell-scene-v1';
+
+export function createStudioStoryRoom(doc){
+ const win=doc.defaultView;
+ const el=(tag,text,cls)=>{
+  const node=doc.createElement(tag);
+  if(text)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+ };
+ const button=(text,cls='button light small')=>{
+  const node=el('button',text,cls);
+  node.type='button';
+  return node;
+ };
+ const root=el('section',null,'studio-story-room studio-retell');
+ const intro=el('ol',null,'studio-activity-instructions');
+ for(const line of [
+  'Look at the picture and read the scene. A different scene appears every two days.',
+  'Retell this scene out loud in your own words. Type it, or use your keyboard’s microphone to write down what you said.',
+  'Read your version and check that you kept the important details. Listen in US or UK English and say it again.'
+ ])intro.append(el('li',line));
+
+ const layout=el('div',null,'story-room-layout');
+ const picture=el('figure',null,'story-scene story-retell-scene');
+ const art=el('div',null,'story-scene-art');
+ const caption=el('figcaption');
+ picture.append(art,caption);
+ const visual=el('div',null,'story-visual-panel'),title=el('h4'),source=el('p',null,'story-current-line');
+ visual.append(el('p',STORY.title,'story-credit'),title,picture,source,el('small',STORY.credit,'story-credit'));
+
+ const practice=el('div',null,'story-task-panel'),label=el('label','Your retelling'),input=el('textarea');
+ input.rows=5;
+ input.maxLength=1800;
+ input.placeholder='Tell the scene in your own words.';
+ label.append(input);
+ const listen=el('div',null,'story-voice-actions'),us=button('Listen US','story-accent-button'),uk=button('Listen UK','story-accent-button'),stopButton=button('Stop','story-voice-stop');
+ listen.append(us,uk,stopButton);
+ const status=el('p',null,'story-room-status');
+ status.setAttribute('role','status');
+ practice.append(label,listen,status);
+ layout.append(visual,practice);
+ root.append(el('h3','Retell the Story'),intro,layout);
+
+ const speech=win.SpeechSynthesisUtterance&&win.speechSynthesis;
+ let current,timer=null,generation=0;
+ function stopPlayback(){
+  generation++;
+  speech?.cancel();
+  stopButton.hidden=true;
  }
- us.onclick=()=>play('us');uk.onclick=()=>play('uk');stopVoice.onclick=stopSpeech;
- function compareText(){original.textContent=draft.checkedFrom||draft.text;changed.replaceChildren();const words=compareStudioWords(draft.corrected,original.textContent).words;let i=0;for(const token of draft.corrected.match(/[\p{L}\p{N}]+(?:[’'][\p{L}]+)*|[^\p{L}\p{N}]+/gu)||[]){if(/[\p{L}\p{N}]/u.test(token)){const word=words[i++];changed.append(word&&!word.heard?el('mark',token):doc.createTextNode(token));}else changed.append(doc.createTextNode(token));}}
- function updateCounts(){const n=storyWordCount(input.value);count.textContent=shorter?n+' words · Aim for 45–60. Keep the main events.':n+' / 180 words · Use your own sentences.';const m=storyWordCount(suggestion.value);resultCount.textContent=shorter?m+' words · Try saying it in 30 seconds without rushing.':m+' words';}
- function controls(){input.readOnly=busy||loading;check.disabled=busy||loading||Boolean(storyInputError(input.value));own.disabled=busy||loading||!input.value.trim();cancel.hidden=!(busy||loading);auto.disabled=!engine||busy||loading;stepButtons.forEach(b=>{b.disabled=busy||loading||(b.dataset.storyStep==='listen'&&!draft.corrected.trim());b.setAttribute('aria-pressed',String(b.dataset.storyStep===draft.stage));});checkAgain.disabled=busy||loading||!draft.corrected.trim();}
- function showStage(stage){if((busy||loading)||stage==='listen'&&!draft.corrected.trim())return;stopSpeech();pauseTimer();draft.stage=stage;render();save();if(stage==='write')input.focus({preventScroll:true});}
- function render(){root.dataset.stage=draft.stage;root.dataset.reference=draft.stage==='read'?'open':'closed';referenceToggle.hidden=draft.stage==='read';referenceToggle.setAttribute('aria-expanded',String(root.dataset.reference==='open'));referenceToggle.textContent='Show story pictures';readPanel.hidden=mobileBegin.hidden=draft.stage!=='read';writePanel.hidden=draft.stage!=='write';listenPanel.hidden=draft.stage!=='listen';source.open=draft.stage==='read'&&!win.matchMedia('(max-width:680px)').matches;input.value=draft.text;suggestion.value=draft.corrected;resultTitle.textContent=draft.resultSource==='ai'?'A suggested version · edit if needed':'Your edited version';reviewNote.textContent=draft.resultSource==='ai'?'AI suggestions can be imperfect. Check that the events and meaning still match your story.':'This is your own version. It has not been corrected by AI.';compare.hidden=draft.resultSource!=='ai';refreshSource();compareText();updateCounts();controls();refreshVoices();drawTimer();}
- function invalidate(){if(busy||loading)stopAI();generation++;if(debounce!==null)win.clearTimeout(debounce);debounce=null;stopSpeech();draft.text=input.value;draft.corrected='';draft.resultSource='';draft.checkedFrom='';save();updateCounts();controls();if(engine&&auto.checked&&!storyInputError(input.value))debounce=win.setTimeout(()=>{debounce=null;void checkText(false);},1600);}
- input.oninput=invalidate;
- suggestion.oninput=()=>{stopSpeech();pauseTimer();draft.corrected=suggestion.value;draft.resultSource='own';resultTitle.textContent='Your edited version';reviewNote.textContent='You edited this version. Listen again and check that it says what you mean.';compare.hidden=true;save();updateCounts();refreshVoices();controls();};
- auto.onchange=()=>{if(!auto.checked&&debounce!==null){win.clearTimeout(debounce);debounce=null;}};
- function stopAI(){generation++;controller?.abort();controller=null;engine?.interrupt();if(engine){void engine.dispose().catch(()=>{});engine=null;}busy=loading=false;if(timeout!==null)win.clearTimeout(timeout);timeout=null;progress.hidden=true;check.textContent='Check my English';controls();}
- async function checkText(manual=true){
-  if(!active||busy||loading)return;const snapshot=input.value,error=storyInputError(snapshot);if(error){status.textContent=error;return;}if(debounce!==null)win.clearTimeout(debounce);debounce=null;stopSpeech();const ticket=++generation;busy=true;controller=new win.AbortController();controls();
-  timeout=win.setTimeout(()=>{if(ticket===generation){stopAI();status.textContent='This device is taking a while. Your text is safe; try a shorter passage or continue with your own version.';}},180000);
+ function refreshVoices(){
+  const voices=speech?.getVoices()||[];
+  us.disabled=!input.value.trim()||!voiceForAccent(voices,'us');
+  uk.disabled=!input.value.trim()||!voiceForAccent(voices,'uk');
+  status.textContent=input.value.trim()&&us.disabled&&uk.disabled?'This device has no available US or UK voice. You can still retell the scene aloud.':'';
+ }
+ function save(){
+  try{win.localStorage.setItem(draftKey,JSON.stringify({slot:current.slot,text:input.value}));}catch{}
+ }
+ function refreshScene(){
+  const next=retellSceneForDate(new win.Date());
+  if(current?.slot===next.slot)return;
+  current=next;
+  stopPlayback();
+  title.textContent=current.scene.title;
+  root.dataset.scene=String(current.index+1);
+  art.innerHTML=storySceneArt(current.index,'studio-retell');
+  caption.textContent=current.scene.caption;
+  source.textContent=current.scene.text;
+  input.value='';
   try{
-   if(!engine){loading=true;progress.hidden=false;status.textContent='Preparing free on-device AI. The first model download can take a few minutes.';const loaded=await engineFactory(win,(_text,value)=>{if(ticket===generation){progress.value=Math.max(0,Math.min(1,value||0));status.textContent='Preparing on-device AI · '+Math.round(progress.value*100)+'%';}},{signal:controller.signal,purpose:'editing'});if(ticket!==generation||!active){await loaded.dispose();return;}engine=loaded;loading=false;progress.hidden=true;}
-   status.textContent='Checking your English… Your original stays unchanged.';const raw=await engine.edit(storyCorrectionMessages(snapshot));if(ticket!==generation||!active||input.value!==snapshot)return;const corrected=parseStoryCorrection(raw,snapshot);draft.text=snapshot;draft.checkedFrom=snapshot;draft.corrected=corrected;draft.resultSource='ai';if(manual)draft.stage='listen';save();status.textContent=manual?'Suggestion ready. Read it, make any changes you want, then listen in both accents.':'A new suggestion is ready in Polish & listen.';render();
-  }catch(error){if(ticket===generation&&active){const unsupported=!win.navigator.gpu;status.textContent=unsupported?'On-device AI is not available in this browser. Use the pictures and example, or continue with your own text.':'AI couldn’t complete this check. Try a shorter passage or continue with your own version.';}}
-  finally{if(ticket===generation){busy=loading=false;controller=null;win.clearTimeout(timeout);timeout=null;progress.hidden=true;controls();}}
+   const draft=JSON.parse(win.localStorage.getItem(draftKey));
+   if(draft?.slot===current.slot&&typeof draft.text==='string')input.value=draft.text.slice(0,input.maxLength);
+  }catch{}
+  refreshVoices();
  }
- check.onclick=()=>void checkText();cancel.onclick=()=>{stopAI();status.textContent='AI stopped. Your text is still here.';};
- own.onclick=()=>{draft.text=input.value;draft.corrected=input.value;draft.checkedFrom=input.value;draft.resultSource='own';showStage('listen');};
- edit.onclick=()=>{draft.text=suggestion.value;draft.corrected='';draft.resultSource='';showStage('write');};checkAgain.onclick=()=>{draft.text=suggestion.value;draft.corrected='';draft.resultSource='';showStage('write');void checkText();};
- const now=()=>win.Date.now();
- function timerLeft(){return timerStarted===null?remaining:Math.max(0,remaining-(now()-timerStarted));}
- function drawTimer(){const left=Math.ceil(timerLeft()/1000);clock.textContent='0:'+String(left).padStart(2,'0');timerButton.textContent=timerStarted!==null?'Pause':remaining===0?'Try again':remaining<30000?'Continue my 30 seconds':'Try my 30 seconds';}
- function tick(){if(timerHandle!==null)win.clearTimeout(timerHandle);timerHandle=null;drawTimer();if(timerStarted===null)return;if(timerLeft()===0){remaining=0;timerStarted=null;drawTimer();status.textContent='Time! Did the main idea fit? Trim extra detail rather than speaking faster.';return;}timerHandle=win.setTimeout(tick,150);}
- function pauseTimer(){if(timerStarted!==null){remaining=timerLeft();timerStarted=null;}if(timerHandle!==null)win.clearTimeout(timerHandle);timerHandle=null;drawTimer();}
- timerButton.onclick=()=>{if(timerStarted!==null){pauseTimer();return;}stopSpeech();if(!remaining)remaining=30000;timerStarted=now();tick();};timerReset.onclick=()=>{pauseTimer();remaining=30000;drawTimer();};
- function stop(){active=false;if(debounce!==null)win.clearTimeout(debounce);debounce=null;stopAI();stopSpeech();pauseTimer();save();}
- if(canSpeak)win.speechSynthesis.addEventListener('voiceschanged',refreshVoices);
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stopSpeech();pauseTimer();}});
- render();return {root,open(){active=true;render();},stop};
+ function play(accent){
+  const voice=voiceForAccent(speech?.getVoices()||[],accent);
+  if(!voice||!input.value.trim())return;
+  stopPlayback();
+  const ticket=generation,chunks=voiceSpeechChunks(input.value.trim());
+  stopButton.hidden=false;
+  function next(){
+   if(ticket!==generation)return;
+   const text=chunks.shift();
+   if(!text){stopButton.hidden=true;return;}
+   const phrase=new win.SpeechSynthesisUtterance(text);
+   phrase.voice=voice;
+   phrase.lang=voice.lang;
+   phrase.onend=next;
+   phrase.onerror=()=>{if(ticket===generation){stopPlayback();status.textContent='Read-aloud stopped. Try again or say your version aloud.';}};
+   speech.speak(phrase);
+  }
+  next();
+ }
+ input.oninput=()=>{stopPlayback();save();refreshVoices();};
+ us.onclick=()=>play('us');
+ uk.onclick=()=>play('uk');
+ stopButton.onclick=stopPlayback;
+ function open(){
+  refreshScene();
+  if(timer===null){
+   speech?.addEventListener('voiceschanged',refreshVoices);
+   timer=win.setInterval(refreshScene,30000);
+  }
+  refreshVoices();
+ }
+ function stop(){
+  stopPlayback();
+  win.clearInterval(timer);
+  timer=null;
+  speech?.removeEventListener('voiceschanged',refreshVoices);
+ }
+ open();
+ return {root,open,stop};
 }
