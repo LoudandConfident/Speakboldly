@@ -723,3 +723,6 @@ html body #portal-studio.studio-open>.studio-room-nav>.button,
 html body main :is(#boldly-notes,#placement) #page-back-arrow:not([hidden]) {
  transform:translateX(min(0px,calc(16px - 6vw)));
 }
+html body:has(#portal-studio:not([hidden])[data-studio-room]:not([data-studio-room="home"]))>#sb-fixed-page-help {
+ display:none!important;
+}
