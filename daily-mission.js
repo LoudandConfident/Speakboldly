@@ -11,6 +11,7 @@ export function initializeDailyMission(doc,win=doc.defaultView){
  const host=doc.querySelector('#daily-mission');if(!host||host.dataset.initialized)return;host.dataset.initialized='true';host.classList.add('daily-seven','daily-illustrated');
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  let state;try{state=readMissionState(win.localStorage);}catch{state={name:'',level:'foundation',days:{}};}
+ let ready;
  let audioGeneration=0;let missionOpen=false;let writing;let day=cairoMissionDate(new win.Date()),playing=false,activeButton=null,mission,renderTicket=0;
  const levelLabel=el('label','Choose your level'),level=el('select');for(const [key,text]of Object.entries(missionLevels)){const option=el('option',text);option.value=key;level.append(option);}level.value=state.level;levelLabel.append(level);
  const voice=accentSelect(doc,'Daily Challenge reading accent'),voiceLabel=el('label','Reading accent');voiceLabel.append(voice);const controls=el('div',null,'daily-reading-controls');controls.append(levelLabel,voiceLabel);
@@ -55,7 +56,8 @@ export function initializeDailyMission(doc,win=doc.defaultView){
  function save(){try{const fresh=readMissionState(win.localStorage);fresh.level=state.level;fresh.name='';writeMissionState(win.localStorage,fresh);state=fresh;status.textContent='';}catch{status.textContent='Your browser could not remember this level. You can still use today’s mission.';}}
  function stop(){audioGeneration++;writing?.stop?.();win.speechSynthesis?.cancel();playing=false;if(activeButton)activeButton.textContent=activeButton.dataset.label||'Listen';activeButton=null;}
  function audioButton(text,spoken,before){const button=el('button',text,'button light small');button.type='button';button.dataset.label=text;button.onclick=async()=>{if(playing&&activeButton===button){stop();return;}stop();before?.();if(!win.speechSynthesis||!win.SpeechSynthesisUtterance){status.textContent='Read-aloud audio is unavailable in this browser. Use the paragraph as your transcript.';return;}const ticket=audioGeneration;activeButton=button;playing=true;button.textContent='Preparing audio…';const selectedVoice=await readyAccentVoice(win.speechSynthesis,voice.value);if(ticket!==audioGeneration||host.hidden||!button.isConnected)return;const speech=new win.SpeechSynthesisUtterance(spoken);speech.lang=voice.value;speech.pitch=1;speech.volume=1;if(selectedVoice){speech.voice=selectedVoice;speech.lang=selectedVoice.lang;}speech.rate=state.level==='foundation'?.94:state.level==='developing'?.98:1;activeButton=button;playing=true;button.textContent='Stop';speech.onend=()=>{if(activeButton===button)stop();};speech.onerror=event=>{if(activeButton!==button)return;stop();if(!['canceled','interrupted'].includes(event.error))status.textContent='Audio could not play. You can still read the paragraph and practise aloud.';};win.speechSynthesis.speak(speech);};return button;}
- async function render(){
+ function render(){ready=renderChallenge();return ready;}
+ async function renderChallenge(){
   const ticket=++renderTicket;stop();writing?.destroy();content.replaceChildren();status.textContent='Loading today’s Daily Challenge…';
   try{const loaded=await dailyMissionSet(day,state.level);if(ticket!==renderTicket)return;mission={...loaded,paragraphs:loaded.paragraphs};mission.transcript=mission.paragraphs.join(' ');status.textContent='';}
   catch(error){if(ticket!==renderTicket)return;status.textContent='Today’s mission could not load. Check your connection and try again.';const retry=el('button','Try again','button small');retry.type='button';retry.onclick=render;content.append(retry);return;}
@@ -165,7 +167,5 @@ export function initializeDailyMission(doc,win=doc.defaultView){
  function leaveMission(){stop();if(!missionOpen)return;missionOpen=false;removeSavedAnswers();render();}
  function rollover(){const today=cairoMissionDate(new win.Date());if(today===day)return false;day=today;renderIdiom();status.textContent='';render();return true;}
  level.onchange=()=>{state.level=level.value;save();render();};doc.addEventListener('daily-mission-open',()=>{missionOpen=true;rollover();});doc.addEventListener('daily-mission-pause',leaveMission);doc.addEventListener('student-portal-locking',leaveMission);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stop();else rollover();});win.addEventListener('hashchange',()=>{rollover();if(!win.location.hash.startsWith('#students-portal'))leaveMission();});
- let timer;const startTimer=()=>{if(timer==null)timer=win.setInterval(()=>{if(!doc.hidden)rollover();},30000);};startTimer();win.addEventListener('pageshow',()=>{rollover();startTimer();});win.addEventListener('pagehide',()=>{leaveMission();win.clearInterval(timer);timer=null;});render();return {refresh:rollover};
+ let timer;const startTimer=()=>{if(timer==null)timer=win.setInterval(()=>{if(!doc.hidden)rollover();},30000);};startTimer();win.addEventListener('pageshow',()=>{rollover();startTimer();});win.addEventListener('pagehide',()=>{leaveMission();win.clearInterval(timer);timer=null;});render();return {refresh:rollover,open(){missionOpen=true;rollover();return ready;}};
 }
-if(typeof document!=='undefined')initializeDailyMission(document);
-

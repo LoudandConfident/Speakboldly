@@ -145,6 +145,6 @@ export function initializeMonthlyLearning(doc){
  }catch{if(request===ticket){if(!root.children.length)render(page);const status=root.querySelector(':scope>.culture-status');if(status)status.textContent='Could not check for updated content. Showing the available selection; reopen Culture Corner to retry.';}}finally{win.clearTimeout(timeout);if(request===ticket)pending=false;}}
  function tick(){if(!doc.hidden&&!root.hidden)refresh();}function start(){win.clearInterval(timer);timer=win.setInterval(tick,60000);}
  doc.addEventListener('culture-films-published',()=>{filmCheck=0;if(!root.hidden)void refreshFilms();});doc.addEventListener('visibilitychange',tick);doc.addEventListener('speak-boldly-app-resume',tick);doc.addEventListener('native-english-published',()=>{lastChecked=0;if(!root.hidden)refresh(true);});win.addEventListener('pagehide',()=>win.clearInterval(timer));win.addEventListener('pageshow',start);start();
- return {open(){view=history.current();void refreshFilms();return refresh();},lock(){ticket++;pending=false;current='';stamp='';lastChecked=0;view=0;showPage=null;root.querySelector('.clear-english-reading')?.destroy?.();root.querySelector('.novel-reader')?._closeReader?.();root.replaceChildren();}};
+ return {open(){view=history.current();return Promise.all([refreshFilms(),refresh()]);},lock(){ticket++;pending=false;current='';stamp='';lastChecked=0;view=0;showPage=null;root.querySelector('.clear-english-reading')?.destroy?.();root.querySelector('.novel-reader')?._closeReader?.();root.replaceChildren();}};
 }
 

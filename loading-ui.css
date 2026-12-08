@@ -7,3 +7,8 @@
 .whatsapp-contact:disabled,.join-sb-whatsapp:disabled,#booking-whatsapp:disabled{opacity:.55;cursor:default}
 
 .sb-loading[hidden]{display:none!important}
+
+.book-opening-indicator {
+ position:fixed;
+ inset:0;
+}

@@ -179,7 +179,7 @@ export function initializeGallery(doc, win) {
   reflection.replaceChildren(...(details.paragraphs||[details.reflection,dailyPractice[index]]).map(text=>{const paragraph=doc.createElement('p');if(text.startsWith('Cambridge Dictionary meaning')){const definition=doc.createElement('em');definition.textContent=text;paragraph.append(definition);}else paragraph.textContent=text;return paragraph;}));
  }
  const staticShared=dailyQuotes.some(q=>q.image.split('/').pop().replace(/\.(?:png|webp)$/,'')===new URL(win.location.href).searchParams.get('motivation-entry'));
- const check=()=>staticShared?Promise.resolve():refreshMotivationSettings(doc,{force:restored}).then(()=>{restored=false;ready=true;day=null;refresh();try{win.localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),settings:motivationSettings()}));}catch{}});check();doc.addEventListener('daily-motivation-settings-changed',()=>{day=null;refresh();});
+ const check=()=>staticShared?Promise.resolve():refreshMotivationSettings(doc,{force:restored}).then(()=>{restored=false;ready=true;day=null;refresh();try{win.localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),settings:motivationSettings()}));}catch{}});const initialCheck=check().catch(()=>{});doc.addEventListener('daily-motivation-settings-changed',()=>{day=null;refresh();});
  let interval;
  function start() { win.clearInterval(interval); interval = win.setInterval(()=>{refresh();if(!doc.hidden&&!page.hidden)check();}, 60000); refresh(); }
  start();
@@ -187,7 +187,8 @@ export function initializeGallery(doc, win) {
  doc.addEventListener('visibilitychange', () => { if (!doc.hidden&&!page.hidden) {refresh();check();} });
  win.addEventListener('pagehide', () => win.clearInterval(interval));
  win.addEventListener('pageshow', start);
+ return initialCheck;
 }
-if (typeof document !== 'undefined') initializeGallery(document, window);
+export const pageReady=typeof document==='undefined'?null:initializeGallery(document,window);
 
 

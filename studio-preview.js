@@ -1,4 +1,4 @@
-import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
+import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
 import {createStudioConversation} from './studio-conversation.js?v=fresh-practice-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomArt={
@@ -16,8 +16,7 @@ export function initializeStudioPreview(doc){
   if(step==='home'){showHome(true);return;}
   const key=step==='voice-review'?'voice':step==='shorter'?'story':step;
   if(active!==key){
-   void enterRoom(key);
-   return;
+   return enterRoom(key);
   }
   if(key==='voice'){
    voice?.showReview(step==='voice-review');
@@ -57,12 +56,12 @@ export function initializeStudioPreview(doc){
   if(key==='roleplay'){if(!conversation){conversation=createStudioConversation(doc);roleHost.append(conversation.root);}else conversation.open();return;}
   if(key==='story'){
    const host=storyHosts.get(key),ready=storyControllers.get(key);if(ready){ready.open();return;}
-   host.replaceChildren(el('p','Opening your story…','studio-room-loading'));
+   host.replaceChildren(el('p','Loading your story…','studio-room-loading sb-loading'));
    try{storyModule||=import('./studio-story-room.js?v=fresh-practice-1');const {createStudioStoryRoom}=await storyModule;if(ticket!==selection||active!==key||root.hidden)return;const controller=createStudioStoryRoom(doc);storyControllers.set(key,controller);host.replaceChildren(controller.root);}
    catch{storyModule=null;if(ticket===selection)host.replaceChildren(el('p','This story could not load. Go back and try again.','studio-room-loading'));}return;
   }
   if(voice){voice.open();return;}
-  voiceHost.replaceChildren(el('p','Opening Voice Lab…','studio-room-loading'));
+  voiceHost.replaceChildren(el('p','Loading Voice Lab…','studio-room-loading sb-loading'));
   try{voiceModule||=import('./studio-voice-lab.js?v=live-words-1');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
   catch{voiceModule=null;if(ticket===selection)voiceHost.replaceChildren(el('p','Voice Lab could not load. Go back and try opening it again.','studio-room-loading'));}
  }
@@ -87,5 +86,5 @@ export function initializeStudioPreview(doc){
   root.append(roomNav,home,frame);
  }
  new win.MutationObserver(()=>{if(root.hidden){closeActive();restoreTitle();}}).observe(root,{attributes:true,attributeFilter:['hidden']});
- return {open(){if(!built)build();showHome();if(history.current()!=='home'){showStep(history.current());return;}const requested=({'voice-lab':'voice','roleplay-room':'roleplay','story-studio':'story','story-room':'story','say-it-shorter':'story'})[new URL(win.location.href).searchParams.get('room')];if(!directRoomOpened&&requested){directRoomOpened=true;history.visit(requested);}},lock(){closeActive();restoreTitle();}};
+ return {open(){if(!built)build();showHome();if(history.current()!=='home')return showStep(history.current());const requested=({'voice-lab':'voice','roleplay-room':'roleplay','story-studio':'story','story-room':'story','say-it-shorter':'story'})[new URL(win.location.href).searchParams.get('room')];if(!directRoomOpened&&requested){directRoomOpened=true;return history.visit(requested);}},lock(){closeActive();restoreTitle();}};
 }

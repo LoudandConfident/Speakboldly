@@ -11,9 +11,46 @@ export function initializeStudentBooking(doc){
  const el=(tag,value)=>{const n=doc.createElement(tag);n.textContent=value;return n;};
  let token='',kind='',month=today().slice(0,7),epoch=0,loadId=0,requestId=null,busy=false,sent=false,programs=[],programDurations={},paymentEmail='',selectedDay,openPending=null,refreshing=false,preferredRoutine=null;
  const accessKey='sb-calendar-access-v1:'+endpoint;
+ let accessPending=null;
+ const monthRequests=new Map();
  const readCache=key=>{try{const saved=JSON.parse(win.localStorage.getItem(key)||'null');return saved?.expires>Date.now()?saved:null;}catch{return null;}};
  const saveCache=(key,data,ttl)=>{try{win.localStorage.setItem(key,JSON.stringify({expires:Date.now()+ttl,data}));}catch{}};
  const clearAccess=()=>{try{win.localStorage.removeItem(accessKey);}catch{}};
+ function calendarAccess(){
+  const cached=readCache(accessKey)?.data;
+  if(cached?.token&&Number(cached.registrationVersion)===1)return Promise.resolve(cached);
+  accessPending ||= call('studentBookingLogin',{public:true}).then(data=>{
+   if(Number(data.registrationVersion)!==1)throw Error('Your instructor needs to deploy the updated registration script first.');
+   if(!data.token)throw Error('Calendar access could not be confirmed. Please try again.');
+   saveCache(accessKey,data,7*60*60*1000);
+   return data;
+  }).finally(()=>{accessPending=null;});
+  return accessPending;
+ }
+ const completeMonth=(data,month)=>data?.month===month&&Array.isArray(data.days)&&
+  data.days.every(day=>Array.isArray(day.slots))&&typeof data.today==='string'&&typeof data.windowEnd==='string';
+ function calendarMonth(accessToken,kind,month,course,{force=false}={}){
+  const program=['session','workshop'].includes(kind)?course:'';
+  const key='sb-calendar-month-v1:'+endpoint+':'+kind+':'+month+':'+program;
+  if(!force){
+   const data=readCache(key)?.data;
+   if(completeMonth(data,month))return Promise.resolve(data);
+  }
+  if(!monthRequests.has(key)){
+   const request=call('studentBookingCalendar',{token:accessToken,kind,month,program}).then(data=>{
+    if(!completeMonth(data,month))throw Error('The calendar response was incomplete. Please try again.');
+    saveCache(key,data,120000);
+    return data;
+   }).finally(()=>monthRequests.delete(key));
+   monthRequests.set(key,request);
+  }
+  return monthRequests.get(key);
+ }
+ async function warm(){
+  if(win.navigator.connection?.saveData||/^(?:slow-)?2g$/.test(win.navigator.connection?.effectiveType||''))return;
+  const data=await calendarAccess();
+  await calendarMonth(data.token,'session',today().slice(0,7),'');
+ }
  function consumeRequestedCourse(){try{const linked=requestedCourseRoutine(win.location.search),chosen=win.sessionStorage.getItem('speak-boldly-booking-course')||linked.course,raw=win.sessionStorage.getItem('speak-boldly-booking-routine')||(linked.sessionsPerWeek?JSON.stringify(linked):'');if(chosen){preferredRoutine=null;if(programs.includes(chosen))courseChoice.value=chosen;}if(raw){const routine=JSON.parse(raw);if(routine?.course===courseChoice.value&&courseChoice.value==='General English — 8 sessions'&&[2,3].includes(routine.sessionsPerWeek))preferredRoutine=routine.sessionsPerWeek;}win.sessionStorage.removeItem('speak-boldly-booking-course');win.sessionStorage.removeItem('speak-boldly-booking-routine');}catch{} }
  function routineLabel(){return preferredRoutine===3?'Three times a week':preferredRoutine===2?'Twice a week':'';}
 
@@ -29,7 +66,7 @@ export function initializeStudentBooking(doc){
  for(const b of [previous,next]){b.type='button';b.className='button light small';}
  previous.disabled=next.disabled=true;previous.setAttribute('aria-label','Previous booking month');next.setAttribute('aria-label','Next booking month');toolbar.append(previous,heading,next);
  const weekdays=el('div',''),grid=el('div','');weekdays.className='booking-weekdays';grid.className='booking-month-grid';for(const d of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])weekdays.append(el('span',d));const legend=el('p','A dot marks days with available times. All times are in Cairo.');legend.className='booking-month-legend';const agenda=el('section','');agenda.className='booking-day-agenda';agenda.setAttribute('aria-label','Times for your selected date');content.append(toolbar,weekdays,grid,legend,agenda);
- for(const [id,label,duration]of [['session','Session','60–90'],['placement','Placement test',30]]){const b=el('button',label+' · '+duration+' minutes');b.type='button';b.className='button light';b.dataset.bookingType=id;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(busy)return;kind=id;courseLabel.hidden=true;types.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));content.hidden=false;load();};types.append(b);}
+ for(const [id,label,duration]of [['session','Session','60–90'],['placement','Placement test',30]]){const b=el('button',label+' · '+duration+' minutes');b.type='button';b.className='button light';b.dataset.bookingType=id;b.setAttribute('aria-pressed','false');b.onclick=()=>chooseType(id);types.append(b);}
  const guidance=el('p','');guidance.className='booking-start-guidance';guidance.innerHTML='<strong>New to General English?</strong> Choose Placement test · 30 minutes. Complete <a href="/assessments/">both free online tests</a> before your appointment. <strong>Already enrolled?</strong> Choose Session. All times are in Cairo.';
  root.replaceChildren(appointmentHeading,guidance,types,courseLabel,chosenCourseNote,status,retry,content);
  const slotRequest=initializeSlotRequest(doc,{endpoint,today,getKind:()=>kind});const alternative=el('div','');alternative.className='detail-actions';alternative.append(el('p','Can’t find a time that works?'),slotRequest.button);root.append(alternative);
@@ -69,9 +106,74 @@ export function initializeStudentBooking(doc){
   const selected=data.days.find(day=>day.date===selectedDay?.date&&day.available)||data.days.find(day=>day.available&&day.slots.some(slot=>slot.status==='available'))||data.days.find(day=>day.available)||data.days[0];if(selected)showDay(selected);else agenda.replaceChildren(el('p','No dates are available this month.'));
  }
 
- async function load(){if(!kind||!token||busy)return;appointmentHeading.textContent=kind==='placement'?'Book your 30-minute placement':'Book your session';types.querySelector('[data-booking-type=session]').textContent=sessionTypeLabel();chosenCourseNote.hidden=kind!=='session'||!courseChoice.value;chosenCourseNote.textContent=courseChoice.value?bookingProgramLabel(courseChoice.value)+(preferredRoutine?' · '+routineLabel()+' · preferred routine':''):'';if(month<today().slice(0,7))month=today().slice(0,7);const current=epoch,version=++loadId;retry.hidden=true;refreshing=true;content.setAttribute('aria-busy','true');status.textContent='Updating available times…';const monthKey='sb-calendar-month-v1:'+endpoint+':'+kind+':'+month+':'+courseChoice.value;try{const cached=readCache(monthKey);if(cached?.data?.month===month&&Array.isArray(cached.data.days)&&cached.data.days.every(day=>Array.isArray(day.slots)))draw(cached.data);const data=await call('studentBookingCalendar',{kind,month,program:['session','workshop'].includes(kind)?courseChoice.value:''});if(current!==epoch||version!==loadId)return;refreshing=false;draw(data);saveCache(monthKey,data,120000);status.textContent='Book until '+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(data.windowEnd+'T12:00:00Z'))+'. Your instructor confirms each request before the time is reserved.';}catch(e){if(current===epoch&&version===loadId){status.textContent=e.message;retry.hidden=false;if(/access expired/i.test(e.message)){token='';clearAccess();}}}finally{if(current===epoch&&version===loadId){content.setAttribute('aria-busy','false');}}}
- function chooseRequestedType(){let stored='';try{stored=win.sessionStorage.getItem('speak-boldly-booking-type');win.sessionStorage.removeItem('speak-boldly-booking-type');}catch{}const requested=requestedBookingType({requested:root.dataset.requestedBookingType,stored,search:win.location.search});delete root.dataset.requestedBookingType;if(!requested)return false;types.querySelector('[data-booking-type='+requested+']').click();return true;}
- async function openCalendar(){if(token){consumeRequestedCourse();if(chooseRequestedType())return;if(kind)await load();return;}const current=epoch;status.textContent='Connecting to the calendar…';retry.hidden=true;content.hidden=false;content.setAttribute('aria-busy','true');types.querySelectorAll('button').forEach(button=>button.disabled=true);try{const cachedAccess=readCache(accessKey);const data=cachedAccess?.data||await call('studentBookingLogin',{public:true});if(current!==epoch)return;if(Number(data.registrationVersion)!==1)throw new Error('Your instructor needs to deploy the updated registration script first.');if(!data.token)throw Error('Calendar access could not be confirmed. Please try again.');if(!cachedAccess)saveCache(accessKey,data,7*60*60*1000);token=data.token;programs=(data.programs||[]).filter(item=>!/workshop/i.test(item));programDurations=data.programDurations||{};courseChoice.replaceChildren(new win.Option('',''));for(const item of programs)courseChoice.append(new win.Option(bookingProgramLabel(item),item));consumeRequestedCourse();types.querySelector('[data-booking-type=session]').textContent='Session · 60–90 minutes';paymentEmail='billing@speakboldly.space';status.textContent='';types.querySelectorAll('button').forEach(button=>button.disabled=false);if(chooseRequestedType())return;if(!kind){kind='session';types.querySelector('[data-booking-type=session]').setAttribute('aria-pressed','true');}await load();}catch(e){if(current===epoch){status.textContent=e.message;retry.hidden=false;}}finally{if(current===epoch){types.querySelectorAll('button').forEach(button=>button.disabled=false);content.setAttribute('aria-busy','false');}}}
+ function chooseType(value){
+  if(!value||busy)return;
+  kind=value;
+  courseLabel.hidden=true;
+  types.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.bookingType===kind)));
+  return load();
+ }
+ async function load({force=false}={}){
+  if(!kind||!token||busy)return;
+  appointmentHeading.textContent=kind==='placement'?'Book your 30-minute placement':'Book your session';
+  types.querySelector('[data-booking-type=session]').textContent=sessionTypeLabel();
+  chosenCourseNote.hidden=kind!=='session'||!courseChoice.value;
+  chosenCourseNote.textContent=courseChoice.value?bookingProgramLabel(courseChoice.value)+(preferredRoutine?' · '+routineLabel()+' · preferred routine':''):'';
+  if(month<today().slice(0,7))month=today().slice(0,7);
+  const current=epoch,version=++loadId;
+  retry.hidden=true;
+  refreshing=true;
+  content.hidden=true;
+  content.setAttribute('aria-busy','true');
+  status.textContent='Loading available times…';
+  try{
+   const data=await calendarMonth(token,kind,month,courseChoice.value,{force});
+   if(current!==epoch||version!==loadId)return;
+   refreshing=false;
+   draw(data);
+   content.hidden=false;
+   status.textContent='Book until '+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(data.windowEnd+'T12:00:00Z'))+'. Your instructor confirms each request before the time is reserved.';
+  }catch(error){
+   if(current!==epoch||version!==loadId)return;
+   refreshing=false;
+   status.textContent=error.message;
+   retry.hidden=false;
+   if(/access expired/i.test(error.message)){token='';clearAccess();}
+  }finally{
+   if(current===epoch&&version===loadId)content.setAttribute('aria-busy','false');
+  }
+ }
+ function takeRequestedType(){
+  let stored='';
+  try{stored=win.sessionStorage.getItem('speak-boldly-booking-type');win.sessionStorage.removeItem('speak-boldly-booking-type');}catch{}
+  const requested=requestedBookingType({requested:root.dataset.requestedBookingType,stored,search:win.location.search});
+  delete root.dataset.requestedBookingType;
+  return requested;
+ }
+ async function openCalendar(){
+  const current=epoch;
+  status.textContent='Connecting to the calendar…';
+  retry.hidden=true;
+  types.querySelectorAll('button').forEach(button=>button.disabled=true);
+  try{
+   if(!token){
+    const data=await calendarAccess();
+    if(current!==epoch)return;
+    token=data.token;
+    programs=(data.programs||[]).filter(item=>!/workshop/i.test(item));
+    programDurations=data.programDurations||{};
+    courseChoice.replaceChildren(new win.Option('',''));
+    for(const item of programs)courseChoice.append(new win.Option(bookingProgramLabel(item),item));
+    paymentEmail='billing@speakboldly.space';
+   }
+   consumeRequestedCourse();
+   await chooseType(takeRequestedType()||kind||'session');
+  }catch(error){
+   if(current===epoch){status.textContent=error.message;retry.hidden=false;}
+  }finally{
+   if(current===epoch)types.querySelectorAll('button').forEach(button=>button.disabled=false);
+  }
+ }
  function open(){if(openPending)return openPending;const pending=openCalendar();openPending=pending;pending.finally(()=>{if(openPending===pending)openPending=null;});return pending;}
  function shift(n){if(busy)return;const [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);load();}
  previous.onclick=()=>shift(-1);next.onclick=()=>shift(1);
@@ -79,8 +181,8 @@ export function initializeStudentBooking(doc){
   try{const result=await call('studentRegisterSlot',payload);if(current!==epoch)return;sent=true;submit.textContent='Request received';note.textContent='Request received. Awaiting instructor approval. This time is not reserved yet.'+(kind==='trial'?'':' Please send your payment screenshot to '+paymentEmail+'.');status.textContent='Your registration request is awaiting instructor approval.';if(['failed','delivery_unknown'].includes(result.notificationStatus))note.textContent+=' Your request is saved in the instructor dashboard; the notification email may be delayed.';showSubmissionSuccess(doc,{isCurrent:()=>current===epoch&&dialog.open,onReturn:()=>dialog.close()});}
   catch(e){if(current===epoch){note.textContent=e.message;form.querySelectorAll('input,select,button').forEach(n=>n.disabled=false);program.disabled=kind==='session';}}finally{if(current===epoch){busy=false;close.disabled=false;}}
  };
- const refreshVisible=()=>{if(!doc.hidden&&token&&!root.hidden&&!dialog.open)load();};doc.addEventListener('calendar-availability-changed',refreshVisible);doc.addEventListener('visibilitychange',refreshVisible);
+ const refreshVisible=force=>{if(!doc.hidden&&token&&!root.hidden&&!dialog.open)load({force});};doc.addEventListener('calendar-availability-changed',()=>refreshVisible(true));doc.addEventListener('visibilitychange',()=>refreshVisible(false));
  function lock(){slotRequest.lock();openPending=null;refreshing=false;retry.hidden=true;agenda.replaceChildren();epoch++;loadId++;token='';kind='';month=today().slice(0,7);preferredRoutine=null;requestId=null;selectedDay=null;busy=false;sent=false;form.reset();if(dialog.open)dialog.close();close.disabled=false;content.hidden=true;courseLabel.hidden=true;grid.replaceChildren();status.textContent='';note.textContent='';types.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed','false'));}
- return{lock,open};
+ return{lock,open,warm};
 }
 

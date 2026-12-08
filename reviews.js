@@ -153,8 +153,8 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
  doc.addEventListener('reviews-changed',()=>load({force:true}));
  doc.defaultView.addEventListener('hashchange',()=>{if(doc.defaultView.location.hash === '#reviews'){scheduleFit();load();}});
  try{const cached=JSON.parse(doc.defaultView.localStorage.getItem(cacheKey)||'null');if(connected()&&Array.isArray(cached?.reviews)&&cached.reviews.every(review=>review&&typeof review.id==='string'&&typeof review.message==='string')){reviews=cached.reviews;lastLoaded=Number(cached.savedAt)||0;if(lastLoaded>Date.now())lastLoaded=0,hasLiveResponse=false;render();listStatus.textContent=reviews.length?'':'Be the first to share your experience.';}}catch{}
- if(!reviews.length){doc.defaultView.fetch(new URL('./content/public-reviews.json',import.meta.url)).then(r=>r.ok?r.json():null).then(data=>{if(hasLiveResponse||reviews.length||!Array.isArray(data?.reviews))return;reviews=data.reviews.filter(r=>r&&typeof r.id==='string'&&typeof r.message==='string');if(reviews.length){render();listStatus.textContent='';}}).catch(()=>{});}
- if(doc.defaultView.location.hash==='#reviews')load();
- return {load};
+ const snapshot=!reviews.length?doc.defaultView.fetch(new URL('./content/public-reviews.json',import.meta.url)).then(r=>r.ok?r.json():null).then(data=>{if(hasLiveResponse||reviews.length||!Array.isArray(data?.reviews))return;reviews=data.reviews.filter(r=>r&&typeof r.id==='string'&&typeof r.message==='string');if(reviews.length){render();listStatus.textContent='';}}).catch(()=>{}):null;
+ const ready=Promise.all([snapshot,doc.defaultView.location.hash==='#reviews'?load():null]);
+ return {load,ready};
 }
-if (typeof document !== 'undefined') initializeReviews(document);
+export const pageReady=typeof document==='undefined'?null:initializeReviews(document)?.ready;

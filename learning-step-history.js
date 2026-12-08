@@ -10,7 +10,7 @@ export function createLearningStepHistory(doc, panel, initialStep, render) {
   if(isCurrent()&&current()!==step){
    win.history.pushState({...win.history.state,learningStep:{panel,step}},'');
   }
-  render(step);
+  return render(step);
  }
  function back() {
   if(!isCurrent()||current()===initialStep)return false;
