@@ -91,3 +91,8 @@ html body main #home[data-view] .hero-copy .home-kicker{position:absolute!import
  html body main #home[data-view] .home-bottom-row>.beyond-entry {opacity:0;pointer-events:none}
  html body main #home[data-view] .home-bottom-row:is(:hover,:focus-within)>.beyond-entry {opacity:1;pointer-events:auto}
 }
+
+/* Raise both lines of homepage copy together. */
+html body main #home[data-view] .hero-copy :is(.home-kicker,.home-slogan) {
+ translate:0 calc(-1 * clamp(7px,1vw,12px));
+}
