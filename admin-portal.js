@@ -16,7 +16,7 @@ import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=motiva
 import {refreshMotivationSettings} from './motivation-settings.js';
 import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=toolbar-v2';
-import {initializeNativeEnglishEditor} from './native-english-editor.js?v=on-demand-105';
+import {initializeNativeEnglishEditor} from './native-english-editor.js?v=fortnight-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-requests-105';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=route-safe-2';

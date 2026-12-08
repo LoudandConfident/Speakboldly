@@ -8,6 +8,7 @@ export const FILM_ARTWORK={
  'Pride and Prejudice':{poster:'https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak%3D/v3/t/assets/p14418_p_v8_ae.jpg',cast:'Greer Garson and Laurence Olivier'}
 };
 const MODERN_FILM_ARTWORK={
+ 'Little Women:2019':{poster:'https://image.tmdb.org/t/p/w500/yn5ihODtZ7ofn8pDYfxCmxh8AXI.jpg'},
  'The Muppet Christmas Carol:1992':{poster:'https://lumiere-a.akamaihd.net/v1/images/p_themuppetchristmascarol_19640_76856619.jpeg'},
  'The Secret Garden:2020':{poster:'https://www.impawards.com/intl/uk/2020/posters/secret_garden.jpg'},
  'Christopher Robin:2018':{poster:'https://lumiere-a.akamaihd.net/v1/images/christopher-robin-poster-1_bab17c1c.jpeg'},

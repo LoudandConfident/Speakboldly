@@ -1,6 +1,6 @@
 export function filmFortnight(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=t=>parts.find(p=>p.type===t).value;
- return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-11-02T00:00:00Z'))/604800000);
+ return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-11-02T00:00:00Z'))/1209600000);
 }
 export const CULTURE_FILMS=[
  {title:'Finding Nemo',year:'2003',genre:'Animation · family adventure · A2–B1',language:'American English · asking for help, directions and reassurance.',brief:'A cautious clownfish travels across the ocean to find his son. Listen for friendly requests and short everyday exchanges.',art:2,suitability:{verified:true,source:'https://kids-in-mind.com/f/findingnemo.htm',note:'G · some scenes of peril and separation.'}},
@@ -9,7 +9,29 @@ export const CULTURE_FILMS=[
  {title:'The Muppet Christmas Carol',year:'1992',genre:'Live-action musical comedy · B1–B2',language:'British and American English · storytelling, expressive dialogue and songs.',brief:'The Muppets retell Charles Dickens’s story of Scrooge. Notice how tone of voice expresses kindness, surprise and regret.',art:3,suitability:{verified:true,source:'https://kids-in-mind.com/m/muppet_christmas_carol_1992__010.htm',note:'G · ghost scenes may frighten younger viewers.'}}
 ];
 export const MODERN_ADAPTATION={title:'The Secret Garden',year:'2020',genre:'Book adaptation · B1–B2',language:'British English · descriptions, encouragement and friendship.',brief:'A modern adaptation of Frances Hodgson Burnett’s classic novel. Compare how film dialogue and visual details build a world with the way a novel describes it.',suitability:{verified:true,source:'https://childrenandmedia.org.au/movie-reviews/movies/the-secret-garden-2020',note:'PG · grief and some frightening scenes.'}};
-export function cultureFilms(now=new Date(),settings={}){if(settings.mode==='manual'&&Array.isArray(settings.films)&&settings.films.length===2){const reviewed=settings.films.map(f=>CULTURE_FILMS.find(known=>known.title===f.title&&known.year===f.year));if(reviewed.every(Boolean))return reviewed;}const offset=((filmFortnight(now)%2)+2)%2*2;return CULTURE_FILMS.slice(offset,offset+2);}
+const ALTERNATE_ADAPTATION={
+ title:'Little Women',year:'2019',genre:'Book adaptation · B1–B2',
+ language:'American English · family conversations, disagreement and storytelling.',
+ brief:'The March sisters follow different paths while trying to stay close as a family. Listen for how each sister talks about her hopes and choices.',
+ suitability:{verified:true,source:'https://www.commonsensemedia.org/movie-reviews/little-women-2019',note:'PG · grief and mild peril.'}
+};
+function manualFilmPair(settings){
+ if(settings.mode!=='manual'||!Array.isArray(settings.films)||settings.films.length!==2)return null;
+ const reviewed=settings.films.map(film=>CULTURE_FILMS.find(known=>known.title===film?.title&&known.year===film?.year));
+ return reviewed.every(Boolean)&&reviewed[0]!==reviewed[1]?reviewed:null;
+}
+export function cultureFilms(now=new Date(),settings={}){
+ const offset=((filmFortnight(now)%2)+2)%2*2;
+ return manualFilmPair(settings)||CULTURE_FILMS.slice(offset,offset+2);
+}
+export function cultureFilmLineup(now=new Date(),settings={}){
+ const alternate=((filmFortnight(now)%2)+2)%2===1;
+ const selected=manualFilmPair(settings);
+ const pair=selected
+  ? (alternate?CULTURE_FILMS.filter(film=>!selected.includes(film)):selected)
+  : cultureFilms(now);
+ return {adaptation:alternate?ALTERNATE_ADAPTATION:MODERN_ADAPTATION,films:pair};
+}
 export function validateCultureFilms(input){
  if(!Array.isArray(input)||input.length!==2)throw Error('Choose two films: one light or animated, and one regular film.');
  return input.map(item=>{const out={};for(const [key,max]of [['title',150],['year',4],['genre',150],['language',500],['brief',1000]]){if(typeof item?.[key]!=='string'||!item[key].trim()||item[key].trim().length>max)throw Error('Check the film '+key+'.');out[key]=item[key].trim();}if(!/^\d{4}$/.test(out.year))throw Error('Use a four-digit release year.');out.art=Number.isInteger(item.art)&&item.art>=0&&item.art<=3?item.art:0;return out;});
