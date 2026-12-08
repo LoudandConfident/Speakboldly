@@ -34,6 +34,14 @@
 .sb-series-cover[data-series="building-connections"] {--cover-main:#116766;--cover-dark:#113e47;--cover-accent:#b6e5db;--cover-photo-pos:100% 0%}
 .sb-series-cover[data-series="beyond-the-basics"] {--cover-main:#2354a1;--cover-dark:#10294f;--cover-accent:#b8d8ff;--cover-photo-pos:0% 100%}
 .sb-series-cover[data-series="everyday-confidence"] {--cover-main:#483985;--cover-dark:#281f49;--cover-accent:#d5c4fb;--cover-photo-pos:100% 100%}
+.sb-series-cover[data-series="finding-your-voice"] { --cover-main:#78469a;--cover-dark:#3d2b52;--cover-accent:#e4daeb }
+.sb-series-cover[data-series="expanding-horizons"] { --cover-main:#9c3966;--cover-dark:#4b263e;--cover-accent:#ebd7e0 }
+.sb-series-cover[data-series="speak-with-confidence"] { --cover-main:#942e40;--cover-dark:#48222f;--cover-accent:#ead5d9 }
+.sb-series-cover[data-series="communicate-with-impact"] { --cover-main:#a4472e;--cover-dark:#582f2a;--cover-accent:#f2dcd6 }
+.sb-series-cover[data-series="advanced-expression"] { --cover-main:#87591c;--cover-dark:#564023;--cover-accent:#f1e5d3 }
+.sb-series-cover[data-series="master-your-voice"] { --cover-main:#58652d;--cover-dark:#373e2c;--cover-accent:#e1e4d7 }
+.sb-series-cover[data-series="language-without-limits"] { --cover-main:#263d5b;--cover-dark:#1d2839;--cover-accent:#d4d8de }
+.sb-series-cover[data-series="beyond-fluency"] { --cover-main:#393a44;--cover-dark:#21232c;--cover-accent:#d6d6d7 }
 .sb-series-brand,.sb-series-level,.sb-series-title,.sb-series-type {position:relative;z-index:1}
 .sb-series-brand {font-size:clamp(9px,5.5cqi,25px);font-weight:650;text-transform:uppercase;line-height:1.12;letter-spacing:.025em}
 .sb-series-level {margin-top:.35em;color:var(--cover-accent);font-size:clamp(8px,4.5cqi,19px);line-height:1.15}

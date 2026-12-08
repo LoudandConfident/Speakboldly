@@ -1,4 +1,4 @@
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=book-world-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=session-books-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=hub-148';
 import {deferredController} from './deferred-controller.js?v=section-reopen-1';
@@ -10,7 +10,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=studio-reader-2027').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=session-books-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);

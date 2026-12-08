@@ -6,10 +6,11 @@ import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('./google-sheets/clients/StudentBookAccess.gs',import.meta.url),'utf8');
 const first=Buffer.alloc(32,1).toString('base64');
 const second=Buffer.alloc(32,2).toString('base64');
+const twelfth=Buffer.alloc(32,12).toString('base64');
 function access(extras={}){
  const properties={
   SB_FIRST_STEPS_V1_KEY:first,
-  SB_SERIES_BOOK_KEYS_V1:JSON.stringify({'building-connections-v1':second})
+  SB_SERIES_BOOK_KEYS_V1:JSON.stringify({'building-connections-v1':second,'beyond-fluency-v1':twelfth})
  };
  const ctx=runInNewContext(source+'\nsbStudentBookAccess',{
   PropertiesService:{getScriptProperties:()=>({getProperty:name=>properties[name]})},
@@ -49,4 +50,13 @@ test('the deployed enrolled-folder flow requires an enrolled grant at the matchi
  });
  assert.equal(request({book:'first-steps-v1',hubGrants:{'material:1':'current-level-1'}}).contentKey,first);
  assert.throws(()=>request({book:'building-connections-v1',hubGrants:{'material:2':'current-level-1'}}),/enrolled Level 2/);
+});
+
+test('the final level uses its own enrollment grant and key',()=>{
+ const request=access({sbHubVerifiedGrant:(level,token)=>token===level+'-verified'?{enrollment:true}:null});
+ const book='beyond-fluency-v1';
+ assert.throws(()=>request({book,hubGrants:{'material:12':'material:11-verified'}}),/enrolled Level 12/);
+ const hubGrants={'material:12':'material:12-verified'};
+ assert.equal(request({book,hubGrants,checkOnly:true}).contentKey,undefined);
+ assert.equal(request({book,hubGrants}).contentKey,twelfth);
 });

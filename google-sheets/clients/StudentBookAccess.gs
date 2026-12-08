@@ -1,5 +1,9 @@
 function sbStudentBookAccess(data) {
-  const versions = ['first-steps-v1','building-connections-v1','beyond-the-basics-v1','everyday-confidence-v1'];
+  const versions = [
+    'first-steps-v1', 'building-connections-v1', 'beyond-the-basics-v1', 'everyday-confidence-v1',
+    'finding-your-voice-v1', 'expanding-horizons-v1', 'speak-with-confidence-v1', 'communicate-with-impact-v1',
+    'advanced-expression-v1', 'master-your-voice-v1', 'language-without-limits-v1', 'beyond-fluency-v1'
+  ];
   const index = versions.indexOf(data.book);
   if (index < 0) throw Error('Choose a valid Student Book.');
   const level = 'material:' + (index + 1);

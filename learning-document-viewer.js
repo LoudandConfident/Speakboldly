@@ -1,6 +1,6 @@
 import {publicDocumentUrl} from './public-document-url.js?v=custom-domain';
 import {renderPdf} from './portal-document.js?v=studio-reader-2027';
-import {openStudentBook,studentBookStyle} from './student-book.js?v=studio-reader-2027';
+import {openStudentBook,studentBookStyle} from './student-book.js?v=session-books-1';
 export function learningDocumentEmbed(value,base){
  const url=publicDocumentUrl(value,base);if(url.protocol!=='https:'&&!(url.origin===new URL(base).origin&&['localhost','127.0.0.1'].includes(url.hostname)))throw new Error('This document cannot be displayed.');
  if(url.hostname==='drive.google.com'){

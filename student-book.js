@@ -8,6 +8,7 @@ import {renderPdf} from './portal-document.js?v=studio-reader-2027';
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
 export function bookResourcePages(item){
+ if(Object.hasOwn(item,'sourcePages'))return item.sourcePages;
  const name=String(item.sourceName||item.title||'').replaceAll('_',' ');
  const match=name.match(/\b(?:pages?|pp?\.?)\s*[-_ ]?\s*(\d{1,4})(?:\s*[-–—]\s*(\d{1,4}))?\b/i);
  if(!match)return null;
@@ -213,13 +214,35 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const sectionLinks={...item.book.sections};
  const chapterButtons=[];
  const exerciseChapters=resources.filter(entry=>entry.practice&&entry.exercises?.length);
- const workbook=item.book.loadActivity?createPdfWorkbook():exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
+ const interactiveWorkbook=exerciseChapters.length?createActivityBook(doc,exerciseChapters.sort((a,b)=>a.chapterPage-b.chapterPage),{
   makeAudio:(id,label,passage)=>{
    const track=resources.find(entry=>entry.id===id);
    return audioControl(label,track,()=>passage,id);
   },
   onTurn:stopInlineAudio,onChapter:()=>setContents(false),signal,preview
  }):null;
+ const workbook=item.book.loadActivity?createPdfWorkbook():interactiveWorkbook;
+ if(interactiveWorkbook&&workbook!==interactiveWorkbook){
+  const interactiveLink=button('Interactive practice','book-contents-link');
+  const practiceDialog=el('dialog',null,'book-tool-dialog');
+  practiceDialog.setAttribute('aria-label','Interactive practice');
+  const practiceHeader=el('div',null,'book-tool-header');
+  const closePractice=button('Close','book-tool-close');
+  closePractice.onclick=()=>practiceDialog.close();
+  practiceHeader.append(el('h2','Interactive practice'),closePractice);
+  practiceDialog.append(practiceHeader,interactiveWorkbook.chapters,interactiveWorkbook.shell);
+  practiceDialog.addEventListener('close',()=>{
+   interactiveWorkbook.dismiss();
+   stopInlineAudio();
+  });
+  interactiveLink.onclick=()=>{
+   setContents(false);
+   practiceDialog.showModal();
+   interactiveWorkbook.show();
+  };
+  nav.append(interactiveLink);
+  doc.body.append(practiceDialog);
+ }
  function createPdfWorkbook(){
   const workbookShell=el('section',null,'book-activity-reader');
   workbookShell.setAttribute('aria-label','Activity Book pages');

@@ -1,5 +1,5 @@
 // Each level has separate encrypted assets and a key returned by its enrollment gate.
-import {studentBookSeries} from './student-book-series.js?v=book-world-1';
+import {studentBookSeries} from './student-book-series.js?v=session-books-1';
 
 export function studentBookCards(book){
  const title='Level '+book.level+' — ';
@@ -31,7 +31,9 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  const cipher=await key();
  if(!cipher)return null;
- const [manifest,document,edition]=await Promise.all([openFile('manifest',cipher),openFile('book',cipher),openFile('chapter-edition',cipher)]);
+ const [manifest,document,edition]=await Promise.all([
+  openFile('session-manifest',cipher),openFile('session-book',cipher),openFile('session-chapter-edition',cipher)
+ ]);
  if(!valid())return null;
  const decoder=new TextDecoder();
  const {sections,companions,activityPdf,recordings={}}=JSON.parse(decoder.decode(manifest));
@@ -59,7 +61,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  const loadActivity=activityPdf?async selected=>{
   const activeKey=await key();
   if(!activeKey||!selected())return null;
-  const bytes=await openFile('activity',activeKey);
+  const bytes=await openFile('session-activity',activeKey);
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
