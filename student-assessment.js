@@ -1,4 +1,4 @@
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=session-books-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=language-and-culture-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=hub-148';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
@@ -250,7 +250,9 @@ export function initializeStudentAssessment(doc) {
    if(!valid())return;
    if(item.studentBook){
     const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
-    const native=await loadNativeStudentBook(win,authorizeStudentBook,available,{series:item.series,openActivity:item.openActivity});
+    const native=await loadNativeStudentBook(win,authorizeStudentBook,available,{
+     series:item.series,openActivity:item.openActivity,languageAndCulture:!item.openActivity
+    });
     if(!native||!valid())return;
     native.book.style=await documentViewer.studentBookStyle(win);
     if(!valid())return;

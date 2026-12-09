@@ -11,7 +11,7 @@ export function studentBookForLevel(level){
 }
 export function studentBookVersion(book){return book.id+'-v1';}
 
-export async function loadNativeStudentBook(win,authorize,valid,{series,openActivity=false}){
+export async function loadNativeStudentBook(win,authorize,valid,{series,openActivity=false,languageAndCulture=false}){
  const version=studentBookVersion(series);
  const root=new URL('./student-book-content/'+version+'/',import.meta.url);
  async function key(){
@@ -31,8 +31,11 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  const cipher=await key();
  if(!cipher)return null;
+ const editionPrefix=languageAndCulture?'language-and-culture':'session';
  const [manifest,document,edition]=await Promise.all([
-  openFile('session-manifest',cipher),openFile('session-book',cipher),openFile('session-chapter-edition',cipher)
+  openFile(editionPrefix+'-manifest',cipher),
+  openFile(editionPrefix+'-book',cipher),
+  openFile(editionPrefix+'-chapter-edition',cipher)
  ]);
  if(!valid())return null;
  const decoder=new TextDecoder();
