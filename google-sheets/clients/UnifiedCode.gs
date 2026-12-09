@@ -565,8 +565,10 @@ function handleClientEmail(p){
   }else{
    const course=sbEmailProgramName(client[11]||''),level=String(client[4]||'');
    const details=kind==='registration'?[course,level?'Level / Program: '+level:''].filter(Boolean).join('\n'):'';
-   const body='Hello '+client[1]+',\n\n'+(details?details+'\n\n':'')+'Please find your '+labels[kind].toLowerCase()+' attached.\n\nSpeak Boldly';
-   message={body,htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p>'+(details?'<p>'+sbEmailEscape(details).replace(/\n/g,'<br>')+'</p>':'')+'<p>Please find your '+sbEmailEscape(labels[kind].toLowerCase())+' attached.</p>')};
+   const learningHubUrl=kind==='notes'?'https://speakboldly.space/learn/':'';
+   const learningHubButton=learningHubUrl?'<p><a href="'+learningHubUrl+'" style="display:inline-block;padding:12px 20px;background:#193c32;color:#fffef9;font-weight:bold;text-decoration:none;border-radius:6px">Open Learning Hub</a></p>':'';
+   const body='Hello '+client[1]+',\n\n'+(details?details+'\n\n':'')+'Please find your '+labels[kind].toLowerCase()+' attached.'+(learningHubUrl?'\n\nOpen Learning Hub: '+learningHubUrl:'')+'\n\nSpeak Boldly';
+   message={body,htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p>'+(details?'<p>'+sbEmailEscape(details).replace(/\n/g,'<br>')+'</p>':'')+'<p>Please find your '+sbEmailEscape(labels[kind].toLowerCase())+' attached.</p>'+learningHubButton)};
   }
   const sender=sbDomainEmailRoute(kind),verifiedFrom=sbVerifiedFrom(sender.from);
   const row=log.getLastRow()+1;log.getRange(row,1,1,7).setValues([[requestId,id,kind,String(client[2]),'sending','','']]);SpreadsheetApp.flush();
