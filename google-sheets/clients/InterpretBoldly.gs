@@ -106,7 +106,7 @@ function sbInterpretBoldly(p, size) {
    const row=sheet.getLastRow();
    let sent=false;
    try{
-    MailApp.sendEmail({to:'Contactus@speakboldly.space',replyTo:email,subject:'Interpret Boldly request '+id,body:'Review the new '+category+' request in your private dashboard.\n\nReference '+id,name:'Interpret Boldly'});
+    MailApp.sendEmail({to:'interpret@speakboldly.space',replyTo:email,subject:'Interpret Boldly request '+id,body:'Review the new '+category+' request in your private dashboard.\n\nReference '+id,name:'Interpret Boldly'});
     MailApp.sendEmail({to:email,subject:'Interpret Boldly request received',body:'We received your request. It will be reviewed before a quotation or booking is confirmed.\n\nReference '+id+'\nPrivate tracking code '+token+'\n\nhttps://speakboldly.space/literatespace/interpret-boldly/#ib-tracker',name:'Interpret Boldly'});
     sent=true;
    }catch{}
