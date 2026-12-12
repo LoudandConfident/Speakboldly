@@ -1,4 +1,4 @@
-import {sheetLibraryRequest} from './client-sheet.js?v=slow-login-126';
+import {sheetLibraryRequest} from './client-sheet.js?v=client-packages-1';
 import {openPopup} from './popups.js?v=same-tab-112';
 export function initializeRewardsAdmin(doc,isUnlocked){
  const host=doc.querySelector('#admin-dashboard .admin-dashboard-heading');if(!host)return {unlock(){},lock(){}};

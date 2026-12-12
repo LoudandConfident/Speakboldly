@@ -219,7 +219,7 @@ function sbListConnectedClients(sheetId, sheet, lock) {
   lock.waitLock(20000);
   sbApplySessionHours(SpreadsheetApp.openById(sheetId));
   const rows = sheet.getLastRow() > 1
-    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 15).getValues()
+    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 17).getValues()
     : [];
   const clients = rows.filter(row => row[0] && row[1] && row[2]).map(row => ({
     id: String(row[0]), name: String(row[1]).trim(),
@@ -227,7 +227,7 @@ function sbListConnectedClients(sheetId, sheet, lock) {
     code: String(row[3]).padStart(4, '0'), level: String(row[4]),
     payment: String(row[5]), amountPaid: Number(row[6] || 0),
     hours: Number(row[7] || 0), active:row[14]!==false&&String(row[14]).toLowerCase()!=='false',
-    permissions: row[9] ? JSON.parse(String(row[9])) : [],...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{})
+    permissions: row[9] ? JSON.parse(String(row[9])) : [],...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{}),...(row[15]?{packageSessions:Number(row[15]),sessionMinutes:Number(row[16])}:{})
   }));
   return response({ ok: true, clients });
 }
@@ -305,6 +305,8 @@ function sbUpsertConnectedClient(data, sheetId, sheet, lock) {
 
   const previous=targetRow<=sheet.getLastRow()?sheet.getRange(targetRow,1,1,12).getValues()[0]:null;
   const {program,enrollmentHistory,advanced}=sbClientEnrollmentChange(previous,client);
+  const packageSessions=client.packageSessions==null?null:Number(client.packageSessions),sessionMinutes=packageSessions?Number(client.sessionMinutes):null;
+  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)||![60,90].includes(sessionMinutes)))throw new Error('Choose a program, 8 or 12 sessions, and a duration of 60 or 90 minutes.');
   if(advanced){
    const appointments=SpreadsheetApp.openById(sheetId).getSheetByName('Sessions');
    if(appointments&&appointments.getLastRow()>1){const saved=appointments.getRange(2,1,appointments.getLastRow()-1,12).getValues();for(let i=0;i<saved.length;i++)if(String(saved[i][1])===id&&!String(saved[i][11]||'').trim())appointments.getRange(i+2,12).setValue(String(previous[4]));}
@@ -325,7 +327,11 @@ function sbUpsertConnectedClient(data, sheetId, sheet, lock) {
 
   if(client.permissions!==undefined){sheet.getRange(1,10).setValue('Permissions');sheet.getRange(targetRow,10).setValue(JSON.stringify(client.permissions));}
   sheet.getRange(1,11,1,2).setValues([['Level history','Program']]);sheet.getRange(targetRow,11,1,2).setValues([[JSON.stringify(enrollmentHistory),safe(program)]]);
-  return response({ ok: true, clientId: id,program,enrollmentHistory,hours });
+  if(client.packageSessions!==undefined){
+   sheet.getRange(1,16,1,2).setValues([['Package sessions','Minutes per session']]);
+   sheet.getRange(targetRow,16,1,2).setValues([[packageSessions??'',sessionMinutes??'']]);
+  }
+  return response({ ok: true, clientId: id,program,enrollmentHistory,hours,...(client.packageSessions!==undefined?{packageSessions,sessionMinutes}:{}) });
 
 }
 
