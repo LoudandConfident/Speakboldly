@@ -60,7 +60,8 @@ function requestHubAccess(doc,initialKey,area){
     if(!response.ok||!result.ok){status.textContent=result.error||'Your access could not be confirmed. Check your details.';if(result.lockedUntil>Date.now()){for(const field of form.querySelectorAll('input'))field.disabled=true;return;}form.elements.password.select();return;}
     if(enrolled&&(!result.enrollmentVerified||!result.studentId))throw Error('Your enrollment could not be confirmed. Please contact your coach.');
     if(enrolled){if(enrolledIdentity?.id&&enrolledIdentity.id!==result.studentId)for(const name of [...grants.keys()])if(enrolledAccessKey(name))grants.delete(name);enrolledIdentity={email:payload.username,code:payload.studentCode,id:result.studentId};}
-    acceptHubGrant(key,result);finish(key);
+    acceptHubGrant(key,result);
+    finish(key);
    }catch(error){if(!done)status.textContent=error.name==='AbortError'?'The check took too long. Please try again.':error.message||'Could not check your access. Please try again.';}
    finally{win.clearTimeout(timer);busy=false;if(!done&&!form.elements.password.disabled){button.disabled=false;if(choice)choice.disabled=false;}}
   };

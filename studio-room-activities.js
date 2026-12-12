@@ -1,0 +1,37 @@
+import {createStudioConversation} from './studio-conversation.js?v=learning-activities-1';
+import {roleplayScenarios} from './studio-activities-data.js';
+import {studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
+import {createShadowingFlow} from './studio-shadowing-flow.js';
+import {createMonthlyStory} from './studio-monthly-story.js';
+
+export function createRoomActivities(doc,room){
+ if(room==='voice')return createShadowingFlow(doc);
+ if(room==='story')return createMonthlyStory(doc);
+ const {el,button}=studioElements(doc),win=doc.defaultView;
+ const root=el('section',null,'studio-activities studio-activities-roleplay');
+ const modes=el('div',null,'studio-activity-toolbar'),label=el('label','Difficulty'),mode=el('select');
+ mode.append(new win.Option('Easy','easy'),new win.Option('Hard','hard'));label.append(mode);modes.append(label);
+ const grid=el('div',null,'studio-activity-grid'),activity=el('section',null,'studio-activity-body');
+ let conversation=null;
+ function stop(){conversation?.destroy();conversation=null;}
+ function open(){
+  stop();activity.hidden=true;activity.replaceChildren();grid.hidden=false;modes.hidden=false;
+ }
+ function start(scenario){
+  stop();
+  grid.hidden=true;modes.hidden=true;activity.hidden=false;
+  conversation=createStudioConversation(doc,{scenario,cefr:mode.value==='easy'?'A2':'B2'});
+  const back=button('Back to scenarios',open);
+  activity.replaceChildren(back,conversation.root);
+  back.focus({preventScroll:true});
+ }
+ for(const scenario of roleplayScenarios){
+  const card=button('',()=>start(scenario));card.className='studio-activity-card';
+  const image=el('img');image.src=scenario.image;image.alt='';image.loading='lazy';
+  const body=el('div');body.append(el('strong',scenario.title),el('span',scenario.description),el('small',scenario.minutes+' min'));
+  card.append(image,body);grid.append(card);
+ }
+ root.append(el('h3','Roleplay Room'),modes,grid,activity);
+ open();
+ return {root,open,stop};
+}
