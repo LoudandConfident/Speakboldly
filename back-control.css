@@ -1,0 +1,61 @@
+.sb-back-control,
+html body main .sb-page-heading>#page-back-arrow:not([hidden]),
+html body #students-portal.learning-section-open #portal-content .learning-space-heading>[data-learning-back]:not([hidden]),
+html body #portal-studio.studio-open>.studio-room-nav>.button,
+html body .dashboard-return {
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ flex:0 0 44px;
+ width:44px!important;
+ height:44px!important;
+ min-width:44px!important;
+ min-height:44px!important;
+ box-sizing:border-box;
+ margin:0!important;
+ padding:0!important;
+ background:transparent!important;
+ color:inherit!important;
+ border:0!important;
+ border-radius:8px;
+ box-shadow:none!important;
+ text-decoration:none!important;
+ transform:none!important;
+ cursor:pointer;
+}
+.sb-back-control svg,
+html body main #page-back-arrow svg,
+html body #students-portal #portal-content [data-learning-back] svg,
+html body #portal-studio .studio-room-nav>.button svg,
+html body .dashboard-return svg {
+ display:block;
+ width:24px!important;
+ height:24px!important;
+ margin:0!important;
+ flex:none;
+ transform:none!important;
+}
+.sb-back-control:focus-visible,
+html body main #page-back-arrow:focus-visible,
+html body #students-portal [data-learning-back]:focus-visible,
+html body .dashboard-return:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+.sb-page-heading>#page-back-arrow[hidden],
+#portal-content [data-learning-back][hidden],
+#portal-studio .studio-room-nav[hidden],
+html body #students-portal.learning-section-open .dashboard-return {display:none!important}
+html body main .sb-page-heading:has(>#page-back-arrow:not([hidden])) {justify-content:flex-start!important}
+
+.admin-client-row-controls {display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;flex:0 0 auto;flex-wrap:nowrap;width:max-content}
+#admin-students-list .admin-client-row-controls>.button {margin:0!important; width:auto!important;flex:none!important;white-space:nowrap}
+/* Standalone editorial pages place the back control before the wordmark. */
+.faq-header>.sb-back-control,.share-earn-header>.sb-back-control {order:-1}
+html body main section#placement.catalog[data-view]:not([hidden])>.sb-page-heading:has(>#page-back-arrow:not([hidden])) {
+ display:flex!important;
+}
+html body.beyond-blog-active:has(main>#boldly-notes:not([hidden]))>#beyond-blog-header:not([hidden]) {
+ display:flex!important;
+ min-height:44px!important;
+ height:auto!important;
+ padding-block:0!important;
+}
+html body.beyond-blog-active>#beyond-blog-header>:not(.sb-back-control) {display:none!important}

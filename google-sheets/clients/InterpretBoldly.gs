@@ -96,6 +96,7 @@ function sbInterpretBoldly(p, size) {
   try{
    if(validated.length){
     const folder=DriveApp.getFolderById(settingsSheet.getRange(2,2).getValue());
+    sbInterpretPrivateFolder(folder);
     for(const file of validated)materialFiles.push({name:file.name,id:folder.createFile(file.blob).getId()});
    }
    const token=(Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'').slice(0,48);
@@ -118,4 +119,32 @@ function sbInterpretBoldly(p, size) {
    throw error;
   }
  }finally{lock.releaseLock();}
+}
+
+// Run in the private project editor after saving. Existing configuration is preserved.
+function enableInterpretBoldlyUploads() {
+ const lock=LockService.getScriptLock();
+ lock.waitLock(20000);
+ try{
+  const book=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('CLIENT_SHEET_ID'));
+  let sheet=book.getSheetByName('Interpret settings');
+  if(!sheet){
+   sheet=book.insertSheet('Interpret settings');
+   sheet.appendRow(['Public catalog JSON','Private materials folder ID']);
+  }
+  const range=sheet.getRange(2,1,1,2),[raw,id]=range.getValues()[0];
+  const config=raw?JSON.parse(raw):{services:[],pairs:[],faq:[]};
+  const folder=id?DriveApp.getFolderById(id):DriveApp.createFolder('Interpret Boldly · Private request materials');
+  sbInterpretPrivateFolder(folder);
+  range.setValues([[JSON.stringify({...config,attachments:true}),folder.getId()]]);
+  SpreadsheetApp.flush();
+  const result=JSON.parse(sbInterpretBoldly({action:'interpretSettings'},0).getContent());
+  if(!result.ok||!result.settings.attachments||!result.settings.tracking)throw Error('Interpret Boldly settings failed verification.');
+  console.log('Interpret Boldly uploads are enabled. Drive folder is private and tracking settings passed.');
+ }finally{lock.releaseLock();}
+}
+
+function sbInterpretPrivateFolder(folder){
+ if(folder.isTrashed()||folder.getSharingAccess()!==DriveApp.Access.PRIVATE||folder.getEditors().length||folder.getViewers().length)
+  throw Error('Preparation materials require an owner-only private Drive folder.');
 }

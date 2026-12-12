@@ -65,15 +65,6 @@ html body[data-beyond-space] :is(.editorial-action,.monthly-edit-open,.beyond-bo
 /* A slimmer shared header and a return mark that reveals the teaching space. */
 .beyond-space-header{height:76px;min-height:76px;padding-block:10px;gap:16px}
 .beyond-space-wordmark{font-size:26px}.beyond-space-wordmark img{width:34px;height:34px}
-.beyond-space-teaching{display:flex;align-items:center;gap:8px;overflow:hidden;width:40px;height:40px;box-sizing:border-box;text-decoration:none;transition:width .24s ease;flex:none}
-.teaching-return-mark{position:relative;display:block;width:34px;height:34px;flex:none}
-.teaching-return-mark>svg:first-child{display:block;width:32px;height:32px}
-.teaching-return-mark .teaching-return-arrow{position:absolute;right:-3px;top:-1px;width:12px;height:12px;background:#faf9f4;border-radius:50%;padding:1px;box-sizing:content-box}
-.teaching-return-line{flex:none;width:0;height:1px;background:#a8b39b;opacity:0;transition:width .24s,opacity .24s}
-.teaching-return-label{font-size:10px;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .24s}
-.beyond-space-header:is(:hover,:focus-within) .beyond-space-teaching{width:172px}
-.beyond-space-header:is(:hover,:focus-within) .teaching-return-line{width:20px;opacity:1}
-.beyond-space-header:is(:hover,:focus-within) .teaching-return-label{opacity:1}
 .beyond-seasonal-accent{display:none;flex:none;width:130px;height:34px;margin-left:auto;pointer-events:none}
 [data-beyond-season=christmas] .beyond-seasonal-accent{display:block}.beyond-seasonal-accent>svg{width:100%;height:100%}
 html body.beyond-blog-active>#beyond-blog-header.beyond-space-header{height:76px!important;min-height:76px!important;padding-block:10px!important;gap:16px!important}
@@ -84,3 +75,7 @@ html body.beyond-blog-active>#beyond-blog-header .beyond-space-wordmark img{widt
 @media(prefers-reduced-motion:reduce){.beyond-space-teaching,.teaching-return-label,.teaching-return-line{transition:none}}
 
 .teaching-return-mark>.teaching-return-logo{display:block;width:32px;height:32px;object-fit:contain}@media(max-width:680px){.teaching-return-mark>.teaching-return-logo{width:27px;height:27px}}
+
+.beyond-space-footer .beyond-footer-teaching{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:5px;color:#193c32;font-size:12px;font-weight:600;text-decoration:none}
+.beyond-footer-teaching .teaching-return-logo{width:26px;height:26px;object-fit:contain}
+.beyond-footer-teaching:hover span{text-decoration:underline}
