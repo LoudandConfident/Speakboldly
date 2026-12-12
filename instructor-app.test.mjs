@@ -5,3 +5,13 @@ test('instructor service worker leaves private API traffic alone and provides a 
  for(const request of [{method:'POST',mode:'cors',url:'https://script.google.com/macros/s/example/exec'},{method:'GET',mode:'navigate',url:'https://script.google.com/macros/s/example/exec?calendarFeed=private'},{method:'GET',mode:'navigate',url:'https://example.com/Speakboldly/'},{method:'GET',mode:'cors',url:'https://example.com/Speakboldly/client-data'}]){let intercepted=false;handlers.fetch({request,respondWith:()=>intercepted=true});assert.equal(intercepted,false);}
  let response;handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.com/Speakboldly/instructor.html'},respondWith:promise=>response=promise});assert.equal(await response,offline);
 });
+
+test('the web portal and the instructor app use the same student table headings',()=>{
+ const expected=['Name','Student Code','Level / Program','Payment status','Amount paid','Email address','Hours taught','Action'];
+ for(const entry of ['./index.html','./student-portal/index.html','./instructor.html']){
+  const html=readFileSync(new URL(entry,import.meta.url),'utf8');
+  const headingRow=html.match(/<table class="admin-clients-table">.*?<thead>(.*?)<\/thead>/s)?.[1] ?? '';
+  const headings=Array.from(headingRow.matchAll(/<th scope="col">([^<]+)<\/th>/g),match=>match[1]);
+  assert.deepEqual(headings,expected,entry);
+ }
+});

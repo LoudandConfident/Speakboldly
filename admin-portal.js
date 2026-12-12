@@ -252,9 +252,21 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(program&&![...programChooser.options].some(option=>option.value===program))programChooser.append(new doc.defaultView.Option(program,program));
   programChooser.value=program;hoursAdjustment.reset();advance.hidden=false;
   root.querySelector('#save-admin-client').textContent='Save changes';root.querySelector('#cancel-admin-edit').hidden=false;
-  renderAccess(client.permissions);openClientPage();status.textContent='Editing '+client.name;form.elements.name.focus();
+  renderAccess(client.permissions);openClientPage();status.textContent='Editing '+client.name;
  }
- function openClientPage(){root.querySelector('#admin-overview').hidden=true;root.querySelector('#admin-client-page').hidden=false;root.querySelector('#admin-client-page-title').textContent=editingId?'Edit client folder':'Add client';doc.defaultView.location.hash='students-portal/client';}
+ function openClientPage(){
+  const page=root.querySelector('#admin-client-page'),title=page.querySelector('#admin-client-page-title');
+  root.querySelector('#admin-overview').hidden=true;
+  page.hidden=false;
+  title.textContent=editingId?'Edit client folder':'Add client';
+  doc.defaultView.location.hash='students-portal/client';
+  doc.defaultView.requestAnimationFrame(()=>{
+   if(page.hidden)return;
+   title.tabIndex=-1;
+   title.focus({preventScroll:true});
+   page.scrollIntoView({block:'start',behavior:'instant'});
+  });
+ }
  function showDashboard(){root.querySelector('#admin-overview').hidden=false;root.querySelector('#admin-client-page').hidden=true;doc.defaultView.location.hash='students-portal/teacher';}
  function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();instructorExams.lock();french?.lock();nativeEnglish?.lock();hubAccessEditor?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();documents?.lock();switches?.lock();weeklyPasswords?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
  let loginMemory={};const loginLimit=()=>{try{return JSON.parse(doc.defaultView.localStorage.getItem(LOGIN_LIMIT_KEY)||JSON.stringify(loginMemory));}catch{return loginMemory;}};

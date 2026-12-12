@@ -38,7 +38,15 @@
   vertical-align: middle;
 }
 
+#admin-client-page {
+  scroll-margin-top: 100px;
+}
+
 @media (min-width: 681px) {
+  #admin-students-list .admin-clients-table th {
+    white-space: nowrap;
+  }
+
   #admin-dashboard #admin-students-list .admin-clients-table td.admin-client-actions {
     display: table-cell !important;
   }
