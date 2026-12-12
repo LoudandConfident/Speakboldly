@@ -1,5 +1,5 @@
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=learning-activities-1';
+import {createRoomActivities} from './studio-room-activities.js?v=monthly-studio-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomArt={
  voice:'voice-lab-illustration.webp',

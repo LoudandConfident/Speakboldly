@@ -130,3 +130,30 @@
 .studio-recordings label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 7px; }
 .learning-calendar-event-types { font-size: 10px; color: #365441; }
 .studio-sequence-list img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+
+.studio-linked-flow { max-width: 920px; margin: 0 auto; color: #193c32; }
+.studio-linked-flow h2 { margin: 8px 0 16px; }
+.studio-linked-settings,.studio-flow-nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.studio-linked-settings label { display:grid; gap:4px; font-size:14px;font-weight:600; }
+.studio-linked-settings select,.studio-flow-page select { max-width:100%; padding:8px 12px; border-radius:8px; background:#fffdf8; border:1px solid #aab9a4; color:#193c32; font:inherit; }
+.studio-flow-page,.studio-story-installment { padding:clamp(14px,3vw,28px); border:1px solid #c7d4bf; border-radius:18px; background:#fffdf8; }
+.studio-flow-page h3,.studio-story-installment h3 { margin:0 0 14px; }
+.studio-flow-counter { margin:8px 0; color:#365847; font-size:13px; font-weight:700; }
+.studio-linked-flow .button { margin:4px 5px 4px 0; min-height:44px; }
+.studio-linked-flow .button[aria-pressed=true] { background:#dce9d6; border-color:#638466; }
+.studio-flow-page li { margin:8px 0; }
+.studio-flow-page li span { display:inline-block; margin-right:10px; }
+.studio-flow-example { margin:12px 0; padding:12px 14px; border-radius:12px; background:#edf2e8; }
+.studio-flow-example h4,.studio-flow-example p { margin:5px 0; }
+.studio-ipa-label { font-size:20px; letter-spacing:.025em; }
+.studio-linked-flow textarea { display:block; width:100%; margin:4px 0 10px; box-sizing:border-box; font:inherit; padding:10px; border:1px solid #aab9a4; border-radius:8px; }
+.studio-linked-flow audio { max-width:100%; }
+.studio-linked-flow .studio-waveform { background:#e5ede1; }
+.studio-monthly-story .studio-story-installment { border-color:#c8c1d1; }
+.studio-cinematic-stage figure { margin:0; }
+.studio-cinematic-stage figure img { display:block; width:100%; max-height:520px; aspect-ratio:16/10; object-fit:contain; background:#16241f; border-radius:14px; }
+.studio-cinematic-stage figcaption { margin:8px 0; font-size:14px; }
+.studio-to-be-continued { min-height:200px; display:grid; align-content:center; justify-items:center; gap:.8rem; padding:24px; border-radius:14px; text-align:center; background:#152620; color:#f7eacc; }
+.studio-to-be-continued strong { text-transform:uppercase; letter-spacing:.13em; font:700 clamp(20px,4.6vw,43px)/1.1 Manrope, sans-serif; }
+.studio-to-be-continued p { margin:0; font-family:Georgia,serif; }
+.studio-story-summary { margin-top:18px; }

@@ -1,3 +1,4 @@
+import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=other-exams-129';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=hub-148';
@@ -52,6 +53,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  let sheetGeneration=0,sheetLoading=false,lastSheetLoad=0;
  let unlocked=false,clients=[],editingId=null,editingHistoryId=null,isAdvancing=false,pendingClientId=null;let materialCatalog={};updateClientsToggle();const rewardsAdmin=initializeRewardsAdmin(doc,()=>unlocked,()=>clients);const instructorExams=initializeInstructorExamTools(doc,()=>unlocked,()=>clients);
  const programLabel=doc.createElement('label');programLabel.textContent='Program';const programChooser=doc.createElement('select');programChooser.name='program';programChooser.append(new doc.defaultView.Option('Choose a program',''));for(const program of CLIENT_PROGRAMS)programChooser.append(new doc.defaultView.Option(program.title,program.title));programLabel.append(programChooser);form.elements.level.closest('label').after(programLabel);
+ initializeInterpretAdmin(doc,dashboard,()=>unlocked,sheetLibraryRequest);
  const overviewPanel=root.querySelector('#admin-overview');
  let bookLibrary=overviewPanel.querySelector('#instructor-student-books');
  if(!bookLibrary){

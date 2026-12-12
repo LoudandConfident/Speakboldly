@@ -41,14 +41,14 @@ export function createStudioAudio(doc){
  return {play,stop};
 }
 
-export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],beforeRecord,onRecord,onTranscript}={}){
+export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],beforeRecord,onRecord,onTranscript,transcribeByDefault=false}={}){
  const win=doc.defaultView,{el,button}=studioElements(doc);
  const root=el('div',null,'studio-recordings'),status=el('p',null,'studio-feedback-status');
  status.setAttribute('role','status');
  const available=Boolean(win.MediaRecorder&&win.navigator.mediaDevices?.getUserMedia);
  const Recognition=win.SpeechRecognition||win.webkitSpeechRecognition;
  const words=el('p',null,'studio-live-words');
- const enable=el('input');enable.type='checkbox';
+ const enable=el('input');enable.type='checkbox';enable.checked=transcribeByDefault;
  if(onTranscript&&Recognition){
   const label=el('label',' Live transcription');label.prepend(enable);
   root.append(label,el('small','Your browser may use an online speech recognition service. Recordings and transcripts are cleared when you leave.'));
@@ -56,7 +56,7 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
  const waveform=el('canvas',null,'studio-waveform');
  waveform.width=400;waveform.height=62;waveform.hidden=true;waveform.setAttribute('aria-hidden','true');
  root.append(waveform,words);
- let active=null,generation=0,urls=[];
+ let active=null,generation=0,waiting=false,urls=[];
  function stopVisual(operation){
   if(!operation)return;
   win.cancelAnimationFrame(operation.frame);
@@ -128,7 +128,8 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
   if(operation.recorder.state!=='inactive')operation.recorder.stop();
  }
  async function start(index){
-  if(active)return;
+  if(active||waiting)return;
+  waiting=true;
   const ticket=++generation,row=rows[index];
   rows.forEach(item=>{item.control.disabled=true;item.player.pause();});
   beforeRecord?.();
@@ -137,6 +138,7 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
   try{
    stream=await win.navigator.mediaDevices.getUserMedia({audio:true});
    if(ticket!==generation){stream.getTracks().forEach(track=>track.stop());return;}
+   waiting=false;
    const recorder=new win.MediaRecorder(stream),parts=[];
    const operation={index,recorder,stream,timer:0,stopping:false};
    active=operation;
@@ -177,13 +179,13 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
   }catch{
    stream?.getTracks().forEach(track=>track.stop());
    if(ticket!==generation)return;
-   active=null;
+   active=null;waiting=false;
    status.textContent='Microphone access failed. Check your browser permissions and try again.';
    rows.forEach(item=>item.control.disabled=false);
   }
  }
  function stop(){
-  generation++;
+  generation++;waiting=false;
   if(active){end(active);try{active.recognition?.abort();}catch{}active.stream.getTracks().forEach(track=>track.stop());active=null;}
   words.textContent='';
   rows.forEach(({control,player,label},index)=>{
@@ -191,7 +193,7 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
    control.textContent='Record '+label.toLowerCase();control.disabled=!available;
   });
  }
- return {root,stop};
+ return {root,stop,busy:()=>waiting||Boolean(active)};
 }
 
 export function writingObservations(value){
