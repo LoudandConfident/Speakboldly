@@ -132,16 +132,7 @@ form.onsubmit=async event=>{
  if(signature!==nextSignature){signature=nextSignature;requestId='IB-'+crypto.randomUUID().replaceAll('-','').toUpperCase();}
  busy=true;query('#ib-next').disabled=true;query('#ib-prev').disabled=true;feedback.textContent='Sending your request…';
  try{
-  let result;
-  if(settings.tracking){
-   result=await request({action:'interpretSubmit',requestId,category,fields:data,website:form.elements.website.value,attachments:await Promise.all(folderFiles.map(fileToBase64))});
-  }else{
-   const summary=Object.entries(data).filter(([,value])=>value).map(([key,value])=>keys[key]+' · '+(key==='service'?interpretationServices[value].title:value)).join('\n');
-   const message='Interpret Boldly '+category+' request\nReference '+requestId+'\n\n'+summary;
-   if(message.length>4000)throw Error('Shorten your description or preparation notes and try again.');
-   result=await request({action:'programConsultation',requestId,name:data.name,email:data.email,message,website:form.elements.website.value});
-   if(result.status!=='sent')throw Error('Delivery could not be confirmed. Please contact Speak Boldly with the reference below.');
-  }
+  const result=await request({action:'interpretSubmit',requestId,category,fields:data,website:form.elements.website.value,attachments:await Promise.all(folderFiles.map(fileToBase64))});
   form.hidden=true;
   const done=query('#ib-confirmation');done.hidden=false;
   done.replaceChildren(el('h3','Request received'),el('p','Reference '+requestId),
@@ -151,6 +142,7 @@ form.onsubmit=async event=>{
     el('p',result.confirmationSent?'A confirmation was emailed to you.':'Email confirmation could not be delivered. Keep this reference and tracking code.'));
    query('#ib-track-reference').value=requestId;
    query('#ib-track-code').value=result.token;
+   query('#ib-tracker').hidden=false;
   }
   done.tabIndex=-1;done.focus();
  }catch(error){feedback.textContent=(error.name==='AbortError'?'We couldn’t confirm delivery. Retry the same request.':error.message)+' Reference '+requestId+'.';}
@@ -167,4 +159,4 @@ query('#ib-tracker').onsubmit=async event=>{
 data.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 renderSettings();populate();render();
 void request({action:'interpretSettings'}).then(result=>{settings=result.settings;capture();renderSettings();if(step<=1)render();populate();})
- .catch(()=>{}).finally(()=>{query('#ib-tracker').hidden=!settings.tracking;});
+ .catch(()=>{}).finally(()=>{query('#ib-tracker').hidden=!settings.tracking&&!query('#ib-track-code').value;});
