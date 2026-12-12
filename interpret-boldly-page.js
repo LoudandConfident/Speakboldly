@@ -137,26 +137,12 @@ form.onsubmit=async event=>{
   const done=query('#ib-confirmation');done.hidden=false;
   done.replaceChildren(el('h3','Request received'),el('p','Reference '+requestId),
    el('p','We’ll check the details and reply by email. This request does not confirm a booking.'));
-  if(result.token){
-   done.append(el('p','Save this private tracking code: '+result.token),
-    el('p',result.confirmationSent?'A confirmation was emailed to you.':'Email confirmation could not be delivered. Keep this reference and tracking code.'));
-   query('#ib-track-reference').value=requestId;
-   query('#ib-track-code').value=result.token;
-   query('#ib-tracker').hidden=false;
-  }
+  done.append(el('p',result.confirmationSent?'A confirmation was emailed to you.':'Email confirmation could not be verified. Keep this reference when contacting us.'));
   done.tabIndex=-1;done.focus();
  }catch(error){feedback.textContent=(error.name==='AbortError'?'We couldn’t confirm delivery. Retry the same request.':error.message)+' Reference '+requestId+'.';}
  finally{busy=false;query('#ib-next').disabled=false;query('#ib-prev').disabled=false;}
 };
-query('#ib-tracker').onsubmit=async event=>{
- event.preventDefault();const status=query('#ib-track-status');
- status.textContent='Checking your request…';
- try{
-  const result=await request({action:'interpretTrack',requestId:query('#ib-track-reference').value.trim(),token:query('#ib-track-code').value.trim()});
-  status.textContent='Status · '+result.status;
- }catch(error){status.textContent=error.message;}
-};
 data.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 renderSettings();populate();render();
 void request({action:'interpretSettings'}).then(result=>{settings=result.settings;capture();renderSettings();if(step<=1)render();populate();})
- .catch(()=>{}).finally(()=>{query('#ib-tracker').hidden=!settings.tracking&&!query('#ib-track-code').value;});
+ .catch(()=>{});
