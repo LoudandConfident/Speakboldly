@@ -1,5 +1,5 @@
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createStudioConversation} from './studio-conversation.js?v=fresh-practice-1';
+import {createRoomActivities} from './studio-room-activities.js?v=learning-activities-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomArt={
  voice:'voice-lab-illustration.webp',
@@ -9,19 +9,14 @@ const roomArt={
 export function initializeStudioPreview(doc){
  const root=doc.querySelector('#portal-studio');if(!root)return {open(){},lock(){}};
  const win=doc.defaultView,el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
- let built=false,directRoomOpened=false,active=null,selection=0,voice=null,voiceModule=null,conversation=null,home,frame,voiceHost,roleHost,roomNav,back,previousTitle,studioTitle;const cards=new Map(),storyHosts=new Map(),storyControllers=new Map();let storyModule;
+ let built=false,directRoomOpened=false,active=null,home,frame,roomNav,back,previousTitle,studioTitle;
+ const cards=new Map(),rooms=new Map();
  const history=createLearningStepHistory(doc,'studio','home',showStep);
  function showStep(step){
   if(!built)return;
   if(step==='home'){showHome(true);return;}
   const key=step==='voice-review'?'voice':step==='shorter'?'story':step;
-  if(active!==key){
-   return enterRoom(key);
-  }
-  if(key==='voice'){
-   voice?.showReview(step==='voice-review');
-
-  }
+  if(active!==key&&roomTitles[key])enterRoom(key);
  }
  function backInStudio(){
   if(!active)return false;
@@ -44,26 +39,23 @@ export function initializeStudioPreview(doc){
   studioTitle=null;
  }
  function closeActive(){
-  selection++;
-  if(active==='voice')voice?.close();
-  if(active==='roleplay')conversation?.stop();
-  if(active==='story')storyControllers.get(active)?.stop();
+  rooms.get(active)?.stop();
   active=null;
  }
  function showHome(focus=false){const previous=active;closeActive();root.dataset.studioRoom='home';setStudioTitle('home');home.hidden=false;frame.hidden=true;roomNav.hidden=true;if(focus){cards.get(previous)?.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'});}}
- async function enterRoom(key){
-  closeActive();active=key;const ticket=selection;root.dataset.studioRoom=key;home.hidden=true;frame.hidden=false;roomNav.hidden=false;voiceHost.hidden=key!=='voice';roleHost.hidden=key!=='roleplay';storyHosts.forEach((host,id)=>host.hidden=id!==key);setStudioTitle(key);back.setAttribute('aria-label','Back to Studio rooms');back.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'});
-  if(key==='roleplay'){if(!conversation){conversation=createStudioConversation(doc);roleHost.append(conversation.root);}else conversation.open();return;}
-  if(key==='story'){
-   const host=storyHosts.get(key),ready=storyControllers.get(key);if(ready){ready.open();return;}
-   host.replaceChildren(el('p','Loading your story…','studio-room-loading sb-loading'));
-   try{storyModule||=import('./studio-story-room.js?v=fresh-practice-1');const {createStudioStoryRoom}=await storyModule;if(ticket!==selection||active!==key||root.hidden)return;const controller=createStudioStoryRoom(doc);storyControllers.set(key,controller);host.replaceChildren(controller.root);}
-   catch{storyModule=null;if(ticket===selection)host.replaceChildren(el('p','This story could not load. Go back and try again.','studio-room-loading'));}return;
-  }
-  if(voice){voice.open();return;}
-  voiceHost.replaceChildren(el('p','Loading Voice Lab…','studio-room-loading sb-loading'));
-  try{voiceModule||=import('./studio-voice-lab.js?v=live-words-1');const {createVoiceLab}=await voiceModule;if(ticket!==selection||active!=='voice'||root.hidden)return;voice=createVoiceLab(doc);voiceHost.replaceChildren(voice.root);}
-  catch{voiceModule=null;if(ticket===selection)voiceHost.replaceChildren(el('p','Voice Lab could not load. Go back and try opening it again.','studio-room-loading'));}
+ function enterRoom(key){
+  closeActive();
+  active=key;
+  root.dataset.studioRoom=key;
+  home.hidden=true;frame.hidden=false;roomNav.hidden=false;
+  setStudioTitle(key);
+  if(!rooms.has(key))rooms.set(key,createRoomActivities(doc,key));
+  const room=rooms.get(key);
+  frame.replaceChildren(room.root);
+  room.open();
+  back.setAttribute('aria-label','Back to Studio rooms');
+  back.focus({preventScroll:true});
+  root.scrollIntoView({block:'start',behavior:'auto'});
  }
  function build(){
   built=true;root.removeAttribute('data-stay-tuned');root.classList.add('studio-open');root.replaceChildren();
@@ -82,7 +74,6 @@ export function initializeStudioPreview(doc){
    grid.append(card);
   }
   home.append(grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
-  voiceHost=el('section',null,'studio-room-view studio-voice-area');voiceHost.dataset.studioRoomView='voice';voiceHost.setAttribute('aria-label','Voice Lab');roleHost=el('section',null,'studio-room-view');roleHost.dataset.studioRoomView='roleplay';roleHost.setAttribute('aria-label','Roleplay Room');frame.append(voiceHost,roleHost);for(const key of ['story']){const host=el('section',null,'studio-room-view');host.hidden=true;host.dataset.studioRoomView=key;host.setAttribute('aria-label',roomTitles[key]);storyHosts.set(key,host);frame.append(host);}
   root.append(roomNav,home,frame);
  }
  new win.MutationObserver(()=>{if(root.hidden){closeActive();restoreTitle();}}).observe(root,{attributes:true,attributeFilter:['hidden']});

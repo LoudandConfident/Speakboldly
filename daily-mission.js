@@ -1,9 +1,10 @@
+import {createLearningCalendar,firstMissionDate,learningProgress,validLearningDate} from './learning-progress.js';
 import {createBuildingEncouragement} from './daily-encouragement.js?v=building-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {accentSelect,voiceForAccent,readyAccentVoice} from './english-accents.js?v=natural-priority-21';
 import {helpIcon} from './ui-help.js?v=popup-help-20';
 import {idiomForDate} from './daily-idiom.js?v=seven-side-3';
-import {createDictation} from './daily-dictation.js?v=natural-priority-21';
+import {createDictation} from './daily-dictation.js?v=learning-activities-1';
 import {grammarName,completionChoice,normalizePractice} from './daily-challenge-tools.js?v=illustrated-1';
 import {dailyMissionSet} from './daily-mission-set.js?v=level-topics-3';
 import {cairoMissionDate,missionLevels,readMissionState,writeMissionState} from './daily-mission-data.js?v=five-practices';
@@ -12,7 +13,11 @@ export function initializeDailyMission(doc,win=doc.defaultView){
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  let state;try{state=readMissionState(win.localStorage);}catch{state={name:'',level:'foundation',days:{}};}
  let ready;
- let audioGeneration=0;let missionOpen=false;let writing;let day=cairoMissionDate(new win.Date()),playing=false,activeButton=null,mission,renderTicket=0;
+ const store=learningProgress(doc);
+ const today=()=>cairoMissionDate(new win.Date());
+ const requested=store.takeMission()||new URL(win.location.href).searchParams.get('mission');
+ const validDay=value=>validLearningDate(value)&&value>=firstMissionDate&&value<=today();
+ let audioGeneration=0;let missionOpen=false;let writing;let day=validDay(requested)?requested:today(),playing=false,activeButton=null,mission,renderTicket=0;
  const levelLabel=el('label','Choose your level'),level=el('select');for(const [key,text]of Object.entries(missionLevels)){const option=el('option',text);option.value=key;level.append(option);}level.value=state.level;levelLabel.append(level);
  const voice=accentSelect(doc,'Daily Challenge reading accent'),voiceLabel=el('label','Reading accent');voiceLabel.append(voice);const controls=el('div',null,'daily-reading-controls');controls.append(levelLabel,voiceLabel);
  voice.onchange=()=>stop();
@@ -52,21 +57,33 @@ export function initializeDailyMission(doc,win=doc.defaultView){
  ask.onclick=()=>openSection(doc,'students-portal/student/contact');
  const closing=el('div',null,'daily-challenge-end');
  closing.append(illustration('closing','That’s a wrap.','Same time tomorrow?'),ask);
- host.replaceChildren(controls,studio,closing);
+ const calendar=createLearningCalendar(doc,{missions:true,onSelect:selected=>{
+  if(!validDay(selected)||selected===day)return;
+  day=selected;render();
+ }});
+ calendar.select(day);
+ host.replaceChildren(calendar.root,controls,studio,closing);
  function save(){try{const fresh=readMissionState(win.localStorage);fresh.level=state.level;fresh.name='';writeMissionState(win.localStorage,fresh);state=fresh;status.textContent='';}catch{status.textContent='Your browser could not remember this level. You can still use today’s mission.';}}
  function stop(){audioGeneration++;writing?.stop?.();win.speechSynthesis?.cancel();playing=false;if(activeButton)activeButton.textContent=activeButton.dataset.label||'Listen';activeButton=null;}
  function audioButton(text,spoken,before){const button=el('button',text,'button light small');button.type='button';button.dataset.label=text;button.onclick=async()=>{if(playing&&activeButton===button){stop();return;}stop();before?.();if(!win.speechSynthesis||!win.SpeechSynthesisUtterance){status.textContent='Read-aloud audio is unavailable in this browser. Use the paragraph as your transcript.';return;}const ticket=audioGeneration;activeButton=button;playing=true;button.textContent='Preparing audio…';const selectedVoice=await readyAccentVoice(win.speechSynthesis,voice.value);if(ticket!==audioGeneration||host.hidden||!button.isConnected)return;const speech=new win.SpeechSynthesisUtterance(spoken);speech.lang=voice.value;speech.pitch=1;speech.volume=1;if(selectedVoice){speech.voice=selectedVoice;speech.lang=selectedVoice.lang;}speech.rate=state.level==='foundation'?.94:state.level==='developing'?.98:1;activeButton=button;playing=true;button.textContent='Stop';speech.onend=()=>{if(activeButton===button)stop();};speech.onerror=event=>{if(activeButton!==button)return;stop();if(!['canceled','interrupted'].includes(event.error))status.textContent='Audio could not play. You can still read the paragraph and practise aloud.';};win.speechSynthesis.speak(speech);};return button;}
  function render(){ready=renderChallenge();return ready;}
  async function renderChallenge(){
-  const ticket=++renderTicket;stop();writing?.destroy();content.replaceChildren();status.textContent='Loading today’s Daily Challenge…';
+  const ticket=++renderTicket;stop();writing?.destroy();content.replaceChildren();status.textContent='Loading your Daily Challenge…';
   try{const loaded=await dailyMissionSet(day,state.level);if(ticket!==renderTicket)return;mission={...loaded,paragraphs:loaded.paragraphs};mission.transcript=mission.paragraphs.join(' ');status.textContent='';}
-  catch(error){if(ticket!==renderTicket)return;status.textContent='Today’s mission could not load. Check your connection and try again.';const retry=el('button','Try again','button small');retry.type='button';retry.onclick=render;content.append(retry);return;}
+  catch(error){if(ticket!==renderTicket)return;status.textContent='This mission could not load. Check your connection and try again.';const retry=el('button','Try again','button small');retry.type='button';retry.onclick=render;content.append(retry);return;}
+  const attemptDay=day;
+  const checks=['try','fix','dictation'];
+  function track(step){
+   const saved=store.records().find(item=>item.id==='mission:'+attemptDay)?.steps||[];
+   if(!saved.includes(step))store.mission(attemptDay,step);
+   if(checks.every(check=>check===step||saved.includes(check))&&!saved.includes('complete'))store.mission(attemptDay,'complete');
+  }
   const readInstruction='Read the paragraph after listening. Try to say the words the same way you heard them.';
   const title=el('div',null,'daily-task-heading');title.append(el('h4',mission.title));content.append(title);const practices=el('div',null,'mission-practices');const tips={'Hear it':'Listen once without reading. What is happening? Listen again and copy the speaker’s rhythm.','Read it':readInstruction,'Learn it':'Notice the useful phrase. Say the example, then make your own sentence with it.','Build it':'Look at the grammar pattern. Say the example and change one detail to make it about you.','Try it':'Choose the word that completes the expression from Learn it. Read the feedback after you choose.','Fix it':'Type the whole corrected sentence. For example: “she can speaks english” → “She can speak English.” Check the grammar, capitals and final punctuation.','Nail it':'Play the short clip and type exactly what you hear. Replay as needed, then press Check my dictation. If the clip ends mid-sentence, do not add words you did not hear.'};const activity=name=>{const section=el('section',null,'mission-practice');section.dataset.challengeStep=name;const row=el('div',null,'challenge-step-heading');row.append(el('h4',name));section.append(row);practices.append(section);return section;};
   const guide=helpIcon(doc,'Daily Challenge · how to practise',Object.entries(tips).map(([name,copy])=>name+'\n'+copy).join('\n\n'));guide.classList.add('daily-fixed-help');host.querySelector('.daily-fixed-help')?.remove();host.prepend(guide);
   const instruction=(label,copy,cls)=>{const paragraph=el('p',null,cls);paragraph.append(el('strong',label+' '),doc.createTextNode(copy));return paragraph;};
   const example=(copy,phrase='')=>{const paragraph=instruction('Example:', '', 'daily-language-example'),index=phrase?copy.toLowerCase().indexOf(phrase.toLowerCase()):-1;if(index>=0)paragraph.append(doc.createTextNode(copy.slice(0,index)),el('strong',copy.slice(index,index+phrase.length)),doc.createTextNode(copy.slice(index+phrase.length)));else paragraph.append(doc.createTextNode(copy));return paragraph;};
-  const hear=activity('Hear it');hear.append(instruction('Listen first:', 'What is the scene about? Listen once before reading.'),audioButton('Listen to the paragraph',mission.transcript));const paragraph=el('div',null,'daily-reading-paragraphs');
+  const hear=activity('Hear it');hear.append(instruction('Listen first:', 'What is the scene about? Listen once before reading.'),audioButton('Listen to the paragraph',mission.transcript,()=>track('started')));const paragraph=el('div',null,'daily-reading-paragraphs');
   paragraph.append(el('p',readInstruction,'daily-read-instruction'),...mission.paragraphs.map(text=>el('p',text)));
   practices.append(opening);
   activity('Read it').append(paragraph);
@@ -93,6 +110,7 @@ export function initializeDailyMission(doc,win=doc.defaultView){
      delete previous.dataset.result;
      previous.lastElementChild.textContent='';
     }
+    track('try');
     const correct=option===task.answer;
     button.setAttribute('aria-pressed','true');
     button.dataset.result=correct?'correct':'incorrect';
@@ -133,6 +151,7 @@ export function initializeDailyMission(doc,win=doc.defaultView){
     const sameWords=normalizePractice(input.value)===normalizePractice(item.answer);
     const caseMismatch=sameWords&&caseKey(input.value)!==caseKey(item.answer);
     const missingEnd=!/[.!?][”"’']?$/.test(input.value.trim());
+    track('fix');
     const correct=sameWords&&!caseMismatch&&!missingEnd;
     message.replaceChildren();
     message.className=correct?'daily-answer-correct':'daily-answer-retry';
@@ -160,12 +179,18 @@ export function initializeDailyMission(doc,win=doc.defaultView){
   const fix=activity('Fix it');
   fix.append(instruction('Rewrite correctly:', 'Fix the grammar, use capital letters, and finish with punctuation.'));
   if(mission.fixItems[0])fix.append(correction(mission.fixItems[0]));
-  writing=createDictation(doc,{text:mission.transcript,level:state.level,beforePlay:stop,getVoice:()=>voiceForAccent(win.speechSynthesis,voice.value),getLanguage:()=>voice.value});activity('Nail it').append(writing.root);content.append(practices);
+  writing=createDictation(doc,{text:mission.transcript,level:state.level,beforePlay:stop,getVoice:()=>voiceForAccent(win.speechSynthesis,voice.value),getLanguage:()=>voice.value,onCheck:()=>track('dictation')});activity('Nail it').append(writing.root);content.append(practices);
 
  }
  function removeSavedAnswers(){try{for(let i=win.localStorage.length-1;i>=0;i--){const key=win.localStorage.key(i);if(key?.startsWith('sb-daily-answer:')||key?.startsWith('sb-daily-writing:'))win.localStorage.removeItem(key);}}catch{}}removeSavedAnswers();
  function leaveMission(){stop();if(!missionOpen)return;missionOpen=false;removeSavedAnswers();render();}
- function rollover(){const today=cairoMissionDate(new win.Date());if(today===day)return false;day=today;renderIdiom();status.textContent='';render();return true;}
+ let latestToday=today();
+ function rollover(){const current=today();if(current===latestToday)return false;const follow=day===latestToday;latestToday=current;renderIdiom();if(follow){day=current;calendar.select(day);render();}else calendar.refresh();return follow;}
  level.onchange=()=>{state.level=level.value;save();render();};doc.addEventListener('daily-mission-open',()=>{missionOpen=true;rollover();});doc.addEventListener('daily-mission-pause',leaveMission);doc.addEventListener('student-portal-locking',leaveMission);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stop();else rollover();});win.addEventListener('hashchange',()=>{rollover();if(!win.location.hash.startsWith('#students-portal'))leaveMission();});
- let timer;const startTimer=()=>{if(timer==null)timer=win.setInterval(()=>{if(!doc.hidden)rollover();},30000);};startTimer();win.addEventListener('pageshow',()=>{rollover();startTimer();});win.addEventListener('pagehide',()=>{leaveMission();win.clearInterval(timer);timer=null;});render();return {refresh:rollover,open(){missionOpen=true;rollover();return ready;}};
+ let timer;const startTimer=()=>{if(timer==null)timer=win.setInterval(()=>{if(!doc.hidden)rollover();},30000);};startTimer();win.addEventListener('pageshow',()=>{rollover();startTimer();});win.addEventListener('pagehide',()=>{leaveMission();win.clearInterval(timer);timer=null;});render();return {refresh:rollover,open(){
+  missionOpen=true;rollover();
+  const selected=store.takeMission();
+  if(validDay(selected)&&selected!==day){day=selected;calendar.select(day);return render();}
+  return ready;
+ }};
 }

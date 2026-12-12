@@ -123,6 +123,7 @@ function doPost(event) {
     const data = request.data;
     sbEnsureDomainMailSettings();
     if(data.action==='programConsultation'){if(request.size>2900000)throw new Error('Pictures are too large. Use up to 2 pictures, 1 MB each.');return handleStudentInstructorContact(data);}
+    if(data.action==='studentLearningProgress'){if(request.size>42000)throw Error('Request too large.');return sbLearningProgress(data);}
     if(data.action==='studentBookAccess'){if(request.size>16000)throw Error('Request too large.');return sbStudentBookAccess(data);}
     if(['hubAccessSettings','hubLevelLogin'].includes(data.action)){if(request.size>4000)throw new Error('Request too large.');return sbHubPublic(data);}
     if(data.action==='boldlyNotes'){if(request.size>4000)throw Error('Request too large.');return response(sbNotesPublic(data));}
