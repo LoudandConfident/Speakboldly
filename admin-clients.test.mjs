@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {validateClient,clientTotals,removeBrowserClient} from './admin-clients.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient} from './admin-clients.js';
 const sample={name:'Test Client',email:'test@example.com',level:'3',payment:'Unpaid',hours:'1.5',code:'4821',permissions:[]};
 test('client input normalizes names/emails and rejects invalid data or duplicate clients',()=>{
  assert.deepEqual(validateClient({...sample,name:' Test Client ',email:' TEST@EXAMPLE.COM '}),{name:'Test Client',email:'test@example.com',level:'3',payment:'Unpaid',amountPaid:0,hours:1.5,code:'4821',permissions:[]});
@@ -34,4 +34,15 @@ test('deleting a browser client removes their calendar sessions and preserves ot
 test('previous level rows contribute hours but never inflate the client count',()=>{
  const clients=[{id:'one',hours:3,enrollmentHistory:[{id:'old-one',hours:6},{id:'old-two',hours:4.5}]},{id:'two',hours:2,enrollmentHistory:[]}];assert.deepEqual(clientTotals(clients),{clients:2,hours:15.5});
  clients[0].hours=0.5;assert.deepEqual(clientTotals(clients),{clients:2,hours:13});
+});
+
+test('only saved level moves count toward the current re-enrolment label',()=>{
+ const enrollmentHistory=[{id:'manual-entry',hours:2}];
+ assert.equal(clientReenrollmentLabel({level:'3',enrollmentHistory}),'');
+ enrollmentHistory.push({id:'advanced-legacy-entry'});
+ assert.equal(clientReenrollmentLabel({enrollmentHistory}),'Re-enrolled (1st time)');
+ enrollmentHistory.push({id:'next-entry',reason:'advanced'});
+ assert.equal(clientReenrollmentLabel({enrollmentHistory}),'Re-enrolled (2nd time)');
+ enrollmentHistory.push({id:'advanced-third',reason:'advanced'});
+ assert.equal(clientReenrollmentLabel({enrollmentHistory}),'Re-enrolled (3rd time)');
 });
