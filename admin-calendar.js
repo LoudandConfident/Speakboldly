@@ -6,7 +6,7 @@ import {bookingClock} from './student-booking.js?v=success-return-1';
 import {initializeCalendarSlotEditor} from './calendar-slot-editor.js?v=domain-email-routing';
 import {removedPortalClientIds} from './requested-client-cleanup.js';
 import {confirmClientEmail} from './client-email-confirmation.js?v=calendar-popup';
-import {CLIENT_PACKAGE_SIZES,clientSessionMinutes,sessionProgramLabel,SESSION_PROGRAMS,INSTRUCTOR_APPOINTMENT_TYPES,appointmentDurationForType,appointmentDurationChoices,isWorkshopProgram,calendarProgramForType,nextSessionNumber,suggestedSessionProgram} from './session-programs.js?v=client-packages-1';
+import {CLIENT_PACKAGE_SIZES,clientSessionMinutes,sessionProgramLabel,CLIENT_PROGRAMS,SESSION_PROGRAMS,INSTRUCTOR_APPOINTMENT_TYPES,appointmentDurationForType,appointmentDurationChoices,isWorkshopProgram,calendarProgramForType,nextSessionNumber,suggestedSessionProgram} from './session-programs.js?v=duration-policy-1';
 import {clientSheetConnected,loadSheetSessions,saveSheetSession,cancelSheetSession,sheetLibraryRequest} from './client-sheet.js?v=client-packages-1';
 import {ownerConnected,request} from './exam-api.js';
 import {openPopup} from './popups.js?v=same-tab-112';
@@ -55,7 +55,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  const form=root.querySelector('form'),grid=root.querySelector('.calendar-grid'),status=root.querySelector('[role=status]'),heading=root.querySelector('#calendar-month');
  const chooser=form.elements.clientId;
  const typeLabel=doc.createElement('label');typeLabel.textContent='Appointment type';const type=doc.createElement('select');type.name='appointmentType';type.required=true;for(const item of INSTRUCTOR_APPOINTMENT_TYPES)type.append(new doc.defaultView.Option(item.title,item.id));typeLabel.append(type);chooser.closest('label').after(typeLabel);
- const programLabel=doc.createElement('label');programLabel.textContent='Program';const program=doc.createElement('select');program.name='program';program.required=true;program.append(new doc.defaultView.Option('Choose a program',''));for(const item of SESSION_PROGRAMS.filter(item=>item.id!=='trial'))program.append(new doc.defaultView.Option(sessionProgramLabel(item.title),item.title));programLabel.append(program);typeLabel.after(programLabel);
+ const programLabel=doc.createElement('label');programLabel.textContent='Program';const program=doc.createElement('select');program.name='program';program.required=true;programLabel.append(program);typeLabel.after(programLabel);
  const levelLabel=doc.createElement('label');levelLabel.textContent='Level for this session';const level=doc.createElement('select');level.name='level';level.required=true;for(const item of ['Not assessed',...Array.from({length:12},(_,i)=>String(i+1)),'A1','A2','B1','B2','C1','C2'])level.append(new doc.defaultView.Option(/^\d+$/.test(item)?'Level '+item:item,item));levelLabel.append(level);programLabel.after(levelLabel);
  const roundLabel=doc.createElement('label');roundLabel.className='calendar-new-round';const newRound=doc.createElement('input');newRound.type='checkbox';newRound.name='newRound';roundLabel.append(newRound,doc.createTextNode('First session of a new round'));form.elements.number.closest('label').after(roundLabel);newRound.addEventListener('change',()=>suggestNumber());
  function selectedProgram(){return editingSession?.program==='Trial session'?'Trial session':type.value==='assessment'?'Assessment':program.value;}
@@ -64,8 +64,9 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  function updateType(preferredProgram=program.value){
   const hasProgram=type.value!=='assessment',workshop=type.value==='workshop';
   program.replaceChildren(new doc.defaultView.Option('Choose a program',''));
-  for(const item of SESSION_PROGRAMS.filter(item=>item.id!=='trial'&&(item.id!=='general-4'||editingSession?.program===item.title)&&isWorkshopProgram(item.title)===workshop))program.append(new doc.defaultView.Option(sessionProgramLabel(item.title),item.title));
-  if(editingSession?.program==='Trial session')program.append(new doc.defaultView.Option('Trial session','Trial session'));
+  for(const item of CLIENT_PROGRAMS.filter(item=>isWorkshopProgram(item.title)===workshop))program.append(new doc.defaultView.Option(sessionProgramLabel(item.title),item.title));
+  const savedProgram=editingSession?.program;
+  if(savedProgram&&!CLIENT_PROGRAMS.some(item=>item.title===savedProgram)&&SESSION_PROGRAMS.some(item=>item.title===savedProgram))program.append(new doc.defaultView.Option(sessionProgramLabel(savedProgram),savedProgram));
   program.value=preferredProgram;programLabel.hidden=!hasProgram;program.disabled=!hasProgram;program.required=hasProgram;
   const client=getClients().find(item=>item.id===chooser.value);
   const durations=appointmentDurationChoices(type.value).filter(minutes=>!hasProgram||clientSessionMinutes(program.value).includes(minutes)),saved=Number(editingSession?.duration||defaultSessionDuration(editingSession?.program));

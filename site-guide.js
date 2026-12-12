@@ -1,4 +1,4 @@
-import {GUIDE_TOPICS,guideReply,safeGuideHref} from './site-guide-data.js?v=conversation-bot-134';
+import {GUIDE_TOPICS,guideReply,safeGuideHref} from './site-guide-data.js?v=duration-policy-1';
 const ROBOT='<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 4v4M13.5 4h5M5 16H3v7h2m22-7h2v7h-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="6" y="9" width="20" height="18" rx="6" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="17" r="2" fill="currentColor"/><circle cx="20" cy="17" r="2" fill="currentColor"/><path d="M12 23h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 export function initializeSiteGuide(doc){
  if(doc.getElementById('sb-site-guide'))return;

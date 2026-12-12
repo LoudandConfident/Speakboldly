@@ -1,4 +1,4 @@
-import {requestedBookingType,requestedCourseRoutine,GENERAL_ENGLISH_BOOKING_TITLE} from './student-start.js?v=141';
+import {requestedBookingType,requestedCourseRoutine} from './student-start.js?v=141';
 import {bookingProgramLabel} from './booking-program-labels.js?v=faq-programs-127';
 import {initializeSlotRequest} from './slot-request.js?v=1';
 import {showSubmissionSuccess} from './submission-success.js';
@@ -58,7 +58,7 @@ export function initializeStudentBooking(doc){
  const types=el('div','');types.className='booking-types';types.setAttribute('role','group');types.setAttribute('aria-label','What are you booking?');
  const courseLabel=el('label','Program'),courseChoice=el('select','');courseChoice.name='booking-course';courseLabel.className='booking-course-choice';courseLabel.hidden=true;courseLabel.append(courseChoice);courseChoice.onchange=()=>{const button=types.querySelector('[data-booking-type=session]');button.textContent=sessionTypeLabel();load();};
  const appointmentHeading=el('h3','Book your appointment');appointmentHeading.className='booking-start-title';
- const sessionTypeLabel=()=>courseChoice.value===GENERAL_ENGLISH_BOOKING_TITLE?'Session · 60–80 minutes':'Session · 60–90 minutes';
+ const sessionTypeLabel=()=>courseChoice.value==='English Momentum'?'Session · 60 minutes':'Session · 60–90 minutes';
  const chosenCourseNote=el('p','');chosenCourseNote.className='booking-selected-course';chosenCourseNote.hidden=true;
  const content=el('div','');content.className='student-booking-content';content.hidden=true;
  const toolbar=el('div','');toolbar.className='booking-month-toolbar';

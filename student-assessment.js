@@ -31,7 +31,7 @@ const examZone={title:'Test Yourself',choiceLabel:'Exam',choices:[...levelChoice
 export function initializeStudentAssessment(doc) {
  const root=doc.querySelector('#students-portal'),content=root.querySelector('#portal-content'),status=root.querySelector('#portal-access-status'),panel=root.querySelector('#portal-exams');
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
- const booking=deferredController(()=>import('./student-booking.js?v=ready-hub-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session Calendar',methods:['open','warm']});
+ const booking=deferredController(()=>import('./student-booking.js?v=duration-policy-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session Calendar',methods:['open','warm']});
  const mission=deferredController(()=>import('./daily-mission.js?v=learning-activities-1').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
  const monthly=deferredController(()=>import('./monthly-learning.js?v=ready-hub-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});

@@ -1,4 +1,4 @@
-import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=client-packages-1';
+import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=duration-policy-1';
 
 export function hoursFromSessions(sessions,minutes){const count=Number(sessions),duration=Number(minutes);if(!Number.isFinite(count)||count<0||!Number.isFinite(duration)||duration<=0)throw new Error('Enter valid sessions and minutes per session.');return Math.round(count*duration/60*100)/100;}
 export function initializeHoursAdjustment(doc,form,program){

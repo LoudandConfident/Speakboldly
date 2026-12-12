@@ -495,6 +495,23 @@ const SB_EMAIL_CREDENTIALS="English Language Coaching\n© 2026 Speak Boldly. All
 const SB_EMAIL_LOGO='https://speakboldly.space/document-templates/sb-policy-logo.png';
 const SB_ZOOM_URL=PropertiesService.getScriptProperties().getProperty('SB_ZOOM_URL')||'';
 const SB_ZOOM_PASSCODE=PropertiesService.getScriptProperties().getProperty('SB_ZOOM_PASSCODE')||'';
+function sbEnrollmentGreeting(client,logs,kind,meetings,book){
+ if(!['registration','confirmation'].includes(kind))return '';
+ const isIntroductory=row=>['Trial session','Assessment'].includes(String(row[10]||'').replace(/^'/,''));
+ if(kind==='confirmation'&&(!meetings.length||meetings.every(isIntroductory)))return '';
+ const history=client[10]?JSON.parse(String(client[10])):[];
+ if(history.some(row=>row.reason==='advanced'||String(row.id||'').startsWith('advanced-')))return '';
+ const prior=logs.filter(row=>String(row[1])===String(client[0])&&['sent','sending','delivery_unknown'].includes(String(row[4])));
+ if(prior.some(row=>row[2]==='registration'))return '';
+ const confirmations=prior.filter(row=>row[2]==='confirmation');
+ if(confirmations.length){
+  const read=(name,columns)=>{const sheet=book.getSheetByName(name);return sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,columns).getValues():[];};
+  const recorded=read('Session confirmations',8),sessions=read('Sessions',11);
+  if(confirmations.some(row=>{const match=recorded.find(sent=>String(sent[2])===String(row[0]));const session=match&&sessions.find(item=>String(item[0])===String(match[0]));return !session||!isIntroductory(session);}))return '';
+ }
+ const first=String(client[1]||'').replace(/^'/,'').trim().split(/\s+/)[0];
+ return first?'Welcome, '+first+'!':'';
+}
 function sbEmailEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function sbBrandedEmail(title,content){
  return '<!doctype html><html><body style="margin:0;background:#faf9f4;font-family:Arial,sans-serif;color:#193c32"><table role="presentation" style="width:100%;max-width:600px;margin:auto;background:#fffef9;border-collapse:collapse"><tr><td style="padding:28px 28px 12px"><img src="'+SB_EMAIL_LOGO+'" width="58" height="58" alt="Speak Boldly logo" style="display:block;border-radius:10px"><h1 style="font-size:24px;margin:18px 0">'+sbEmailEscape(title)+'</h1></td></tr><tr><td style="padding:0 28px 28px;font-size:15px;line-height:1.7">'+content+'<p style="margin-top:28px;font-size:11px;line-height:1.45">'+sbEmailEscape(SB_EMAIL_CREDENTIALS).replace(/\n/g,'<br>')+'</p></td></tr></table></body></html>';
@@ -505,15 +522,15 @@ function sbUpcomingClientMeetings(book,clientId){
 }
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
-function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,''),minutes=sbSessionDuration(row),duration=minutes>=60&&minutes<=90?'60–90 minute session':String(minutes)+'-minute session';return [duration,level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
-function sbCalendarEmail(client,meetings,reminder=false){
+function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,''),minutes=sbSessionDuration(row),duration=minutes>60&&minutes<=90?'60–90 minute session':String(minutes)+'-minute session';return [duration,level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
+function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
  if(!/^https:\/\//.test(SB_ZOOM_URL)||!SB_ZOOM_PASSCODE)throw new Error('Set SB_ZOOM_URL and SB_ZOOM_PASSCODE in Apps Script project settings before sending confirmations.');
  const heading=reminder?'Your upcoming class reminder':'Your class confirmation',name=String(client[1]),first=meetings[0]||[],course=first[14]||(!['Assessment','Trial session'].includes(String(first[10]))?first[10]:'')||client[11]||'',program=sbEmailProgramName(course);
  const lines=meetings.map(r=>sbSessionEmailLabel(r)+(sbSessionEmailDetails(r)?' ('+sbSessionEmailDetails(r)+')':'')+' — '+Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy — h:mm a')+' (Cairo time)');
  const intro=reminder?'This is a reminder for your upcoming English class.':'Your next upcoming English session is confirmed below.';
- const body='Hello '+name+',\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
+ const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
  const rows=meetings.map(r=>'<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(sbSessionEmailLabel(r))+'</strong></p><p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(sbSessionEmailDetails(r))+'</p><p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p></td></tr>').join('');
- const content='<p>Hello '+sbEmailEscape(name)+',</p><p>'+intro+'</p>'+(program?'<p><strong>Program:</strong> '+sbEmailEscape(program)+'</p>':'')+'<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#edf0e6;font-size:14px;line-height:24px;margin:8px 0 24px">'+rows+'</table>'+'<p><a href="'+SB_ZOOM_URL+'" style="display:inline-block;padding:10px 16px;background:#193c32;color:#fffef9;text-decoration:none;border-radius:6px">Join on Zoom</a><br><strong>Zoom passcode:</strong> '+SB_ZOOM_PASSCODE+'</p><p><strong>No same-day cancellations are allowed.</strong></p><p>See you in class!</p>';
+ const content='<p>'+sbEmailEscape(greeting||'Hello '+name+',')+'</p><p>'+intro+'</p>'+(program?'<p><strong>Program:</strong> '+sbEmailEscape(program)+'</p>':'')+'<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#edf0e6;font-size:14px;line-height:24px;margin:8px 0 24px">'+rows+'</table>'+'<p><a href="'+SB_ZOOM_URL+'" style="display:inline-block;padding:10px 16px;background:#193c32;color:#fffef9;text-decoration:none;border-radius:6px">Join on Zoom</a><br><strong>Zoom passcode:</strong> '+SB_ZOOM_PASSCODE+'</p><p><strong>No same-day cancellations are allowed.</strong></p><p>See you in class!</p>';
  return {body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
 }
 
@@ -565,7 +582,7 @@ function handleClientEmail(p){
     meetings=sbUpcomingClientMeetings(book,id).slice(0,1);if(!meetings.length)throw new Error('No upcoming calendar sessions are saved for this client. Add or sync their appointments first.');
     if(p.sessionId&&String(meetings[0][0])!==String(p.sessionId))throw new Error('The next session changed. Reopen the confirmation preview before sending.');
    }
-   message=sbCalendarEmail(client,meetings);
+   message=sbCalendarEmail(client,meetings,false,sbEnrollmentGreeting(client,logs,kind,meetings,book));
   }else if(kind==='motivation'){
    const savedCustom=sbPublishedMotivationSettings(sbDailyMotivationSettings()).message,m=p.motivation||{},customAllowed=savedCustom&&m.quote===savedCustom.quote&&m.image===savedCustom.image&&['https://speakboldly.space/?motivation='+savedCustom.date+'#daily-quote','https://loudandconfident.github.io/Speakboldly/?motivation='+savedCustom.date+'#daily-quote'].includes(m.url),quote=String(m.quote||'').trim(),paragraphs=m.paragraphs,image=String(m.image||''),url=String(m.url||'');
    if(!quote||quote.length>1200||!Array.isArray(paragraphs)||paragraphs.length>25||paragraphs.some(t=>typeof t!=='string'||t.length>5000)||paragraphs.join('').length>20000||(!customAllowed&&!/^https:\/\/(?:speakboldly\.space\/|loudandconfident\.github\.io\/Speakboldly\/)images\/daily-motivation-[a-z0-9-]+\.png$/.test(image))||(!customAllowed&&!/^https:\/\/(?:speakboldly\.space\/|loudandconfident\.github\.io\/Speakboldly\/)motivation\/daily-motivation-[a-z0-9-]+\.html$/.test(url)))throw new Error('Invalid daily motivation content.');
@@ -575,8 +592,9 @@ function handleClientEmail(p){
    const details=kind==='registration'?[course,level?'Level / Program: '+level:''].filter(Boolean).join('\n'):'';
    const learningHubUrl=kind==='notes'?'https://speakboldly.space/learn/':'';
    const learningHubButton=learningHubUrl?'<p><a href="'+learningHubUrl+'" style="display:inline-block;padding:12px 20px;background:#193c32;color:#fffef9;font-weight:bold;text-decoration:none;border-radius:6px">Open Learning Hub</a></p>':'';
-   const body='Hello '+client[1]+',\n\n'+(details?details+'\n\n':'')+'Please find your '+labels[kind].toLowerCase()+' attached.'+(learningHubUrl?'\n\nOpen Learning Hub: '+learningHubUrl:'')+'\n\nSpeak Boldly';
-   message={body,htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p>'+(details?'<p>'+sbEmailEscape(details).replace(/\n/g,'<br>')+'</p>':'')+'<p>Please find your '+sbEmailEscape(labels[kind].toLowerCase())+' attached.</p>'+learningHubButton)};
+   const greeting=sbEnrollmentGreeting(client,logs,kind,[],book)||'Hello '+client[1]+',';
+   const body=greeting+'\n\n'+(details?details+'\n\n':'')+'Please find your '+labels[kind].toLowerCase()+' attached.'+(learningHubUrl?'\n\nOpen Learning Hub: '+learningHubUrl:'')+'\n\nSpeak Boldly';
+   message={body,htmlBody:sbBrandedEmail(labels[kind],'<p>'+sbEmailEscape(greeting)+'</p>'+(details?'<p>'+sbEmailEscape(details).replace(/\n/g,'<br>')+'</p>':'')+'<p>Please find your '+sbEmailEscape(labels[kind].toLowerCase())+' attached.</p>'+learningHubButton)};
   }
   const sender=sbDomainEmailRoute(kind),verifiedFrom=sbVerifiedFrom(sender.from);
   const row=log.getLastRow()+1;log.getRange(row,1,1,7).setValues([[requestId,id,kind,String(client[2]),'sending','','']]);SpreadsheetApp.flush();

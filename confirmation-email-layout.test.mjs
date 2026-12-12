@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSheetExamFixture} from './sheet-exam-fixture.mjs';
 
-test('confirmation emails separate appointment details and state the standard session range',()=>{
+test('confirmation emails separate appointment details and show the booked duration policy',()=>{
  const {context}=createSheetExamFixture();
  for(const duration of [60,90]){
   const row=['session-1','student-1',2,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','General English','2','',duration,'General English'];
   const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
-  assert.match(email.body,/60–90 minute session/);
+  assert.match(email.body,duration===60?/60-minute session/:/60–90 minute session/);
   assert.match(email.htmlBody,/Date:<\/strong>/);
   assert.match(email.htmlBody,/Time:<\/strong>/);
   assert.match(email.htmlBody,/line-height:26px/);
@@ -17,6 +17,28 @@ test('confirmation emails separate appointment details and state the standard se
   for(const text of [email.body,email.htmlBody])assert.doesNotMatch(text,/reply to this e-?mail|Founded by Mira Nasser Louis/i);
   assert.match(email.htmlBody,/Speak Boldly\. All rights reserved/);
  }
+});
+
+test('the first enrollment email welcomes the client by first name, including after a trial',()=>{
+ const {context,sheets}=createSheetExamFixture();
+ const book=context.sbExamBook(),client=['student-1','Nancy Morgan'];
+ const trial=['trial-1','student-1'];trial[10]='Trial session';
+ const session=['session-1','student-1',1,'2026-11-19','18:00','2026-11-19T16:00:00Z'];session[10]='General English';session[13]=90;
+ assert.equal(context.sbEnrollmentGreeting(client,[],'confirmation',[trial],book),'');
+ const sessions=book.insertSheet('Sessions');sessions.appendRow(['ID']);sessions.appendRow(trial);sessions.appendRow(session);
+ const confirmations=book.insertSheet('Session confirmations');confirmations.appendRow(['Session ID']);confirmations.appendRow(['trial-1','','trial-request']);
+ const logs=[['trial-request','student-1','confirmation','','sent']];
+ const welcome=context.sbEnrollmentGreeting(client,logs,'confirmation',[session],book);
+ assert.equal(welcome,'Welcome, Nancy!');
+ const email=context.sbCalendarEmail(client,[session],false,welcome);
+ assert.match(email.body,/^Welcome, Nancy!/);
+ assert.match(email.htmlBody,/Welcome, Nancy!/);
+ assert.equal(context.sbEnrollmentGreeting(client,logs,'registration',[],book),'Welcome, Nancy!');
+ logs.push(['registration-request','student-1','registration','','sent']);
+ assert.equal(context.sbEnrollmentGreeting(client,logs,'confirmation',[session],book),'');
+ assert.equal(context.sbEnrollmentGreeting(client,logs,'registration',[],book),'');
+ const returning=[...client];returning[10]='[{"reason":"advanced"}]';
+ assert.equal(context.sbEnrollmentGreeting(returning,[],'registration',[],book),'');
 });
 
 test('assessment and longer appointments retain their actual duration',()=>{

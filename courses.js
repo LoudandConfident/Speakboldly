@@ -94,7 +94,7 @@ export const courses = [
     "detailDescription": "Each level includes 12 chapter sessions and an end-of-level exam. Your placement helps identify the right starting level. Session dates are agreed with your instructor.",
     "viewDescription": "Build everyday English through a 12-level curriculum. Each level has 12 chapters, taught across 12 sessions, plus one end-of-level exam. Choose two or three sessions a week to suit your routine.",
     "outcomes": "You’ll develop clearer ways to express your ideas and take part in everyday conversations. You’ll also build a practical routine for recognising mistakes and continuing your progress between sessions.",
-    "sessionDuration": "60–80 minutes",
+    "sessionDuration": "60–90 minutes",
     "programKind": "Ongoing coaching",
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
@@ -510,7 +510,7 @@ export const courses = [
     "art": "inperson",
     "summary": "Private English coaching, face to face and shaped around your goals.",
     "description": "Build confidence through face-to-face English coaching tailored to your level, interests and everyday needs. Discuss your preferred location, schedule and goals so we can prepare a suitable quote.",
-    "viewDescription": "Meet your coach in person for practical conversation, useful vocabulary and clear feedback. Sessions last 60–120 minutes, with the setting and learning plan agreed around your needs.",
+    "viewDescription": "Meet your coach in person for practical conversation, useful vocabulary and clear feedback. Sessions last 60–90 minutes, with the setting and learning plan agreed around your needs.",
     "outcomes": "Use English more comfortably in situations that matter to you, with personalised support and practical ideas to use between sessions.",
     "topics": [
       "Everyday conversation and speaking confidence",
@@ -535,7 +535,7 @@ export const courses = [
     "art": "group",
     "summary": "Practise together, exchange ideas and build confidence as a group.",
     "description": "Learn English with friends, colleagues or a group with shared communication goals. Tell us about the participants, their levels and your preferred format so we can suggest a suitable plan and quote.",
-    "viewDescription": "Build your English through guided discussions, collaborative activities and realistic conversations. Sessions last 60–120 minutes and can be arranged online or in person, depending on the group’s needs.",
+    "viewDescription": "Build your English through guided discussions, collaborative activities and realistic conversations. Sessions last 60–90 minutes and can be arranged online or in person, depending on the group’s needs.",
     "outcomes": "Develop confidence taking turns, asking questions and responding to others while practising language relevant to your group.",
     "topics": [
       "Guided conversations and shared learning goals",

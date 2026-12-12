@@ -1,10 +1,10 @@
-import {courses} from './courses.js?v=compact-nov6-1';
+import {courses} from './courses.js?v=duration-policy-1';
 export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.filter(c=>!c.formatOnly).map(({id,title})=>({id,title}))];
-export const CLIENT_PROGRAMS=SESSION_PROGRAMS.filter(({id})=>!['trial','general-4','urgent-session','make-up-revision','instructor-training','different-learners'].includes(id));
+export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&(!course.catalogHidden||course.id==='english-momentum')).map(({id,title})=>({id,title}));
 export const CLIENT_PACKAGE_SIZES=[8,12];
 export const sessionProgramLabel=title=>courses.find(course=>course.title===title)?.displayTitle||title;
 export function clientSessionMinutes(program){
- return courses.find(course=>course.title===program)?.sessionMinutes===60?[60]:[60,90];
+ return program==='Trial session'||courses.find(course=>course.title===program)?.sessionMinutes===60?[60]:[60,90];
 }
 export const SESSION_TYPES=[{id:'session',title:'Session'},{id:'workshop',title:'Workshop'},{id:'assessment',title:'Placement test'}];
 export const INSTRUCTOR_APPOINTMENT_TYPES=[{id:'session',title:'Session — 60–90 minutes',duration:90},{id:'workshop',title:'Workshop — 60 minutes',duration:60},{id:'assessment',title:'Placement test — 30 minutes',duration:30}];

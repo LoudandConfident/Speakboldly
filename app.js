@@ -3,7 +3,7 @@ import {openPopup} from './popups.js?v=same-tab-112';
 import {offerIsActive} from './assessment-time.js';
 import {courseIllustration as art} from './course-illustrations.js?v=outings-22';
 
-import {courses,compareCatalogCourses,courseStudyOptions} from './courses.js?v=faq-programs-127';
+import {courses,compareCatalogCourses,courseStudyOptions} from './courses.js?v=duration-policy-1';
 const $=s=>document.querySelector(s);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const durationLabel=c=>!c.sessionDuration?'Schedule to be announced':c.id==='english-day-out'?'One day · guided outing':c.id==='general-8'?c.sessionDuration.replace(' minutes','-minute')+' private sessions':c.sessionDuration+' / session';
