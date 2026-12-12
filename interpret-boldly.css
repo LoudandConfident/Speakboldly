@@ -27,10 +27,18 @@
 .ib-community-work p{margin:0;color:var(--ib-muted)}
 .ib-event-layout{
  display:grid;
- grid-template-columns:minmax(0,4fr) minmax(0,5fr);
- gap:clamp(24px,4vw,54px);
- align-items:start;
+ grid-template-columns:minmax(0,1.3fr) minmax(0,1.55fr) minmax(0,1fr);
+ gap:clamp(16px,2.5vw,34px);
+ align-items:center;
+ padding:clamp(14px,2.5vw,30px);
+ border:1px solid var(--ib-line);
+ border-radius:16px;
+ background:#edf1e8;
 }
+.ib-outreach-feature{margin:0}
+.ib-outreach-feature a{display:block;border-radius:10px;overflow:hidden}
+.ib-outreach-feature img{display:block;width:100%;height:auto}
+.ib-outreach-feature figcaption{margin-top:9px;color:var(--ib-muted);font-size:.875rem}
 .ib-event-copy .ib-card{
  padding:12px 0;
  border:0;
@@ -40,16 +48,10 @@
 }
 .ib-event-copy .ib-card h3{margin:0 0 3px;font-size:1rem}
 .ib-event-copy .ib-card p{margin:0;color:var(--ib-muted);line-height:1.5}
-.ib-outreach-gallery{
- padding:clamp(12px,2.4vw,28px);
- border:1px solid var(--ib-line);
- border-radius:16px;
- background:#edf1e8;
-}
-.ib-outreach-gallery h3{margin:0 0 14px;font:600 clamp(21px,2.4vw,30px)/1.2 Georgia,serif}
+.ib-outreach-gallery h3{margin:0 0 12px;font:600 clamp(18px,1.8vw,23px)/1.2 Georgia,serif}
 .ib-outreach-photos{
  display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-columns:repeat(2,minmax(0,1fr));
  gap:clamp(3px,.5vw,6px);
  overflow:hidden;
  border-radius:9px;
@@ -60,9 +62,13 @@
  overflow:hidden;
  background:#e8ece0;
 }
-.ib-outreach-photos a:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+.ib-outreach-photos a:focus-visible,.ib-outreach-feature a:focus-visible{outline:3px solid #fff;outline-offset:-4px}
 .ib-outreach-photos img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
-@media(max-width:760px){.ib-event-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:899px){
+ .ib-event-layout{grid-template-columns:minmax(0,1fr)}
+ .ib-outreach-feature{width:min(100%,520px)}
+ .ib-outreach-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media(max-width:680px){.ib-community{grid-template-columns:minmax(0,1fr)}}
 .ib-book-project{
  display:grid;
