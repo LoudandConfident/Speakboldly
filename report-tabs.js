@@ -1,10 +1,15 @@
 const TYPES=new Set(['progress','final','registration','notes','actionplan']);
 export const REPORT_TAB_PREFIX='speak-boldly-report-tab-';
-export function openClientReportTab(win,type,client,endpointDefault=''){
+export function openClientReportTab(win,type,client,endpointDefault='',appointment=null){
  if(!TYPES.has(type)||!client?.id)throw new Error('Choose a client and report first.');
  const token=win.crypto.randomUUID(),key=REPORT_TAB_PREFIX+token;
  const appMode=new URL(win.location.href).pathname.endsWith('/instructor.html');
  const payload={type,returnUrl:win.location.href,client:{id:client.id,name:client.name,email:client.email},endpointDefault,createdAt:Date.now()};
+ if(type==='notes'&&appointment){
+  const number=Number(appointment.number);
+  if(!Number.isInteger(number)||number<1||number>9999)throw new Error('This appointment needs a valid session number.');
+  payload.appointment={id:appointment.id||'',number};
+ }
  if(appMode)payload.appMode=true;
  win.sessionStorage.setItem(key,JSON.stringify(payload));
  const url=new URL('./report-editor.html',win.document?.baseURI||win.location.origin||win.location.href);url.hash=token;

@@ -28,7 +28,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=files-only-2';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=success-return-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=client-packages-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=duration-policy-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=calendar-notes-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient} from './admin-clients.js?v=client-packages-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';

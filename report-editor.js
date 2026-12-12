@@ -1,8 +1,8 @@
 import {submissionReturnUrl} from './submission-success.js';
-import {initializeClientNotes} from './client-notes.js?v=writing-option-96';
-import {readReportTab} from './report-tabs.js?v=route-safe-2';
+import {initializeClientNotes} from './client-notes.js?v=calendar-notes-1';
+import {readReportTab} from './report-tabs.js?v=calendar-notes-1';
 import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=success-return-1';
-import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet} from './client-sheet.js?v=domain-email-routing';
+import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=domain-email-routing';
 const status=document.querySelector('#report-tab-status'),back=document.querySelector('#report-tab-return');
 const payload=readReportTab(window);
 if(!payload){status.textContent='Open a client’s report from Authorize in the teacher dashboard.';back.hidden=false;}
@@ -16,11 +16,22 @@ else{
  initializeClientSheet(document)?.restore();
  const documents=freeform?initializeClientNotes(document,()=>active,{documentKind:payload.type,pageMode:true,...(returnUrl?{returnUrl}:{})}):initializeTeacherDocuments(document,()=>active,()=>[client],undefined,{pageMode:true,...(returnUrl?{returnUrl}:{})});
  try{
+  let appointment=payload.type==='notes'?payload.appointment:null,sessionNumbers=[];
   if(clientSheetConnected()){
-   const clients=await loadClientsFromSheet(),current=clients.find(item=>item.id===client.id);if(!current)throw new Error('This client is no longer in the connected sheet. Return to the dashboard and refresh students.');client=current;
+   const [clients,calendar]=await Promise.all([loadClientsFromSheet(),payload.type==='notes'?loadSheetSessions().catch(()=>null):null]);
+   const current=clients.find(item=>item.id===client.id);if(!current)throw new Error('This client is no longer in the connected sheet. Return to the dashboard and refresh students.');client=current;
    document.querySelector('#report-tab-client').textContent=client.name+' · '+client.email;
+   if(Array.isArray(calendar?.classes)){
+    const sessions=calendar.classes.filter(item=>item.clientId===client.id&&item.reminderStatus!=='cancelled');
+    sessionNumbers=sessions.map(item=>Number(item.number));
+    if(appointment?.id){
+     const currentAppointment=sessions.find(item=>item.id===appointment.id);
+     if(!currentAppointment)throw new Error('This appointment is no longer on the calendar. Open Session notes from the current appointment.');
+     appointment=currentAppointment;
+    }
+   }
   }
-  if(freeform)documents.open(client);else await documents.openForClient(payload.type,client);status.hidden=true;
+  if(freeform)documents.open(client,{appointment,sessionNumbers});else await documents.openForClient(payload.type,client);status.hidden=true;
  }catch(error){status.textContent=error.message;back.hidden=false;}
  window.addEventListener('pagehide',()=>{active=false;documents.lock();});
 }

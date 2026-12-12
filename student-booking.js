@@ -3,6 +3,8 @@ import {bookingProgramLabel} from './booking-program-labels.js?v=faq-programs-12
 import {initializeSlotRequest} from './slot-request.js?v=1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {createBookingNotice} from './booking-notice.js?v=personalised-placement-1';
+import {CLIENT_PROGRAMS,isWorkshopProgram} from './session-programs.js?v=duration-policy-1';
+const bookableSessionPrograms=new Set(CLIENT_PROGRAMS.map(program=>program.title).filter(title=>!isWorkshopProgram(title)));
 export function bookingClock(value){const [hour,minute]=String(value).split(':').map(Number);return (hour%12||12)+':'+String(minute).padStart(2,'0')+' '+(hour<12?'AM':'PM');}
 const today=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=t=>p.find(x=>x.type===t).value;return get('year')+'-'+get('month')+'-'+get('day');};
 export function initializeStudentBooking(doc){
@@ -160,7 +162,7 @@ export function initializeStudentBooking(doc){
     const data=await calendarAccess();
     if(current!==epoch)return;
     token=data.token;
-    programs=(data.programs||[]).filter(item=>!/workshop/i.test(item));
+    programs=(data.programs||[]).filter(item=>bookableSessionPrograms.has(item));
     programDurations=data.programDurations||{};
     courseChoice.replaceChildren(new win.Option('',''));
     for(const item of programs)courseChoice.append(new win.Option(bookingProgramLabel(item),item));

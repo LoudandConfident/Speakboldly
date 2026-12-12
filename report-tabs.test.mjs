@@ -11,4 +11,12 @@ test('instructor app keeps reports in its own window and preserves a private ses
 
 test('report handoff remembers the exact page that opened it',()=>{const store=new Map();let opened;const win={location:{href:'https://speakboldly.space/#students-portal/teacher'},crypto:{randomUUID:()=> 'return-test'},sessionStorage:{setItem:(k,v)=>store.set(k,v),removeItem(){}},open:url=>{opened=url;return {};}};openClientReportTab(win,'notes',{id:'client-1',name:'Test',email:'test@example.com'});const payload=JSON.parse([...store.values()][0]);assert.equal(payload.returnUrl,win.location.href);});
 
+test('calendar session notes carry the appointment’s saved number in the private handoff',()=>{
+ const win=windowStub();
+ openClientReportTab(win,'notes',{id:'client-1'},'',{id:'appointment-7',number:'7'});
+ assert.deepEqual(win.opened.payload.appointment,{id:'appointment-7',number:7});
+ assert.doesNotMatch(win.opened.url,/appointment-7/);
+ assert.throws(()=>openClientReportTab(win,'notes',{id:'client-1'},'',{number:0}),/valid session number/);
+});
+
  test('generated student portal routes open the report at the website base, not under the tab folder',()=>{for(const route of ['/student-portal/','#students-portal']){const win=windowStub();win.location.href='https://speakboldly.space/student-portal/#students-portal/teacher';win.document={baseURI:'https://speakboldly.space/'};openClientReportTab(win,'notes',{id:'client-1'});assert.equal(win.opened.url,'https://speakboldly.space/report-editor.html#test-id');}});
