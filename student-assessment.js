@@ -4,19 +4,19 @@ import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,practiceAccessKey} from './practice-zone.js?v=hub-148';
-import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=book-world-1';
+import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=level-photos-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant} from './hub-level-access.js?v=section-reopen-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=session-books-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=level-photos-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
 import {learningFolderPasswordGroup} from './learning-hub-sections.js?v=ask-coach-1';
 import {chooseLearningLevel} from './learning-level-dialog.js?v=password-free-1';
-import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
+import {learningDocumentTitle,learningDocumentLevel,learningDocumentCategory,learningDocumentPart,createLearningDocumentCard,isLearningBook,studentBookResourceKind} from './learning-document-cards.js?v=level-photos-1';
 import {ensurePortalFolderTree,portalItemFolder} from './portal-folder-tree.js?v=learning-space';
 import {initializePractice} from './student-practice.js';
 import {assertPortalAllowed,noteWrongPassword,PORTAL_ATTEMPT_KEY,PORTAL_LOCK_MESSAGE,clearFolderPasswords,unlockStudentFolder} from './student-portal-attempts.js?v=ask-coach-1';

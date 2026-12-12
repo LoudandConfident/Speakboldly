@@ -1,4 +1,19 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {learningDocumentEmbed} from './learning-document-viewer.js';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {studentBookSeries} from './student-book-series.js';
+
+test('every Student Book cover has a separate photograph',()=>{
+ const style=readFileSync(new URL('./student-book-series.css',import.meta.url),'utf8');
+ const photos=new Set();
+ for(const book of studentBookSeries){
+  const path='./images/student-book-covers/'+book.id+'.webp';
+  assert(style.includes('url("'+path+'")'),book.name);
+  const image=readFileSync(new URL(path,import.meta.url));
+  photos.add(createHash('sha256').update(image).digest('hex'));
+ }
+ assert.equal(photos.size,12);
+});
 test('Drive documents use an embedded preview and preserve resource keys',()=>{
  assert.deepEqual(learningDocumentEmbed('https://drive.google.com/file/d/abc_123/view?resourcekey=secret-key','https://example.test/'),{kind:'frame',url:'https://drive.google.com/file/d/abc_123/preview?resourcekey=secret-key'});
  assert.equal(learningDocumentEmbed('https://drive.google.com/open?id=abc_123','https://example.test/').url,'https://drive.google.com/file/d/abc_123/preview');

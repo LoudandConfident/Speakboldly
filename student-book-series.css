@@ -9,7 +9,7 @@
  --cover-main:#175544;
  --cover-dark:#12382e;
  --cover-accent:#c6e59c;
- --cover-photo-pos:0% 0%;
+ --cover-photo:url("./images/student-book-covers/first-steps.webp");
  position:relative;
  box-sizing:border-box;
  isolation:isolate;
@@ -31,17 +31,17 @@
  font-family:Rubik,system-ui,sans-serif;
  text-align:left;
 }
-.sb-series-cover[data-series="building-connections"] {--cover-main:#116766;--cover-dark:#113e47;--cover-accent:#b6e5db;--cover-photo-pos:100% 0%}
-.sb-series-cover[data-series="beyond-the-basics"] {--cover-main:#2354a1;--cover-dark:#10294f;--cover-accent:#b8d8ff;--cover-photo-pos:0% 100%}
-.sb-series-cover[data-series="everyday-confidence"] {--cover-main:#483985;--cover-dark:#281f49;--cover-accent:#d5c4fb;--cover-photo-pos:100% 100%}
-.sb-series-cover[data-series="finding-your-voice"] { --cover-main:#78469a;--cover-dark:#3d2b52;--cover-accent:#e4daeb }
-.sb-series-cover[data-series="expanding-horizons"] { --cover-main:#9c3966;--cover-dark:#4b263e;--cover-accent:#ebd7e0 }
-.sb-series-cover[data-series="speak-with-confidence"] { --cover-main:#942e40;--cover-dark:#48222f;--cover-accent:#ead5d9 }
-.sb-series-cover[data-series="communicate-with-impact"] { --cover-main:#a4472e;--cover-dark:#582f2a;--cover-accent:#f2dcd6 }
-.sb-series-cover[data-series="advanced-expression"] { --cover-main:#87591c;--cover-dark:#564023;--cover-accent:#f1e5d3 }
-.sb-series-cover[data-series="master-your-voice"] { --cover-main:#58652d;--cover-dark:#373e2c;--cover-accent:#e1e4d7 }
-.sb-series-cover[data-series="language-without-limits"] { --cover-main:#263d5b;--cover-dark:#1d2839;--cover-accent:#d4d8de }
-.sb-series-cover[data-series="beyond-fluency"] { --cover-main:#393a44;--cover-dark:#21232c;--cover-accent:#d6d6d7 }
+.sb-series-cover[data-series="building-connections"] {--cover-main:#116766;--cover-dark:#113e47;--cover-accent:#b6e5db;--cover-photo:url("./images/student-book-covers/building-connections.webp")}
+.sb-series-cover[data-series="beyond-the-basics"] {--cover-main:#2354a1;--cover-dark:#10294f;--cover-accent:#b8d8ff;--cover-photo:url("./images/student-book-covers/beyond-the-basics.webp")}
+.sb-series-cover[data-series="everyday-confidence"] {--cover-main:#483985;--cover-dark:#281f49;--cover-accent:#d5c4fb;--cover-photo:url("./images/student-book-covers/everyday-confidence.webp")}
+.sb-series-cover[data-series="finding-your-voice"] { --cover-main:#78469a;--cover-dark:#3d2b52;--cover-accent:#e4daeb;--cover-photo:url("./images/student-book-covers/finding-your-voice.webp") }
+.sb-series-cover[data-series="expanding-horizons"] { --cover-main:#9c3966;--cover-dark:#4b263e;--cover-accent:#ebd7e0;--cover-photo:url("./images/student-book-covers/expanding-horizons.webp") }
+.sb-series-cover[data-series="speak-with-confidence"] { --cover-main:#942e40;--cover-dark:#48222f;--cover-accent:#ead5d9;--cover-photo:url("./images/student-book-covers/speak-with-confidence.webp") }
+.sb-series-cover[data-series="communicate-with-impact"] { --cover-main:#a4472e;--cover-dark:#582f2a;--cover-accent:#f2dcd6;--cover-photo:url("./images/student-book-covers/communicate-with-impact.webp") }
+.sb-series-cover[data-series="advanced-expression"] { --cover-main:#87591c;--cover-dark:#564023;--cover-accent:#f1e5d3;--cover-photo:url("./images/student-book-covers/advanced-expression.webp") }
+.sb-series-cover[data-series="master-your-voice"] { --cover-main:#58652d;--cover-dark:#373e2c;--cover-accent:#e1e4d7;--cover-photo:url("./images/student-book-covers/master-your-voice.webp") }
+.sb-series-cover[data-series="language-without-limits"] { --cover-main:#263d5b;--cover-dark:#1d2839;--cover-accent:#d4d8de;--cover-photo:url("./images/student-book-covers/language-without-limits.webp") }
+.sb-series-cover[data-series="beyond-fluency"] { --cover-main:#393a44;--cover-dark:#21232c;--cover-accent:#d6d6d7;--cover-photo:url("./images/student-book-covers/beyond-fluency.webp") }
 .sb-series-brand,.sb-series-level,.sb-series-title,.sb-series-type {position:relative;z-index:1}
 .sb-series-brand {font-size:clamp(9px,5.5cqi,25px);font-weight:650;text-transform:uppercase;line-height:1.12;letter-spacing:.025em}
 .sb-series-level {margin-top:.35em;color:var(--cover-accent);font-size:clamp(8px,4.5cqi,19px);line-height:1.15}
@@ -56,17 +56,10 @@
  flex:none;
  margin-top:4%;
  border-top:2px solid var(--cover-accent);
- background:var(--cover-dark) url('/images/first-steps-series-photos.webp') no-repeat;
- background-size:200% 200%;
- background-position:var(--cover-photo-pos);
+ background:var(--cover-dark) var(--cover-photo) center / cover no-repeat;
  border-radius:2px;
 }
 .book-flow-pdf-leaf:has(>.sb-series-cover) {aspect-ratio:1!important;border:0;border-radius:6px;overflow:hidden}
-.sb-series-cover[data-series="building-connections"] .sb-series-photo {
- background-image:url('/images/building-connections-cover-photo.webp');
- background-size:contain;
- background-position:center;
-}
 
 .sb-series-number {position:absolute;right:7%;top:5%;color:var(--cover-accent);font:italic 600 clamp(23px,16cqi,85px)/.92 Georgia,serif;opacity:.58}
 #portal-material .book-level-switch,.book-level-switch {

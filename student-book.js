@@ -1,6 +1,6 @@
 import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=book-world-1';
-import {createSeriesCover} from './student-book-series.js?v=book-world-1';
+import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=studio-reader-2027';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
 import {renderPdf} from './portal-document.js?v=studio-reader-2027';
@@ -35,24 +35,11 @@ export function studentBookStyle(win){
   return response.text();
  });
  const artwork=['/document-templates/session-whiteboard.svg','/sb-logo-green.svg'];
- const seriesStylesheet=new URL('./student-book-series.css?v=book-world-1',import.meta.url);
- const photoPaths=['/images/first-steps-series-photos.webp','/images/building-connections-cover-photo.webp'];
- const coverPhotos=photoPaths.map(path=>win.fetch(new URL(path,seriesStylesheet)).then(async(response)=>{
+ const seriesStylesheet=new URL('./student-book-series.css?v=level-photos-1',import.meta.url);
+ const coverStyles=win.fetch(seriesStylesheet).then(async response=>{
   if(!response.ok)return '';
-  const blob=await response.blob();
-  return new Promise((resolve,reject)=>{
-   const reader=new win.FileReader();
-   reader.onload=()=>resolve(reader.result);
-   reader.onerror=reject;
-   reader.readAsDataURL(blob);
-  });
- }).catch(()=>''));
- const coverStyles=Promise.all([win.fetch(seriesStylesheet),...coverPhotos]).then(async([response,...photos])=>{
-  if(!response.ok)return '';
-  const css=await response.text();
-  return css.replace(/@font-face\s*\{[^}]*\}/i,'').replace(
-   /url\((['"]?)([^'")]+)\1\)/g,(_url,_quote,path)=>
-    'url("'+(photos[photoPaths.indexOf(path)]||new URL(path,seriesStylesheet).href)+'")'
+  return (await response.text()).replace(/@font-face\s*\{[^}]*\}/i,'').replace(
+   /url\((['"]?)([^'")]+)\1\)/g,(_url,_quote,path)=>'url("'+new URL(path,seriesStylesheet).href+'")'
   );
  }).catch(()=>'');
  const illustrations=artwork.map(path=>win.fetch(new URL('.'+path,import.meta.url))
@@ -76,7 +63,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   return node;
  };
  const readerStyle=el('style',item.book.style);
- if(item.book.style?.includes('.sb-series-cover'))readerStyle.dataset.seriesCoverStyle='';
+ if(item.book.style?.includes('.sb-series-cover'))readerStyle.dataset.seriesCoverStyle='level-photos-1';
  doc.head.append(readerStyle);
  doc.body.classList.add('student-book');
  void loadReaderFont(doc);

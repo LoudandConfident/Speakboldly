@@ -1,5 +1,5 @@
-import {loadSeriesStyles} from './student-book-series.js?v=session-books-1';
-import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=book-world-1';
+import {loadSeriesStyles} from './student-book-series.js?v=level-photos-1';
+import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=level-photos-1';
 import {courses} from './courses.js?v=english-day-out-22';
 import {courseIllustration} from './course-illustrations.js?v=outings-22';
 const aliases={writing:'business-writing',speaking:'meetings','reclaim-focus':'focus'};
