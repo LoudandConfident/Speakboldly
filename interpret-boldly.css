@@ -109,10 +109,16 @@
 @media(max-width:740px){
  .ib-editorial,.ib-editorial-workshops{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "photos"}
  .ib-editorial-community .ib-editorial-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
- .ib-photo-story-books{grid-template-columns:minmax(0,1fr);gap:16px}
- .ib-photo-story-books>figure:first-child{margin-inline:0 auto}
- .ib-photo-story-books>figure:last-child{margin-inline:auto 0}
- .ib-photo-story-books figure{width:min(68%,190px)}
+ .ib-photo-story-books{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"copy copy" "first second";
+  gap:10px;
+  max-width:420px;
+ }
+ .ib-photo-story-books>.ib-story-copy{grid-area:copy;margin-bottom:6px}
+ .ib-photo-story-books>figure:first-child{grid-area:first}
+ .ib-photo-story-books>figure:last-child{grid-area:second}
+ .ib-photo-story-books figure{box-sizing:border-box;width:100%}
  .ib-story-copy{max-width:38ch;margin-inline:auto}
 }
 .ib-book-project{
