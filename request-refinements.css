@@ -223,3 +223,26 @@ html body main #reviews .reviews-album-area #review-cards>.review-card{height:34
 html body main #reviews .reviews-album-area #review-cards>.review-card>.review-card-content{height:100%!important;max-height:100%!important;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;padding-right:8px!important;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#8eaa7d #edf0e6;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 html body main #reviews .review-card-content:focus-visible{outline:2px solid #71945c;outline-offset:3px}
 @media(max-width:680px){html body main #reviews .reviews-album-area #review-cards{height:336px!important}html body main #reviews .reviews-album-area #review-cards>.review-card{height:300px!important;max-height:300px!important}}
+
+.program-code {
+  margin: 30px 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.program-code summary.button {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  min-height: 44px;
+  list-style: none;
+}
+.program-code summary::-webkit-details-marker { display: none; }
+.program-code summary::after { content: "+"; }
+.program-code[open] summary::after { content: "−"; }
+.program-code > p { margin: 14px 0 10px; }
+.program-code-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.program-code-options .button { min-height: 44px; }

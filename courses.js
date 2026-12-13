@@ -500,6 +500,7 @@ export const courses = [
   },
   {
     "id": "in-person-sessions",
+    "catalogHidden": true,
     "title": "In-person sessions",
     "level": "All levels · tailored to your needs",
     "duration": "Flexible sessions",
@@ -548,7 +549,7 @@ export const courses = [
     "programKind": "Pro Service",
     "audienceBadge": "Pro Service"
   },
- {id:'corporate-deals',formatOnly:true,title:'Corporate deals',level:'Teams & organisations',duration:'Tailored to your team',sessionDuration:'60–90 minutes',category:'Pro Services',programKind:'Pro Service',audienceBadge:'Pro Service',quoteOnly:true,dimmed:true,noWatermark:true,art:'group',summary:'Practical English shaped around your team’s work.',description:'Build a coaching plan around your team’s communication needs, current levels and working schedule.',viewDescription:'Discuss your team’s goals and the situations where English matters most. We’ll shape the format, schedule and learning priorities around your organisation.',outcomes:'Help your team communicate more confidently and clearly at work.',topics:['A needs analysis for your team','Practical workplace communication','An agreed schedule and coaching format','A quote tailored to your organisation']}
+ {id:'corporate-deals',catalogHidden:true,formatOnly:true,title:'Corporate deals',level:'Teams & organisations',duration:'Tailored to your team',sessionDuration:'60–90 minutes',category:'Pro Services',programKind:'Pro Service',audienceBadge:'Pro Service',quoteOnly:true,dimmed:true,noWatermark:true,art:'group',summary:'Practical English shaped around your team’s work.',description:'Build a coaching plan around your team’s communication needs, current levels and working schedule.',viewDescription:'Discuss your team’s goals and the situations where English matters most. We’ll shape the format, schedule and learning priorities around your organisation.',outcomes:'Help your team communicate more confidently and clearly at work.',topics:['A needs analysis for your team','Practical workplace communication','An agreed schedule and coaching format','A quote tailored to your organisation']}
 
 ];
 export function matches(c,category,query){return !c.catalogHidden&&(category==='All courses'||c.category===category)&&`${c.displayTitle||c.title} ${c.level} ${c.description}`.toLowerCase().includes(query.toLowerCase().trim());}
