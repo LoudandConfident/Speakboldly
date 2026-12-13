@@ -1,5 +1,5 @@
 import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
-import {cultureFilms,validateCultureFilms} from './culture-corner-data.js?v=fortnight-1';
+import {cultureFilms,validateCultureFilms} from './culture-corner-data.js?v=december-13-rotation-1';
 export function initializeCultureFilmsEditor(doc,host,isUnlocked){
  const root=doc.createElement('details');root.className='admin-detail culture-film-editor';const summary=doc.createElement('summary');summary.textContent='Film recommendations';root.append(summary);host.append(root);
  const intro=doc.createElement('p');intro.textContent='Three films change every two weeks. Your two selections alternate with the other reviewed pair. The adaptation follows its own fortnightly rotation.';root.append(intro);

@@ -1,6 +1,6 @@
 export function filmFortnight(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=t=>parts.find(p=>p.type===t).value;
- return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-11-02T00:00:00Z'))/1209600000);
+ return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-12-13T00:00:00Z'))/1209600000);
 }
 export const CULTURE_FILMS=[
  {title:'Finding Nemo',year:'2003',genre:'Animation · family adventure · A2–B1',language:'American English · asking for help, directions and reassurance.',brief:'A cautious clownfish travels across the ocean to find his son. Listen for friendly requests and short everyday exchanges.',art:2,suitability:{verified:true,source:'https://kids-in-mind.com/f/findingnemo.htm',note:'G · some scenes of peril and separation.'}},
@@ -21,11 +21,11 @@ function manualFilmPair(settings){
  return reviewed.every(Boolean)&&reviewed[0]!==reviewed[1]?reviewed:null;
 }
 export function cultureFilms(now=new Date(),settings={}){
- const offset=((filmFortnight(now)%2)+2)%2*2;
+ const offset=filmFortnight(now)%2===0?2:0;
  return manualFilmPair(settings)||CULTURE_FILMS.slice(offset,offset+2);
 }
 export function cultureFilmLineup(now=new Date(),settings={}){
- const alternate=((filmFortnight(now)%2)+2)%2===1;
+ const alternate=filmFortnight(now)%2===0;
  const selected=manualFilmPair(settings);
  const pair=selected
   ? (alternate?CULTURE_FILMS.filter(film=>!selected.includes(film)):selected)

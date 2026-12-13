@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cultureFilmLineup,cultureFilms,filmFortnight,validateCultureFilms,novelDetails} from './culture-corner-data.js';
 import {MONTHLY_NOVELS} from './novels-catalog.js';
-test('all three films change together every other Monday at Cairo midnight',()=>{
- const first=new Date('2026-11-02T10:00:00Z'),same=new Date('2026-11-15T21:59:59Z'),next=new Date('2026-11-15T22:00:00Z');
+test('all three films change together every two weeks from December 13 at Cairo midnight',()=>{
+ const first=new Date('2026-12-12T22:00:00Z'),same=new Date('2026-12-26T21:59:59Z'),next=new Date('2026-12-26T22:00:00Z');
+ assert.equal(filmFortnight(first),0);
+ assert.equal(filmFortnight(new Date('2026-12-12T21:59:59Z')),-1);
  assert.equal(filmFortnight(first),filmFortnight(same));
  assert.equal(filmFortnight(next),filmFortnight(first)+1);
  const titles=({adaptation,films})=>[adaptation,...films].map(film=>film.title);
