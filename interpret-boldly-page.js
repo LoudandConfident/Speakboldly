@@ -1,4 +1,4 @@
-import {interpretSteps,interpretationFaq,interpretationIndustries,interpretationServices,validateInterpretRequest} from './interpret-boldly.js';
+import {interpretSteps,interpretationIndustries,interpretationServices,validateInterpretRequest} from './interpret-boldly.js';
 import {CLIENTS_WEB_APP_URL} from './interpret-endpoint.js';
 
 const doc=document;
@@ -34,22 +34,16 @@ function renderSettings(){
   }));
   section.append(card);
  }
- if(!section.children.length)section.append(el('p','Tell us the event, subject and language direction. We’ll check interpreter availability before quoting.'));
  const pairs=query('#ib-pairs');
  const publishedPairs=settings.pairs||[];
  pairs.hidden=!publishedPairs.length;
  pairs.textContent=publishedPairs.length?'Currently published pairs: '+publishedPairs.join(' · ')+'. You can ask about other languages.':'';
 }
-function populate(){
+function renderIndustries(){
  const industries=query('#ib-industries');
  industries.replaceChildren();
  for(const [title,description]of interpretationIndustries){
   const card=el('article',null,'ib-card');card.append(el('h3',title),el('p',description));industries.append(card);
- }
- const faq=query('#ib-faq-list');
- faq.replaceChildren();
- for(const [question,answer]of Array.isArray(settings.faq)&&settings.faq.length?settings.faq:interpretationFaq){
-  const row=el('details');row.append(el('summary',question),el('p',answer));faq.append(row);
  }
 }
 function capture(){
@@ -60,7 +54,6 @@ function capture(){
 function render(){
  const [name,fields]=interpretSteps[step];
  query('#ib-step-heading').textContent=name;
- query('#ib-step-count').textContent='Step '+(step+1)+' of 5 · '+(category==='partnership'?'Corporate partnership':'Quotation request');
  feedback.textContent='';
  stepContent.replaceChildren();reviewBox.replaceChildren();
  for(const [key,label,type='text',required=false,options=[]]of fields){
@@ -144,6 +137,6 @@ form.onsubmit=async event=>{
  finally{busy=false;query('#ib-next').disabled=false;query('#ib-prev').disabled=false;}
 };
 data.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-renderSettings();populate();render();
-void request({action:'interpretSettings'}).then(result=>{settings=result.settings;capture();renderSettings();if(step<=1)render();populate();})
+renderSettings();renderIndustries();render();
+void request({action:'interpretSettings'}).then(result=>{settings=result.settings;capture();renderSettings();if(step<=1)render();})
  .catch(()=>{});
