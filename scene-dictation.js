@@ -26,7 +26,7 @@ export function createSceneDictation(doc){
  if(!doc.querySelector('[data-scene-dictation-style]')){
   const style=el('link');
   style.rel='stylesheet';
-  style.href=new URL('./scene-dictation.css?v=2',import.meta.url).href;
+  style.href=new URL('./scene-dictation.css?v=video-scenes-1',import.meta.url).href;
   style.dataset.sceneDictationStyle='';
   doc.head.append(style);
  }
@@ -37,9 +37,10 @@ export function createSceneDictation(doc){
  const sceneSelect=el('select');
  dictationScenes.forEach(({title},index)=>sceneSelect.append(new win.Option(title,String(index))));
  sceneLabel.append(sceneSelect);
- const sceneAudio=el('audio');
- sceneAudio.controls=true;
- sceneAudio.preload='none';
+ const sceneVideo=el('video',null,'scene-dictation-clip');
+ sceneVideo.controls=true;
+ sceneVideo.preload='metadata';
+ sceneVideo.playsInline=true;
  const sceneForm=el('form',null,'scene-dictation-exercise');
  const sceneAnswerLabel=el('label','Type the line you hear');
  const sceneAnswer=el('textarea');
@@ -56,30 +57,38 @@ export function createSceneDictation(doc){
  const previous=el('button','Previous line','button light small');
  const next=el('button','Next line','button light small');
  previous.type=next.type='button';
+ const replay=el('button','Replay this line','button light small');
+ replay.type='button';
  const position=el('span');
  position.setAttribute('role','status');
- lineNav.append(previous,position,next);
+ lineNav.append(previous,position,next,replay);
  sceneForm.append(sceneAnswerLabel,sceneCheck,sceneFeedback);
  sample.append(el('summary','Ready-to-play scenes'),
-  el('p','Choose a scene and listen one line at a time. Replay each line as often as you like. The dialogue uses two synthetic voices.'),
-  sceneLabel,lineNav,sceneAudio,sceneForm);
+  el('p','Choose a scene, watch one line at a time, and type what you hear. Replay the clip whenever you need to. The animated dialogue uses synthetic voices.'),
+  sceneLabel,lineNav,sceneVideo,sceneForm);
  let line=0;
  const selectedScene=()=>dictationScenes[Number(sceneSelect.value)];
  function showLine(){
   const scene=selectedScene();
-  sceneAudio.pause();
-  sceneAudio.src=new URL('./audio/scene-dictation/'+scene.slug+'-'+(line+1)+'.mp3',import.meta.url).href;
-  sceneAudio.setAttribute('aria-label',scene.title+', line '+(line+1));
+  sceneVideo.pause();
+  sceneVideo.src=new URL('./video/scene-dictation/'+scene.slug+'-'+(line+1)+'.mp4',import.meta.url).href;
+  sceneVideo.setAttribute('aria-label',scene.title+', line '+(line+1));
   position.textContent='Line '+(line+1)+' of '+scene.lines.length;
   previous.disabled=line===0;
   next.disabled=line===scene.lines.length-1;
   sceneForm.reset();
   sceneFeedback.replaceChildren();
  }
- sceneAudio.addEventListener('error',()=>{sceneFeedback.textContent='The audio could not load. Try reopening the scene.';});
+ sceneVideo.addEventListener('error',()=>{sceneFeedback.textContent='The clip could not load. Try reopening the scene.';});
  sceneSelect.onchange=()=>{line=0;showLine();};
  previous.onclick=()=>{line--;showLine();};
  next.onclick=()=>{line++;showLine();};
+ replay.onclick=async()=>{
+  sceneVideo.currentTime=0;
+  try{await sceneVideo.play();}
+  catch(error){if(error.name!=='AbortError')sceneFeedback.textContent='The clip could not play. Try using the video controls.';}
+ };
+
  sceneAnswer.oninput=()=>sceneFeedback.replaceChildren();
  sceneForm.onsubmit=event=>{
   event.preventDefault();
@@ -90,9 +99,9 @@ export function createSceneDictation(doc){
   sceneFeedback.append(reveal);
  };
  sample.addEventListener('toggle',()=>{
-  if(!sample.open){sceneAudio.pause();return;}
+  if(!sample.open){sceneVideo.pause();return;}
   custom.open=false;
-  if(!sceneAudio.hasAttribute('src'))showLine();
+  if(!sceneVideo.hasAttribute('src'))showLine();
  });
 
  const custom=el('details',null,'scene-dictation-mode');
@@ -165,7 +174,7 @@ export function createSceneDictation(doc){
  }
  function mount(media){
   sample.open=false;
-  sceneAudio.pause();
+  sceneVideo.pause();
   player.prepend(media);
   player.hidden=exercise.hidden=false;
  }
@@ -227,10 +236,10 @@ export function createSceneDictation(doc){
  };
 
  function stop(){
-  sceneAudio.pause();
-  if(sceneAudio.hasAttribute('src')){
-   sceneAudio.removeAttribute('src');
-   sceneAudio.load();
+  sceneVideo.pause();
+  if(sceneVideo.hasAttribute('src')){
+   sceneVideo.removeAttribute('src');
+   sceneVideo.load();
   }
   sceneSelect.selectedIndex=0;
   line=0;
