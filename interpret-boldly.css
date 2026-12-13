@@ -3,6 +3,10 @@
 .ib-hero-image{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}
 .ib-hero-copy h1{margin:0 0 16px;font:600 clamp(44px,6vw,82px)/1.04 Georgia,serif;letter-spacing:-.035em;}
 .ib-hero-copy p,.ib-section p{line-height:1.7}
+.ib-hero-copy .ib-hero-tagline{
+ margin:0 0 10px;
+ font:600 clamp(20px,2.5vw,30px)/1.25 Georgia,serif;
+}
 .ib-kicker{font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ib-muted);}
 .ib-section{padding:clamp(24px,5vw,55px) 0;border-bottom:1px solid var(--ib-line);scroll-margin-top:25px}
 .ib-section h2{margin:0 0 14px;font:600 clamp(26px,4vw,41px)/1.2 Georgia,serif;}

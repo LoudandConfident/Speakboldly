@@ -186,7 +186,7 @@ writeFileSync(manifestPath,JSON.stringify({files:generated,indexable:urls},null,
 // Every independent Beyond page uses the same header, wordmark and footer.
 for(const [file,section]of [
  ['literatespace/index.html',''],
- ['literatespace/interpret-boldly/index.html','Interpret Boldly'],
+ ['literatespace/interpret-boldly/index.html','Interpretation Services'],
  ['literatespace/sign-language/index.html','Sign Language'],
  ['literatespace/monthly-edit/index.html','The Monthly Edit'],
  ['literatespace/monthly-edit/archive/2026-11/index.html','The Monthly Edit · Archive'],

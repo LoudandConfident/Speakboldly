@@ -34,7 +34,7 @@ export function initializeBeyondBookmarks(doc) {
 
   for (const [key, label, selector] of [
     ['monthly', 'Monthly edit', '.monthly-edit-card'],
-    ['interpret', 'Interpret Boldly', '.interpret-preview-card']
+    ['interpret', 'Interpretation Services', '.interpret-preview-card']
   ]) {
     const source = sidebar.querySelector(selector);
     if (!source) continue;
