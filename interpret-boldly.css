@@ -7,41 +7,109 @@
 .ib-section{padding:clamp(24px,5vw,55px) 0;border-bottom:1px solid var(--ib-line);scroll-margin-top:25px}
 .ib-section h2{margin:0 0 14px;font:600 clamp(26px,4vw,41px)/1.2 Georgia,serif;}
 .ib-section p{max-width:72ch}
-.ib-photo-story{
+.ib-editorial{
  display:grid;
- grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+ grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+ grid-template-areas:"copy photos";
  align-items:center;
  gap:clamp(18px,4vw,44px);
-}
-.ib-photo-story-workshops{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
-.ib-photo-strip{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:clamp(6px,1.25vw,14px);
+ max-width:1030px;
+ margin-inline:auto;
  scroll-margin-top:24px;
 }
-.ib-photo-strip-wide{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ib-photo-strip a{display:block;overflow:hidden;border-radius:10px;background:#e3e9dc}
-.ib-photo-strip a:is(:hover,:focus-visible){outline:3px solid #48785e;outline-offset:2px}
-.ib-photo-strip img{
+.ib-editorial-medical{
+ padding:clamp(18px,3.5vw,38px);
+ border-radius:16px;
+ background:#eaf0e4;
+}
+.ib-editorial-copy{grid-area:copy}
+.ib-editorial-copy h2{font-size:clamp(27px,3.1vw,40px)}
+.ib-editorial-copy p{color:var(--ib-muted);margin:0}
+.ib-editorial-photos{
+ grid-area:photos;
+ display:grid;
+ grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+ align-items:center;
+ gap:clamp(7px,1.5vw,16px);
+}
+.ib-editorial-photos figure{
+ margin:0;
+ padding:4px;
+ border:1px solid var(--ib-line);
+ border-radius:10px;
+ background:#f7f8f1;
+}
+.ib-editorial-photos img{
  display:block;
  width:100%;
  height:auto;
  aspect-ratio:4/3;
  object-fit:cover;
  object-position:center 40%;
+ border-radius:6px;
 }
-.ib-photo-strip-wide img{aspect-ratio:3/2}
-.ib-photo-chapter .ib-photo-strip-wide{margin-top:18px}
-.ib-book-event-strip{width:min(100%,620px);margin:clamp(24px,4vw,44px) auto 0}
-.ib-book-event-strip img{object-fit:contain}
+.ib-editorial-medical .ib-editorial-photos figure:nth-child(2){margin-top:clamp(12px,3vw,32px)}
+.ib-editorial-medical .ib-editorial-photos img{aspect-ratio:initial}
+.ib-editorial-workshops{
+ grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+ grid-template-areas:"photos copy";
+}
+.ib-editorial-workshops .ib-editorial-photos{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.ib-editorial-workshops .ib-editorial-photos img{aspect-ratio:3/2}
+.ib-editorial-community{
+ grid-template-columns:minmax(0,1fr);
+ grid-template-areas:"copy" "photos";
+ gap:clamp(16px,2.5vw,26px);
+}
+.ib-editorial-community .ib-editorial-copy{text-align:center}
+.ib-editorial-community .ib-editorial-copy p{margin-inline:auto}
+.ib-editorial-community .ib-editorial-photos{
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ width:min(100%,780px);
+ margin-inline:auto;
+}
+.ib-editorial-community .ib-editorial-photos img{aspect-ratio:3/2}
+.ib-photo-story-books{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,.8fr);
+ align-items:center;
+ gap:clamp(14px,3vw,34px);
+ max-width:980px;
+ margin-inline:auto;
+ scroll-margin-top:24px;
+}
+.ib-story-copy{text-align:center}
+.ib-story-copy h2{font-size:clamp(25px,3vw,36px)}
+.ib-story-copy p{margin:0}
+.ib-photo-story-books figure{
+ width:min(100%,224px);
+ margin:0 auto;
+ padding:4px;
+ border:1px solid var(--ib-line);
+ border-radius:10px;
+ background:#f7f8f1;
+}
+.ib-photo-story-books img{
+ display:block;
+ width:100%;
+ height:auto;
+ aspect-ratio:4/3;
+ object-fit:contain;
+ border-radius:6px;
+ background:#e3e9dc;
+}
 .ib-event-copy .ib-grid:empty{display:none}
 .ib-event-services{margin-top:24px}
 .ib-event-copy .ib-card{display:flex;flex-direction:column;align-items:start}
 .ib-event-copy .ib-card p{flex:1}
-@media(max-width:680px){
- .ib-photo-story,.ib-photo-story-workshops{grid-template-columns:minmax(0,1fr)}
- .ib-photo-story p{margin-bottom:0}
+@media(max-width:740px){
+ .ib-editorial,.ib-editorial-workshops{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "photos"}
+ .ib-editorial-community .ib-editorial-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ib-photo-story-books{grid-template-columns:minmax(0,1fr);gap:16px}
+ .ib-photo-story-books>figure:first-child{margin-inline:0 auto}
+ .ib-photo-story-books>figure:last-child{margin-inline:auto 0}
+ .ib-photo-story-books figure{width:min(68%,190px)}
+ .ib-story-copy{max-width:38ch;margin-inline:auto}
 }
 .ib-book-project{
  display:grid;
