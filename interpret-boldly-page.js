@@ -36,8 +36,9 @@ function renderSettings(){
  }
  if(!section.children.length)section.append(el('p','Tell us the event, subject and language direction. We’ll check interpreter availability before quoting.'));
  const pairs=query('#ib-pairs');
- pairs.textContent=(settings.pairs||[]).length?'Currently published pairs: '+settings.pairs.join(' · ')+'. You can ask about other languages.':
-  'Request any language pair and choose the direction you need. Availability is checked for your event.';
+ const publishedPairs=settings.pairs||[];
+ pairs.hidden=!publishedPairs.length;
+ pairs.textContent=publishedPairs.length?'Currently published pairs: '+publishedPairs.join(' · ')+'. You can ask about other languages.':'';
 }
 function populate(){
  const industries=query('#ib-industries');
