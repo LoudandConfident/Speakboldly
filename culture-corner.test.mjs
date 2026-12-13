@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cultureFilmLineup,cultureFilms,filmFortnight,validateCultureFilms,novelDetails} from './culture-corner-data.js';
+import {cultureFilmLineup,cultureFilms,filmWeek,validateCultureFilms,novelDetails} from './culture-corner-data.js';
 import {MONTHLY_NOVELS} from './novels-catalog.js';
-test('all three films change together every two weeks from December 13 at Cairo midnight',()=>{
- const first=new Date('2026-12-12T22:00:00Z'),same=new Date('2026-12-26T21:59:59Z'),next=new Date('2026-12-26T22:00:00Z');
- assert.equal(filmFortnight(first),0);
- assert.equal(filmFortnight(new Date('2026-12-12T21:59:59Z')),-1);
- assert.equal(filmFortnight(first),filmFortnight(same));
- assert.equal(filmFortnight(next),filmFortnight(first)+1);
+test('all three films change together every week from December 13 at Cairo midnight',()=>{
+ const first=new Date('2026-12-12T22:00:00Z'),same=new Date('2026-12-19T21:59:59Z'),next=new Date('2026-12-19T22:00:00Z');
+ assert.equal(filmWeek(first),0);
+ assert.equal(filmWeek(new Date('2026-12-12T21:59:59Z')),-1);
+ assert.equal(filmWeek(first),filmWeek(same));
+ assert.equal(filmWeek(next),filmWeek(first)+1);
  const titles=({adaptation,films})=>[adaptation,...films].map(film=>film.title);
  for(const settings of [{},{mode:'manual',films:[cultureFilms(first)[0],cultureFilms(next)[1]]}]){
   assert.deepEqual(titles(cultureFilmLineup(first,settings)),titles(cultureFilmLineup(same,settings)));
