@@ -37,6 +37,12 @@
  width:min(100%,720px);
  margin:0 auto;
 }
+.ib-outreach-book-photos h3{
+ grid-column:1/-1;
+ margin:0;
+ scroll-margin-top:24px;
+ font:600 clamp(18px,1.8vw,23px)/1.2 Georgia,serif;
+}
 .ib-outreach-book-photos figure{margin:0}
 .ib-outreach-book-photos img{aspect-ratio:4/3;object-fit:contain;background:#edf1e8}
 .ib-event-layout{
