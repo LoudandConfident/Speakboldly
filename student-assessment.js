@@ -325,7 +325,7 @@ export function initializeStudentAssessment(doc) {
   }
  }
  function openAssessmentGate(){const form=profile.querySelector('#student-assessment-start');if(!form)return;profile.hidden=false;form.elements.name.focus();}
- function showAssessment(){profile.hidden=true;generalExams.show(activeLearningSection==='exams');}
+ function showAssessment(){profile.hidden=true;if(!STUDENT_EXAMS_WEB_APP)generalExams.show(activeLearningSection==='exams');}
  let calendarWarmed=false;
  function warmCalendar(){
   if(calendarWarmed||root.hidden||content.hidden||selectedSection||openingCard)return;
