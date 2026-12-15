@@ -1,4 +1,4 @@
-const enrolledTabs=new Set(['material','exercises','exams']);
+const enrolledTabs=new Set(['material','exercises']);
 const footerTabs=new Set(['calendar','contact']);
 const coachArt='<rect x="9" y="10" width="31" height="51" rx="5" fill="#faf9f4"/><path d="M19 15h11m-8 40h5"/><path d="M32 12h34v29H52L42 50v-9H32Z" fill="#d5ed98"/><path d="M44 22c0-6 11-7 11 0 0 5-6 4-6 9m0 5h.1" stroke-width="2.3"/>';
 
