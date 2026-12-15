@@ -19,8 +19,7 @@ test('General English and the three named workshops are open; other public progr
  const curriculum=listed.find(c=>c.id==='business-english');
  assert(curriculum.dimmed&&curriculum.comingSoon);
  assert(matches(curriculum,'Business English','curriculum'));
- assert.equal(listed.find(c=>c.id==='speaking').price,3500);
- assert.equal(listed.find(c=>c.id==='writing').price,2000);
+ assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(c=>c.price),[4500,4500,4500,4500]);
 });
 
 

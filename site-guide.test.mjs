@@ -57,7 +57,7 @@ test('long transcripts are read in short ordered chunks without losing the learn
 test('typed questions match specific FAQ meanings before generic course keywords',()=>{
  assert.equal(guideReply('How long is a session?',faq).topic,'session-length');
  assert.match(guideReply('How long is a level?',faq).text,/13 sessions/);
- assert.match(guideReply('بكام الكورس',faq).text,/4,000 EGP/);
+ assert.match(guideReply('بكام الكورس',faq).text,/4,500 EGP/);
  assert.equal(guideReply('I keep making grammar mistakes when speaking',faq).topic,'grammar-in-practice');
  assert.equal(guideReply('Will I receive homework?',faq).text,faq.flatMap(g=>g.items).find(x=>x.id==='homework').answer);
 });

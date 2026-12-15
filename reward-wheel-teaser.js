@@ -1,7 +1,7 @@
 import {helpIcon} from './ui-help.js';
 import {initializeRewards as initializeDailyWheel} from './reward-wheel-discounts.js?v=open-offers-1';
-import {safeRewardShareUrl} from './reward-wheel-model.js?v=wheel-vouchers-128';
-export {WHEEL_PRIZES} from './reward-wheel-model.js?v=wheel-vouchers-128';
+import {safeRewardShareUrl} from './reward-wheel-model.js?v=program-quote-4500';
+export {WHEEL_PRIZES} from './reward-wheel-model.js?v=program-quote-4500';
 export function shareAndEarnUrl(value){const source=safeRewardShareUrl(value);return '/share-and-earn/'+(source==='https://speakboldly.space/programs/'?'':'?source='+encodeURIComponent(source));}
 export function initializeRewards(doc){
  if(doc.querySelector('[data-share-earn-page]'))return initializeDailyWheel(doc);

@@ -7,9 +7,9 @@ const now=new Date('2026-12-03T12:00Z');
 const issued=(index=1)=>({version:3,reference:'SBW-202612-ABCDEF123456',sector:index,prizeId:WHEEL_SECTORS[index],enrolment:'enrolled',createdAt:now.toISOString(),nextEligibleAt:nextWheelDate(now),expiresAt:index===4?null:new Date(+now+48*3600000).toISOString(),mailStatus:index===4?'not_needed':'sent',emailMasked:'s•••@example.com',offer:{...WHEEL_PRIZES[index]}});
 test('current level is 7%, following level is conditional 10%, and friend/bundle totals remain accurate',()=>{
  const fee=courses.find(c=>c.id==='general-8').price,current=WHEEL_PRIZES[1],following=WHEEL_PRIZES[0],friend=WHEEL_PRIZES[2],bundle=WHEEL_PRIZES[3];
- assert.equal(current.percent,7);assert.equal(current.scope,'current');assert.equal(fee*(100-current.percent)/100,3720);assert.match(current.description,/3,720 EGP/);
- assert.equal(following.percent,10);assert.equal(following.scope,'following');assert.match(following.title,/Enroll in your current level.*10% off the following/);assert.equal(fee*.9,3600);assert.match(following.description,/when you reach the following level/);
- assert.equal(friend.priceEach*friend.participants,7000);assert.equal(fee*2-7000,1000);assert.equal(bundle.total,fee*2+fee/2);
+ assert.equal(current.percent,7);assert.equal(current.scope,'current');assert.equal(fee*(100-current.percent)/100,4185);assert.match(current.description,/4,185 EGP/);
+ assert.equal(following.percent,10);assert.equal(following.scope,'following');assert.match(following.title,/Enroll in your current level.*10% off the following/);assert.equal(fee*.9,4050);assert.match(following.description,/when you reach the following level/);
+ assert.equal(friend.priceEach*friend.participants,7000);assert.equal(fee*2-7000,2000);assert.equal(bundle.total,10000);
  assert.deepEqual(WHEEL_SECTORS,['next-level','current-level','friend','three-levels','next-time']);
 });
 test('the cooldown lasts two calendar months and clamps month-end dates',()=>{

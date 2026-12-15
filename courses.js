@@ -98,7 +98,7 @@ export const courses = [
     "programKind": "Ongoing coaching",
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
-    "price": 4000,
+    "price": 4500,
     "priceLabel": "per level",
     "levelCount": 12,
     "chaptersPerLevel": 12,
@@ -233,13 +233,7 @@ export const courses = [
     "title": "Interview preparation workshop",
     "level": "Intermediate and advanced",
     "duration": "2 sessions",
-    "priceOptions": [
-      {
-        "previous": 1000,
-        "amount": 850,
-        "schedule": "2 sessions"
-      }
-    ],
+    "price": 4500,
     "category": "Workshops",
     "description": "Prepare to express your experience, strengths and goals clearly in English. Develop focused answers to common interview questions and build confidence through realistic practice and feedback. If you’d like, we’ll also help you upgrade your CV at no extra cost.",
     "topics": [
@@ -265,7 +259,7 @@ export const courses = [
     "title": "E-mail and business writing workshop",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
-    "price": 2000,
+    "price": 4500,
     "category": "Workshops",
     "description": "Write clear, professional emails and business messages with confidence. Practice choosing the right tone, organizing your ideas, making requests and following up politely.",
     "topics": [
@@ -290,7 +284,7 @@ export const courses = [
     "title": "Meetings, presentation and public speaking workshop",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
-    "price": 3500,
+    "price": 4500,
     "category": "Workshops",
     "description": "Communicate your ideas confidently at work and in front of an audience. Practice contributing to meetings, structuring presentations, handling questions and delivering your message clearly.",
     "topics": [
@@ -570,6 +564,11 @@ const openPublicPrograms=new Set(['general-8','interview','writing','speaking'])
 for(const course of courses){
  if(!course.catalogHidden)course.dimmed=!openPublicPrograms.has(course.id);
  if(course.category==='Pro Services')course.noWatermark=true;
+}
+
+export function programPriceLabel(course){
+ if(course.catalogHidden||course.dimmed||course.comingSoon||course.quoteOnly||!Number.isFinite(course.price))return '';
+ return new Intl.NumberFormat('en-EG').format(course.price)+' EGP '+(course.priceLabel||'for the full workshop');
 }
 
 // Booking identities stay stable for existing student records; public schedules share one card.
