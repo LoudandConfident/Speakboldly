@@ -28,6 +28,8 @@ const studentZone={title:'SB Student Zone',choiceLabel:'Course folder',choices:[
  ...levelChoices('material','General English',12),...MATERIAL_FOLDERS.filter(folder=>folder.id!=='general').map(folder=>({key:'library:'+folder.id,label:folder.title})),
 ]};
 const examZone={title:'Test Yourself',choiceLabel:'Exam',choices:[...levelChoices('exams','Speak Boldly',12),...levelChoices('other-exams','Other curriculums',6)]};
+const STUDENT_EXAMS_WEB_APP="https://script.google.com/macros/s/AKfycbz6CwMAv4mosev17Pw3BfnbMPESUk64QT-AlKPL6_8e3tlknBg-9ReLA3ejvFfRKfJX/exec?view=student-exams";
+
 export function initializeStudentAssessment(doc) {
  const root=doc.querySelector('#students-portal'),content=root.querySelector('#portal-content'),status=root.querySelector('#portal-access-status'),panel=root.querySelector('#portal-exams');
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
@@ -162,6 +164,21 @@ export function initializeStudentAssessment(doc) {
     status.textContent='Finish your current examination before opening another section.';return;
    }
    if(['mission','monthly'].includes(id)&&(!await enterHubLevel(doc,id)||!current()))return;
+   if(id==='exams'&&STUDENT_EXAMS_WEB_APP){
+    generalExams.lock();
+    learningLevel=null;activeLearningSection=id;assessmentUnlocked=false;exercisesUnlocked=false;
+    blocked.hidden=true;status.textContent='';profile.hidden=true;
+    select(id);
+    delete panel.dataset.passwordLocked;
+    const launch=text('a','Open Student Exams');
+    launch.className='button';
+    launch.href=STUDENT_EXAMS_WEB_APP;
+    launch.target='_blank';
+    launch.rel='noopener';
+    panel.replaceChildren(text('h3','Student Exams'),
+     text('p','Choose Speak Boldly or Other Curriculums. Have your name, email and this month’s exam password ready.'),launch);
+    return;
+   }
    if(id==='exams'){
     if(!await enterHubArea(doc,examZone)||!current())return;
     learningLevel=null;activeLearningSection=id;assessmentUnlocked=true;exercisesUnlocked=false;
