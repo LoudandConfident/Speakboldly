@@ -28,7 +28,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=files-only-2';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=success-return-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=client-packages-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=calendar-notes-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=confirmation-details-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient} from './admin-clients.js?v=client-packages-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -129,7 +129,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    const response=await loadSheetSessions();if(!unlocked||authorizationClientId!==previewClientId)return;
    const next=response.classes.filter(item=>item.clientId===client.id&&item.reminderStatus!=='cancelled'&&(!(client.enrollmentHistory||[]).some(h=>h.reason==='advanced'||h.id.startsWith('advanced-'))||String(item.level)===String(client.level))&&Date.parse(item.startsAt)>Date.now()).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0];
    if(!next)throw new Error('No upcoming session is saved for this client.');
-   const approved=await confirmClientEmail(doc,'Send class confirmation to '+client.name+' ('+client.email+')?',{details:{Program:next.course||next.program||client.program||'Session',Appointment:next.program||'Session',Duration:(next.duration||90)+' minutes',Level:next.level||client.level,Session:next.number,Date:next.date,Time:next.time+' · Cairo'}});
+   const approved=await confirmClientEmail(doc,'Send class confirmation to '+client.name+' ('+client.email+')?',{details:{Program:next.course||next.program||client.program||'Session',Appointment:next.program||'Session',Level:next.level||client.level,Session:next.number,Date:next.date,Time:next.time+' · Cairo'}});
    if(!approved||!unlocked||authorizationClientId!==previewClientId){if(unlocked&&authorizationClientId===previewClientId)note.textContent='';return;}
    note.textContent='Sending confirmation…';confirmationId ||= doc.defaultView.crypto.randomUUID();
    const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId:confirmationId,sessionId:next.id});if(result.status==='sent')showSubmissionSuccess(doc,{status:note,isCurrent:()=>unlocked&&authorizationClientId===previewClientId&&authorization.open,onReturn:()=>authorization.close()});

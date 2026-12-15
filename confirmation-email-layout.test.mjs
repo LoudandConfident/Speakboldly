@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSheetExamFixture} from './sheet-exam-fixture.mjs';
 
-test('confirmation emails separate appointment details and show the booked duration policy',()=>{
+test('confirmation emails separate appointment details and omit the duration',()=>{
  const {context}=createSheetExamFixture();
- for(const duration of [60,90]){
+ for(const duration of [30,60,90,120]){
   const row=['session-1','student-1',2,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','General English','2','',duration,'General English'];
   const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
-  assert.match(email.body,duration===60?/60-minute session/:/60–90 minute session/);
+  for(const text of [email.body,email.htmlBody]){
+   assert.match(text,/Level 2/);
+   assert.doesNotMatch(text,/duration|minute session/i);
+  }
   assert.match(email.htmlBody,/Date:<\/strong>/);
   assert.match(email.htmlBody,/Time:<\/strong>/);
   assert.match(email.htmlBody,/line-height:26px/);
@@ -41,12 +44,11 @@ test('the first enrollment email welcomes the client by first name, including af
  assert.equal(context.sbEnrollmentGreeting(returning,[],'registration',[],book),'');
 });
 
-test('assessment and longer appointments retain their actual duration',()=>{
+test('a confirmation without an assessed level omits the empty details row',()=>{
  const {context}=createSheetExamFixture();
- for(const duration of [30,120]){
-  const row=[];row[10]=duration===30?'Assessment':'In-person sessions';row[13]=duration;
-  const detail=context.sbSessionEmailDetails(row);
-  assert.match(detail,new RegExp(duration+'-minute session'));
-  assert.doesNotMatch(detail,/60–90/);
- }
+ const row=['session-1','student-1',1,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','Assessment','Not assessed','',30,''];
+ const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
+ assert.match(email.body,/English assessment —/);
+ assert.match(email.htmlBody,/English assessment<\/strong><\/p><p style="margin:0;line-height:26px"><strong>Date:/);
+ assert.doesNotMatch(email.htmlBody,/Not assessed|30-minute session/);
 });
