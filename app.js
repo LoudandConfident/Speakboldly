@@ -3,7 +3,7 @@ import {openPopup} from './popups.js?v=same-tab-112';
 import {offerIsActive} from './assessment-time.js';
 import {courseIllustration as art} from './course-illustrations.js?v=outings-22';
 
-import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabel} from './courses.js?v=program-quote-4500';
+import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabels} from './courses.js?v=program-price-display-1';
 const $=s=>document.querySelector(s);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const durationLabel=c=>!c.sessionDuration?'Schedule to be announced':c.id==='english-day-out'?'One day · guided outing':c.id==='general-8'?c.sessionDuration.replace(' minutes','-minute')+' private sessions':c.sessionDuration+' / session';
@@ -12,9 +12,15 @@ const bookButton=(course,className,option)=>'<button type="button" class="'+clas
  (option?' data-study-option="'+option.id+'" aria-label="Book · '+escape(option.label)+'"':'')+'>Book</button>';
 const quoteLink=(c,className='course-quote')=>'<a class="'+className+'" href="'+escape(chat('Hello! I would like a quote for '+c.title+'.'))+'">Get a quote</a>';
 const chat=message=>'mailto:Contactus@speakboldly.space?subject='+encodeURIComponent('English coaching enquiry')+'&body='+encodeURIComponent(message+'\n\nContact number: 01283786904');
+function priceContent(course){
+ const price=programPriceLabels(course);
+ if(!price)return '';
+ return '<strong>'+escape(price.current)+'</strong>'+
+  (price.previous?' instead of <s>'+escape(price.previous)+'</s>':'');
+}
 function priceMarkup(course){
- const price=programPriceLabel(course);
- return price?'<p class="course-pricing"><strong>'+escape(price)+'</strong></p>':'';
+ const content=priceContent(course);
+ return content?'<p class="course-pricing">'+content+'</p>':'';
 }
 function render(){
  const bookingCircle=document.querySelector('#courses .course-booking-note');if(bookingCircle)bookingCircle.hidden=false;
@@ -56,7 +62,7 @@ function showBooking(course,studyOption){
  bookingCourse=course;
  $('#booking-program-name').textContent=course.displayTitle||course.title;
  const fee=$('#booking-program-fee');
- fee.textContent=programPriceLabel(course);
+ fee.innerHTML=priceContent(course);
  fee.hidden=!fee.textContent;
  const schedules=course.studyOptions||[];
  scheduleChoice.closest('label').hidden=!schedules.length;

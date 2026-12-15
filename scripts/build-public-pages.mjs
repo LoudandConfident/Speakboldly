@@ -5,7 +5,7 @@ import {mergeBlogPosts} from '../bold-blog-posts.js';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,rmSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
-import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabel} from '../courses.js';
+import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabels} from '../courses.js';
 import {renderSiteFooter} from '../site-footer.js';
 import {DOCUMENT_BRAND} from '../document-branding.js';
 import {coursePaths} from '../public-seo-routes.js';
@@ -69,7 +69,12 @@ if(existsSync(manifestPath)){for(const file of JSON.parse(readFileSync(manifestP
 const publicCourses=courses.filter(c=>!c.catalogHidden).sort(compareCatalogCourses),active=publicCourses.filter(c=>!c.dimmed&&!c.comingSoon);
 const groups=new Map();for(const c of publicCourses){const path=coursePaths[c.id];if(!path)throw Error('Missing public course URL: '+c.id);if(!groups.has(path))groups.set(path,[]);groups.get(path).push(c);}
 const durationLabel=c=>c.id==='english-day-out'?c.duration:c.duration+(c.frequency?' · '+c.frequency:'')+(c.sessionDuration?' · '+c.sessionDuration+' per session':'');
-const programFee=course=>{const price=programPriceLabel(course);return price?'<p class="course-pricing"><strong>'+e(price)+'</strong></p>':'';};
+function programFee(course){
+ const price=programPriceLabels(course);
+ if(!price)return '';
+ return '<p class="course-pricing"><strong>'+e(price.current)+'</strong>'+
+  (price.previous?' instead of <s>'+e(price.previous)+'</s>':'')+'</p>';
+}
 const card=(path,items)=>{const c=items[0],closed=c.dimmed||c.comingSoon,title=c.id.startsWith('general-')?'General English coaching':(c.displayTitle||c.title);return '<article class="card'+(closed?' upcoming':'')+'"><p class="eyebrow">'+e(c.category)+'</p><h3>'+link(path,title)+'</h3><p>'+e(c.summary||c.description)+'</p><p class="status">'+e(items.map(durationLabel).join(' or '))+'</p>'+programFee(c)+'</article>';};
 for(const [path,title,description] of [
  ['/reviews/','Reviews','Honest experiences from Speak Boldly learners. Read their feedback on private English coaching, or share your own brief, honest review.'],

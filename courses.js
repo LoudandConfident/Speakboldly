@@ -99,6 +99,7 @@ export const courses = [
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
     "price": 4500,
+    "previousPrice": 5000,
     "priceLabel": "per level",
     "levelCount": 12,
     "chaptersPerLevel": 12,
@@ -234,6 +235,7 @@ export const courses = [
     "level": "Intermediate and advanced",
     "duration": "2 sessions",
     "price": 4500,
+    "previousPrice": 5000,
     "category": "Workshops",
     "description": "Prepare to express your experience, strengths and goals clearly in English. Develop focused answers to common interview questions and build confidence through realistic practice and feedback. If you’d like, we’ll also help you upgrade your CV at no extra cost.",
     "topics": [
@@ -260,6 +262,7 @@ export const courses = [
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
     "price": 4500,
+    "previousPrice": 5000,
     "category": "Workshops",
     "description": "Write clear, professional emails and business messages with confidence. Practice choosing the right tone, organizing your ideas, making requests and following up politely.",
     "topics": [
@@ -285,6 +288,7 @@ export const courses = [
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
     "price": 4500,
+    "previousPrice": 5000,
     "category": "Workshops",
     "description": "Communicate your ideas confidently at work and in front of an audience. Practice contributing to meetings, structuring presentations, handling questions and delivering your message clearly.",
     "topics": [
@@ -566,9 +570,12 @@ for(const course of courses){
  if(course.category==='Pro Services')course.noWatermark=true;
 }
 
-export function programPriceLabel(course){
- if(course.catalogHidden||course.dimmed||course.comingSoon||course.quoteOnly||!Number.isFinite(course.price))return '';
- return new Intl.NumberFormat('en-EG').format(course.price)+' EGP '+(course.priceLabel||'for the full workshop');
+const programAmount=new Intl.NumberFormat('en-EG');
+export function programPriceLabels(course){
+ if(course.catalogHidden||course.dimmed||course.comingSoon||course.quoteOnly||!Number.isFinite(course.price))return null;
+ const current=programAmount.format(course.price)+' EGP '+(course.priceLabel||'for the full workshop');
+ const previous=course.previousPrice>course.price?programAmount.format(course.previousPrice)+' EGP':'';
+ return {current,previous};
 }
 
 // Booking identities stay stable for existing student records; public schedules share one card.
