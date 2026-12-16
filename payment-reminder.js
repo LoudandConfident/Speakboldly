@@ -1,5 +1,5 @@
 import {showSubmissionSuccess} from './submission-success.js';
-import {clientSheetConnected,sendSheetClientEmail} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sendSheetClientEmail} from './client-sheet.js?v=shared-sheet-connection-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 export function paymentRequestId(win){
  if(typeof win.crypto?.randomUUID==='function')return win.crypto.randomUUID();

@@ -1,4 +1,4 @@
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {cultureFilms,validateCultureFilms} from './culture-corner-data.js?v=weekly-films-1';
 export function initializeCultureFilmsEditor(doc,host,isUnlocked){
  const root=doc.createElement('details');root.className='admin-detail culture-film-editor';const summary=doc.createElement('summary');summary.textContent='Film recommendations';root.append(summary);host.append(root);

@@ -1,6 +1,6 @@
 import {practiceTitle} from './practice-zone.js';
 import {MATERIAL_FOLDERS,learningDocumentFolder} from './material-library.js?v=compact-nov6-1';
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {learningDocumentLevel,learningDocumentPart} from './learning-document-cards.js?v=library-folders';
 export function resourceDestination(section,level,part,filename,folder='general'){
  if(section==='exercises')level=1;

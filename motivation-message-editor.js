@@ -1,4 +1,4 @@
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {cairoMissionDate} from './daily-mission-data.js?v=five-practices';
 import {refreshMotivationSettings} from './motivation-settings.js';
 export function initializeMotivationMessages(doc,isUnlocked){

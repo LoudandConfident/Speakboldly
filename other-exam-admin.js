@@ -1,4 +1,4 @@
-import {sheetLibraryRequest} from './client-sheet.js?v=slow-login-126';
+import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {SPEAKING_CRITERIA,finalMarksCopy} from './other-exam-model.js?v=other-exams-129';
 export function initializeOtherExamAdmin(doc,{host,isUnlocked}){
  const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;},button=(text,fn)=>{const n=el('button',text,'button light small');n.type='button';n.onclick=fn;return n;};let generation=0,active=null,busy=false,poll=null,pendingResend='';

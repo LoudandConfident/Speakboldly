@@ -1,4 +1,4 @@
-import {sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 export function createTaskReminder(doc,getClient,isUnlocked){
  const button=doc.createElement('button');button.type='button';button.className='button light small client-action-button task-reminder-action';

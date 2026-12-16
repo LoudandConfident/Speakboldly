@@ -1,8 +1,8 @@
 import {submissionReturnUrl} from './submission-success.js';
-import {initializeClientNotes} from './client-notes.js?v=calendar-notes-1';
+import {initializeClientNotes} from './client-notes.js?v=shared-sheet-connection-1';
 import {readReportTab} from './report-tabs.js?v=calendar-notes-1';
-import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=success-return-1';
-import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=domain-email-routing';
+import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=shared-sheet-connection-1';
+import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=shared-sheet-connection-1';
 const status=document.querySelector('#report-tab-status'),back=document.querySelector('#report-tab-return');
 const payload=readReportTab(window);
 if(!payload){status.textContent='Open a client’s report from Authorize in the teacher dashboard.';back.hidden=false;}

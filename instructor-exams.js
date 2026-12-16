@@ -1,7 +1,7 @@
 import {openPopup} from './popups.js?v=same-tab-112';
-import {initializeGeneralEnglishExamsAdmin} from './general-english-exams-admin.js?v=other-exams-129';
-import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=other-exams-129';
-import {initializeOtherExamAdmin} from './other-exam-admin.js?v=other-exams-129';
+import {initializeGeneralEnglishExamsAdmin} from './general-english-exams-admin.js?v=shared-sheet-connection-1';
+import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=shared-sheet-connection-1';
+import {initializeOtherExamAdmin} from './other-exam-admin.js?v=shared-sheet-connection-1';
 export function initializeInstructorExamTools(doc,isUnlocked,getClients){
  const host=doc.querySelector('#admin-dashboard .admin-dashboard-heading');if(!host)return{unlock(){},lock(){}};const launch=doc.createElement('button');launch.type='button';launch.className='button light small instructor-exam-launcher';launch.textContent='Exams';launch.hidden=true;host.append(launch);const dialog=doc.createElement('dialog');dialog.className='action-popup instructor-exam-dialog';dialog.setAttribute('aria-label','Instructor exams');const close=doc.createElement('button');close.type='button';close.className='popup-close';close.textContent='×';close.setAttribute('aria-label','Close instructor exams');const title=doc.createElement('h2');title.textContent='Exams';const content=doc.createElement('div');dialog.append(close,title,content);doc.body.append(dialog);let controllers=[];
  function clear(){for(const controller of controllers)controller?.lock?.();controllers=[];content.replaceChildren();}

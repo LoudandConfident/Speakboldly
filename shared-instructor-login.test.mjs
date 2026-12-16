@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {initializeClientSheet,clearClientSheet,clientSheetConnected,loadClientsFromSheet} from './client-sheet.js';
 function device(){const saved=new Map(),events=[];const form={elements:{endpoint:{value:'https://script.google.com/macros/s/test/exec',defaultValue:'https://script.google.com/macros/s/test/exec'},key:{value:''}},addEventListener(){}};const status={};const doc={querySelector:s=>s==='#client-sheet-connect'?form:s==='#client-sheet-status'?status:null,defaultView:{localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)},Event:class{constructor(type){this.type=type;}}},dispatchEvent:e=>events.push(e.type)};return {connection:initializeClientSheet(doc),saved,events};}
+
+test('the instructor dashboard and both exam tools use the same authenticated sheet connection',async()=>{
+ const moduleFor=filename=>{
+  const source=readFileSync(new URL(filename,import.meta.url),'utf8');
+  const imported=source.match(/from ['"](\.\/client-sheet\.js[^'"]*)['"]/);
+  assert.ok(imported,filename+' imports the Clients sheet connection');
+  return import(imported[1]);
+ };
+ const [dashboard,speakBoldly,otherCurriculums]=await Promise.all([
+  moduleFor('./admin-portal.js'),moduleFor('./general-english-exams-admin.js'),moduleFor('./other-exam-admin.js'),
+ ]);
+ assert.strictEqual(dashboard,speakBoldly);
+ assert.strictEqual(dashboard,otherCurriculums);
+});
 test('a fresh device signs into shared records with its private key, without separate setup',async()=>{
  const old=globalThis.fetch;const remote=[{id:'shared-1',name:'Cloud Learner',email:'test@example.com',code:'0012',level:'2',payment:'Paid',amountPaid:0,hours:3,permissions:[]}];
  globalThis.fetch=async(url,options)=>{const data=JSON.parse(options.body);assert.equal(data.key,'private-test-key');return {ok:true,json:async()=>data.action==='checkConnection'?{ok:true,connected:true}:{ok:true,clients:remote}};};

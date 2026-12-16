@@ -1,4 +1,4 @@
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 export function initializeGeneralEnglishSpeaking(doc,isUnlocked,getClients=()=>[],hostOverride){
  const host=hostOverride||doc.querySelector('#admin-dashboard');if(!host)return{lock(){}};
  const win=doc.defaultView,el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};

@@ -1,4 +1,4 @@
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {learningDocumentLevel} from './learning-document-cards.js?v=library-folders';
 export async function preparePracticeZone(request,valid=()=>true){
  const settings=await request('hubAccessOwnerSettings');if(!valid())return false;const entry=settings.entries?.find(e=>e.key==='exercises:1');if(!entry)throw new Error('Practice Zone access settings are unavailable.');

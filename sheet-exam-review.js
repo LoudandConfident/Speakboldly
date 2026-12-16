@@ -1,7 +1,7 @@
 import {DOCUMENT_BRAND} from './document-branding.js?v=two-line-footer-1';
 import {buildAssessmentPdf} from './assessment-pdf.js?v=two-line-footer-1';
 import {studentDocumentFilename,documentDate} from './student-document-filenames.js';
-import {clientSheetConnected,sheetLibraryRequest as sheetExamRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest as sheetExamRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {getLevelExamText} from './exam-questions.js';
 
 export function initializeExamReview(doc,isUnlocked) {

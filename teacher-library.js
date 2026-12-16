@@ -1,6 +1,6 @@
 import {showSubmissionSuccess} from './submission-success.js';
 import {confirmClientEmail} from './client-email-confirmation.js';
-import {clientSheetConnected as defaultConnected,sheetLibraryRequest as defaultRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected as defaultConnected,sheetLibraryRequest as defaultRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {PORTAL_SECTIONS} from './portal-access.js?v=custom-domain-1';
 import {renderPdf} from './portal-document.js?v=pdf-lifecycle';
 export function initializeTeacherLibrary(doc,isUnlocked,getClients,loader,options={}){

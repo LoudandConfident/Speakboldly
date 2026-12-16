@@ -3,7 +3,7 @@ import {finishSentReport} from './report-send-complete.js?v=success-return-1';
 import {fitReportInput,reportPageScale} from './report-field-fit.js?v=centered-small-report';
 import {studentDocumentFilename} from './student-document-filenames.js';
 import {confirmClientEmail} from './client-email-confirmation.js';
-import {clientSheetConnected,loadSheetTeacherDocuments,saveSheetTeacherDocument,sendSheetClientEmail} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,loadSheetTeacherDocuments,saveSheetTeacherDocument,sendSheetClientEmail} from './client-sheet.js?v=shared-sheet-connection-1';
 import {renderPdf} from './portal-document.js?v=pdf-lifecycle';
 import {fillTeacherPdf} from './teacher-pdf.js?v=two-line-footer-1';
 export const DOCUMENT_TEMPLATES={progress:{title:'Progress report'},final:{title:'Final exam report'},registration:{title:'Registration & payment confirmation'}};

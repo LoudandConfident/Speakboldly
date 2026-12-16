@@ -1,5 +1,5 @@
 import {learningForPost,parseLearningLines,learningLines,validateLearningTools} from './blog-learning-tools.js?v=post-learning-1';
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {cairoMissionDate} from './daily-mission-data.js?v=five-practices';
 export function initializeBoldlyNotesEditor(doc,isUnlocked){
  const host=doc.querySelector('#motivation-freeze-editor');if(!host)return {lock(){}};

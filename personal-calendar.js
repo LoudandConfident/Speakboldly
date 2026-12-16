@@ -1,4 +1,4 @@
-import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=domain-email-routing';
+import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 export function initializePersonalCalendar(doc){
  const root=doc.querySelector('#admin-calendar');if(!root||root.dataset.phoneCalendarReady)return;root.dataset.phoneCalendarReady='true';
  const controls=doc.createElement('div');controls.className='personal-calendar-connect calendar-primary-actions';

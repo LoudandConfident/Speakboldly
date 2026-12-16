@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initializePortalSwitches} from './portal-switches.js';
-import {initializeClientSheet,clearClientSheet} from './client-sheet.js?v=level-history';
+import {initializeClientSheet,clearClientSheet} from './client-sheet.js?v=shared-sheet-connection-1';
 class Node{constructor(){this.children=[];this.classList={toggle(){}};}append(...items){this.children.push(...items);}replaceChildren(...items){this.children=items;}setAttribute(){}addEventListener(){}}
 test('access lists start independently and keep working if one source fails',async()=>{
  const endpoint='https://script.google.com/macros/s/test/exec',list=new Node(),status=new Node(),refresh=new Node(),root=new Node();root.querySelector=s=>s==='.portal-switch-list'?list:s==='[role=status]'?status:refresh;
