@@ -11,7 +11,6 @@ import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
 import {createPaymentReminder} from './payment-reminder.js?v=shared-sheet-connection-1';
-import {initializeHubAccessEditor} from './hub-access-editor.js?v=retire-instructor-exam-controls-1';
 import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=shared-sheet-connection-1';
 import {refreshMotivationSettings} from './motivation-settings.js';
 import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
@@ -194,7 +193,6 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  const motivationFreeze=initializeMotivationFreeze(doc,()=>unlocked);
  const boldlyNotes=initializeBoldlyNotesEditor(doc,()=>unlocked);
  const motivationMessages=initializeMotivationMessages(doc,()=>unlocked);
- const hubAccessEditor=initializeHubAccessEditor(doc,()=>unlocked);
  
  const nativeEnglish=initializeNativeEnglishEditor(doc,()=>unlocked);
  const weeklyPasswords={lock(){},refresh(){}};doc.querySelector('#weekly-portal-passwords')?.remove();
@@ -271,7 +269,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   });
  }
  function showDashboard(){root.querySelector('#admin-overview').hidden=false;root.querySelector('#admin-client-page').hidden=true;doc.defaultView.location.hash='students-portal/teacher';}
- function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();hubAccessEditor?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();documents?.lock();switches?.lock();weeklyPasswords?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
+ function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();documents?.lock();switches?.lock();weeklyPasswords?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
  let loginMemory={};const loginLimit=()=>{try{return JSON.parse(doc.defaultView.localStorage.getItem(LOGIN_LIMIT_KEY)||JSON.stringify(loginMemory));}catch{return loginMemory;}};
  const saveLoginLimit=value=>{loginMemory=value;try{doc.defaultView.localStorage.setItem(LOGIN_LIMIT_KEY,JSON.stringify(value));}catch{}};
 
