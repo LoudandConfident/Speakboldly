@@ -6,7 +6,7 @@ export function initializePortalSwitches(doc,isUnlocked,loader) {
  const list=root.querySelector('.portal-switch-list'),status=root.querySelector('[role=status]');let generation=0,loading=false;
  const text=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;return el;};
  function render(catalog,preview=false){const current=generation;list.replaceChildren();
-  for(const [section,title]of [['material','Learning Library'],['listening','Audio files'],['exams','Exam files']]) {
+  for(const [section,title]of [['material','Learning Library'],['listening','Audio files']]) {
     const group=doc.createElement('details'),summary=text('summary',title);group.append(summary);
     for(const item of catalog.filter(item=>learningHubItemSection(item)===section&&!String(item.id||'').startsWith('test:')&&!item.isFolder&&!item.folder&&(item.driveFileId||item.url||String(item.id||'').startsWith('file:')))) {
      const row=doc.createElement('div');row.className='portal-access-switch';const name=text('span',learningDocumentTitle(item.title)),button=doc.createElement('button');button.type='button';button.className='button light small';button.disabled=preview;
@@ -29,7 +29,7 @@ export function initializePortalSwitches(doc,isUnlocked,loader) {
   try {
    const saved=await sheetLibraryRequest('listPortalAccess');if(current!==generation||!isUnlocked())return;
    const catalog=[...saved.items],notes=[];
-   const sections=[['exercises','exercises'],['material','levels'],['exams','levels'],['listening','levels']];
+   const sections=[['exercises','exercises'],['material','levels'],['listening','levels']];
    const results=await Promise.all(sections.map(async([section,group])=>({section,group,results:await Promise.allSettled([Promise.resolve().then(()=>loader(section)),sheetLibraryRequest('listLibrary',{section})])})));
    for(const {section,group,results:entries}of results){
     for(const [index,entry]of entries.entries()){
