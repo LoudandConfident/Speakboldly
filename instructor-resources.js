@@ -1,4 +1,4 @@
-import {practiceTitle} from './practice-zone.js';
+import {practiceTitle} from './practice-zone.js?v=single-practice-folder-1';
 import {MATERIAL_FOLDERS,learningDocumentFolder} from './material-library.js?v=compact-nov6-1';
 import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {learningDocumentLevel,learningDocumentPart} from './learning-document-cards.js?v=library-folders';
