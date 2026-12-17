@@ -3,14 +3,12 @@ import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=hub-148';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
-import {createTaskReminder} from './task-reminder.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
 import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=slow-login-126';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
-import {createPaymentReminder} from './payment-reminder.js?v=shared-sheet-connection-1';
 import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=shared-sheet-connection-1';
 import {refreshMotivationSettings} from './motivation-settings.js';
 import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
@@ -86,7 +84,19 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
 
  const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="notes">Session notes</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
  let authorizationClientId=null,confirmationId=null;const motivationRequests=new Map(),statusUpdates=new Set();
- function openAuthorization(client){authorization.querySelector('[data-task-reminder-action]')?.remove();const taskReminder=createTaskReminder(doc,()=>clients.find(c=>c.id===client.id)||client,()=>unlocked);taskReminder.dataset.taskReminderAction='true';authorization.querySelector('.client-authorization-actions').prepend(taskReminder);authorization.querySelectorAll('[data-authorize-action]').forEach(b=>b.disabled=false);authorizationClientId=client.id;confirmationId=null;setClientStatusAction(authorization.querySelector('[data-authorize-action=toggleActive]'),client.active!==false);authorization.querySelector('[data-authorize-action=toggleActive]').disabled=statusUpdates.has(client.id);authorization.querySelector('.client-payment-reminder')?.remove();authorization.querySelector('.client-authorization-actions').append(createPaymentReminder(doc,()=>clients.find(current=>current.id===client.id),()=>unlocked,{label:'Payment reminder'}));decorateClientActions(doc,authorization);authorization.querySelector('#client-authorization-name').textContent=client.name+' · '+client.email+' · Passcode '+client.code;authorization.querySelector('#client-authorization-status').textContent='';if(!authorization.open)authorization.showModal();authorization.scrollTop=0;}
+ function openAuthorization(client){
+  authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.disabled=false);
+  authorizationClientId=client.id;
+  confirmationId=null;
+  const statusButton=authorization.querySelector('[data-authorize-action=toggleActive]');
+  setClientStatusAction(statusButton,client.active!==false);
+  statusButton.disabled=statusUpdates.has(client.id);
+  decorateClientActions(doc,authorization);
+  authorization.querySelector('#client-authorization-name').textContent=client.name+' · '+client.email+' · Passcode '+client.code;
+  authorization.querySelector('#client-authorization-status').textContent='';
+  if(!authorization.open)authorization.showModal();
+  authorization.scrollTop=0;
+ }
  function setStatusBusy(clientId,busy){for(const button of root.querySelectorAll('[data-client-status-id]'))if(button.dataset.clientStatusId===clientId){button.disabled=busy;const edit=button.closest('tr')?.querySelector('.admin-client-edit');if(edit)edit.disabled=busy;}if(authorizationClientId===clientId)authorization.querySelector('[data-authorize-action=toggleActive]').disabled=busy;}
  async function changeClientStatus(clientId,note=status){
   if(!unlocked||sheetLoading||form.dataset.saving||statusUpdates.has(clientId))return;const client=clients.find(item=>item.id===clientId);if(!client)return;
