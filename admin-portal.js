@@ -19,7 +19,7 @@ import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=route-safe-2';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=duration-policy-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
-import {initializeInstructorExamTools} from './instructor-exams.js?v=written-exams-60';
+import {initializeInstructorExamTools} from './instructor-exams.js?v=speaking-exam-pack-18';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=shared-sheet-connection-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
