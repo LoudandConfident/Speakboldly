@@ -93,8 +93,18 @@ function handleClientEmail(p){
    const text='Kindly complete the payment for your course before your new round begins. Thank you for your continued trust in Speak Boldly—we look forward to supporting your progress. Please email your payment screenshot, name and program to billing@speakboldly.space.';
    message={body:'Hello '+client[1]+',\n\n'+text+'\n\nSpeak Boldly',htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p><p>'+sbEmailEscape(text)+'</p>')};
   }else if(kind==='confirmation'){
-   const meetings=sbUpcomingClientMeetings(book,id).slice(0,1);if(!meetings.length)throw new Error('No upcoming calendar sessions are saved for this client. Add or sync their appointments first.');
-   if(p.sessionId&&String(meetings[0][0])!==String(p.sessionId))throw new Error('The next session changed. Reopen the confirmation preview before sending.');
+   let meetings;
+   if(p.calendarSession===true){
+    const sessions=book.getSheetByName('Sessions'),all=sessions&&sessions.getLastRow()>1?sessions.getRange(2,1,sessions.getLastRow()-1,16).getValues():[],session=all.find(row=>String(row[0])===String(p.sessionId)&&String(row[1])===id);
+    const today=Utilities.formatDate(new Date(),'Africa/Cairo','yyyy-MM-dd');
+    if(!session||String(session[7])==='cancelled')throw new Error('This appointment is no longer available. Refresh the calendar.');
+    if(String(session[3])<today)throw new Error('Confirmations can only be sent for today or a future date.');
+    if(!String(session[4]))throw new Error('Add a time to this appointment before sending its confirmation.');
+    meetings=[session];
+   }else{
+    meetings=sbUpcomingClientMeetings(book,id).slice(0,1);if(!meetings.length)throw new Error('No upcoming calendar sessions are saved for this client. Add or sync their appointments first.');
+    if(p.sessionId&&String(meetings[0][0])!==String(p.sessionId))throw new Error('The next session changed. Reopen the confirmation preview before sending.');
+   }
    message=sbCalendarEmail(client,meetings,false,sbEnrollmentGreeting(client,logs,kind,meetings,book));
   }else{
    const course=sbEmailProgramName(client[11]||''),level=String(client[4]||'');
