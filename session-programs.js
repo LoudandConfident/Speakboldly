@@ -18,7 +18,7 @@ export function calendarProgramForType(type,program){
  return program;
 }
 export function currentRoundSessions(sessions,clientId,program,level='',hasHistory=false,round={}){
- let rows=sessions.filter(s=>s.clientId===clientId&&s.reminderStatus!=='cancelled'&&(!s.program||s.program===program)&&(!level||String(s.level)===String(level)||(!s.level&&!hasHistory)));
+ let rows=sessions.filter(s=>s.clientId===clientId&&s.reminderStatus!=='cancelled'&&s.program!=='Free session'&&(!s.program||s.program===program)&&(!level||String(s.level)===String(level)||(!s.level&&!hasHistory)));
  const date=round.date||'9999-12-31';rows=rows.filter(s=>!s.date||s.date<=date);
  const boundary=(round.history||[]).filter(h=>h.reason==='advanced'||String(h.id||'').startsWith('advanced-')).map(h=>{const d=new Date(h.closedAt);if(!Number.isFinite(d.getTime()))return '';const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d),get=k=>p.find(v=>v.type===k).value;return get('year')+'-'+get('month')+'-'+get('day');}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=date).sort().at(-1);
  if(boundary)rows=rows.filter(s=>!s.date||s.date>=boundary);

@@ -57,6 +57,13 @@ test('a saved free session keeps its course and sends one complimentary confirma
  const fixture=createSheetExamFixture();
  fixture.context.GmailApp={getAliases:()=>['noreply@speakboldly.space'],sendEmail:(to,subject,body,options)=>fixture.emails.push({to,subject,body,...options})};
  const owner=data=>fixture.request({key:'private-test-key',...data});
+ const formatDate=fixture.context.Utilities.formatDate;
+ fixture.context.Utilities.formatDate=(date,zone,pattern)=>{
+  if(!pattern.includes('MMMM')&&!pattern.includes('h:mm a'))return formatDate(date,zone,pattern);
+  const day=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'long',year:'numeric'}).format(date);
+  const time=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}).format(date);
+  return pattern.includes('MMMM')?(pattern.includes('h:mm a')?day+' — '+time:day):time;
+ };
  fixture.context.setupStudentPortal();
  fixture.advance(Date.parse('2026-10-27T12:00:00Z')-fixture.context.Date.now());
  const date='2026-10-28';
@@ -74,9 +81,15 @@ test('a saved free session keeps its course and sends one complimentary confirma
  assert.equal(owner(emailRequest).status,'sent');
  assert.equal(fixture.emails.length,1);
  const [email]=fixture.emails;
+ assert.equal(email.to,'private@example.com');
  assert.match(email.subject,/Your free English session/);
  for(const message of [email.body,email.htmlBody]){
   assert.match(message,/You’ve been granted a free session! This session does not count toward the number of sessions in this round/);
+  assert.match(message,/General English/);
+  assert.match(message,/Level 2/);
+  assert.match(message,/28 October 2026/);
+  assert.match(message,/6:00 PM/i);
+  assert.doesNotMatch(message,/Session 1\b/i);
   assert.match(message,/Cairo time/);
   assert.match(message,/Join on Zoom/);
  }

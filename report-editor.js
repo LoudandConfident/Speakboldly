@@ -1,5 +1,5 @@
 import {submissionReturnUrl} from './submission-success.js';
-import {initializeClientNotes} from './client-notes.js?v=shared-sheet-connection-1';
+import {initializeClientNotes} from './client-notes.js?v=calendar-free-appointment-1';
 import {readReportTab} from './report-tabs.js?v=calendar-notes-1';
 import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=shared-sheet-connection-1';
 import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=shared-sheet-connection-1';
@@ -23,7 +23,7 @@ else{
    document.querySelector('#report-tab-client').textContent=client.name+' · '+client.email;
    if(Array.isArray(calendar?.classes)){
     const sessions=calendar.classes.filter(item=>item.clientId===client.id&&item.reminderStatus!=='cancelled');
-    sessionNumbers=sessions.map(item=>Number(item.number));
+    sessionNumbers=sessions.filter(item=>item.program!=='Free session').map(item=>Number(item.number));
     if(appointment?.id){
      const currentAppointment=sessions.find(item=>item.id===appointment.id);
      if(!currentAppointment)throw new Error('This appointment is no longer on the calendar. Open Session notes from the current appointment.');

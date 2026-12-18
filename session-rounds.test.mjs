@@ -14,3 +14,10 @@ test('a complimentary appointment does not advance the paid session number',()=>
  const free={...completed[0],number:9,program:'Free session',course:program,date:'2026-11-02'};
  assert.equal(nextSessionNumber([...completed,free],'learner',program,'1',false,{date:'2026-11-03'}),9);
 });
+
+test('the appointment after a free fourth visit is paid session 4',()=>{
+ const paid=completed.slice(0,3);
+ const free={...paid[0],number:4,program:'Free session',course:program,date:'2026-10-04'};
+ assert.equal(nextSessionNumber([...paid,free],'learner',program,'1',false,{date:'2026-10-05'}),4);
+ assert.equal(nextSessionNumber([...paid,free],'learner','Free session','1',false,{date:'2026-10-05'}),1);
+});
