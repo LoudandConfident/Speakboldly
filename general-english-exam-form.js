@@ -1,12 +1,16 @@
 export function collectGeneralEnglishAnswers(doc,form){const answers=form.dataset.examVersion==='4'?{A:{},B:{},C:{},D:'',commentary:'',plan:''}:{A:{},B:{},C:{},D:{},E:'',plan:''};for(const [name,value]of new doc.defaultView.FormData(form)){const [section,number]=name.split('.');if(number){if(form.querySelector('[name="'+name+'"]')?.type==='radio')answers[section][number]=Number(value);else answers[section][number]=value;}else if(section==='E'||section==='D'&&form.dataset.examVersion==='4'||section==='commentary'||section==='plan')answers[section]=value;}return answers;}
+export function isWrittenSection(section){
+ return section.delivery!=='coach-live' &&
+  !/^(?:[A-Z]\.\s*)?listen(?:ing)?\b/i.test(section.title);
+}
 export function createGeneralEnglishExamForm(doc,exam){
  const form=doc.createElement('form');form.className='interactive-exam-form ge-exam-form';form.noValidate=true;form.dataset.examVersion=String(exam.version);const pages=[];
  const p=value=>{const n=doc.createElement('p');n.textContent=value;return n;};
  for(const [key,data]of Object.entries(exam.sections)){
+  if(!isWrittenSection(data))continue;
   let section=doc.createElement('section');section.className='exam-text-page';section.dataset.examSection=key;const h=doc.createElement('h3');h.tabIndex=-1;h.textContent=data.title+' · '+data.marks+' marks';section.append(h,p(data.instruction));
   if(data.wordBank){const bank=p(data.wordBank.join(' · '));bank.className='ge-word-bank';section.append(bank);}
   if(data.passage){const passage=p(data.passage);passage.className='ge-reading-passage';section.append(passage);}
-  if(data.delivery==='coach-live'){const live=p('Listening with your coach: the passage will be read live twice.');live.className='ge-listening-live';section.append(live);}
   for(const [index,q] of (data.questions||[]).entries()){
    if(index>0&&index%5===0&&!data.passage){
     form.append(section);pages.push(section);

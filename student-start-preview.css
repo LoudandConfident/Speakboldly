@@ -273,3 +273,19 @@ html body main section#placement.catalog[data-view]:not([hidden]) .placement-boo
  margin-block:14px 20px!important;
  row-gap:8px!important;
 }
+
+/* Give the longer exam name its own wrapped label without widening the tile. */
+html body #students-portal #portal-content .learning-space-destinations[data-audience-layout] #portal-tab-exams > .learning-space-card-title {
+ width:fit-content!important;
+ max-width:100%!important;
+ min-width:0!important;
+ padding:4px 9px!important;
+ border-radius:12px;
+ background:#e2eedf;
+ color:#193c32;
+ font-size:clamp(12px,1.65vw,17px)!important;
+ line-height:1.2!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+ text-wrap:balance;
+}
