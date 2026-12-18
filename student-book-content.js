@@ -22,7 +22,9 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return win.crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
  }
  async function openFile(name,decryptionKey){
-  const response=await win.fetch(new URL(name+'.enc',root));
+  const asset=new URL(name+'.enc',root);
+  if(name==='session-manifest')asset.searchParams.set('v','listening-1');
+  const response=await win.fetch(asset);
   if(!response.ok)throw Error('The Student Book file could not load.');
   const bytes=new Uint8Array(await response.arrayBuffer());
   return win.crypto.subtle.decrypt({
@@ -39,7 +41,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  ]);
  if(!valid())return null;
  const decoder=new TextDecoder();
- const {sections,companions,activityPdf,recordings={}}=JSON.parse(decoder.decode(manifest));
+ const {sections,companions,activityPdf,recordings={},listeningPages={}}=JSON.parse(decoder.decode(manifest));
  const lessons=JSON.parse(decoder.decode(edition));
  const readRecording=async(track,accent,selected)=>{
   const asset=recordings[track]?.[accent];
@@ -68,5 +70,5 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,sections,companions,lessons,load,readRecording,loadActivity}};
+  book:{level:series.level,series,openActivity,sections,companions,lessons,listeningPages,load,readRecording,loadActivity}};
 }

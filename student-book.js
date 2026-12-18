@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=studio-reader-2027',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=listening-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -99,7 +99,9 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const primary=preview?el('nav',null,'book-preview-primary'):null;
  if(primary)primary.setAttribute('aria-label','Book sections');
  const sections={
-  audio:['Listening','Open a page with a speaker icon to choose a voice.'],
+  audio:['Listening',item.book.listeningPages?.student
+   ?'Select Listen on a listening page in either book.'
+   :'Open a page with a speaker icon to choose a voice.'],
   activity:['Activity Book','No activities are available for this level.'],
   glossary:['Glossary','No glossary is available for this level.'],
   grammar:['Grammar','No grammar reference is available for this level.'],
@@ -364,6 +366,27 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   });
  }
  async function decorateListening(page,leaf,read,activityEntry,activityPdf=false){
+  const recordings=!activityEntry&&item.book.listeningPages?.[activityPdf?'activity':'student']?.[page];
+  if(recordings?.length){
+   const bar=el('div',null,'book-recorded-listening');
+   for(const {label,track} of recordings){
+    const play=button('','book-recorded-play');
+    const status=el('span');
+    status.setAttribute('role','status');
+    play.dataset.title=label;
+    play.setAttribute('aria-label','Listen to '+label);
+    play.append(el('span','Listen','book-recorded-start'),el('span','Stop','book-recorded-stop'));
+    play.onclick=async()=>{
+     if(play.dataset.playing==='true'){stopInlineAudio();return;}
+     status.textContent='';
+     await toggleInlineAudio(play,null,null,track,'en-US');
+     if(play.isConnected&&play.dataset.failed==='true')status.textContent='Audio could not play. Select Listen to retry.';
+    };
+    bar.append(el('span',label),play,status);
+   }
+   leaf.prepend(bar);
+   return;
+  }
   const tracks=resources.filter(entry=>entry.part==='audio'&&entry.pages
    &&!activityPdf&&page>=entry.pages.first&&page<=entry.pages.last
    &&(activityEntry?entry.activityId===activityEntry.id:!entry.activityId));
@@ -378,7 +401,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   const listening=passage?.[1].toUpperCase()==='LISTENING';
   const spoken=listening?null:(passage?text.slice(passage.index+passage[0].length):text)
    .split(/LANGUAGE IN THE TEXT/i)[0].trim();
-  if(!tracks.length&&!activityEntry&&!passage)return;
+  if(!tracks.length&&(listening||(!activityEntry&&!passage)))return;
   const transcript=()=>spoken;
   if(tracks.length){
    for(const entry of tracks)wrapper.append(audioControl(entry.label||entry.name,entry,transcript));
@@ -401,11 +424,13 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   const failed=()=>{
    if(!valid())return;
    stopInlineAudio();
+   control.dataset.failed='true';
    control.title='Audio unavailable. Try again.';
    control.setAttribute('aria-label','Retry audio for '+control.dataset.title);
   };
   const done=()=>{if(valid())stopInlineAudio();};
   control.disabled=true;
+  delete control.dataset.failed;
   try{
    const file=accent==='legacy'?await item.book.load(entry.id,valid):await item.book.readRecording?.(track,accent,valid);
    if(!valid())return false;
@@ -422,7 +447,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     await media.play();
    }else{
     const speech=await bookAccentSpeech(win,await read?.(),accent);
-    if(!valid()||!speech)return false;
+    if(!valid())return false;
+    if(!speech){failed();return false;}
     speech.onend=done;
     speech.onerror=failed;
     inlineTrack={control,stop:()=>win.speechSynthesis.cancel()};

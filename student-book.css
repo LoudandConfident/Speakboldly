@@ -213,6 +213,32 @@
  transform:translate(-100%,-50%);
  display:flex;
 }
+.book-recorded-listening {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:6px 12px;
+ padding:8px 12px;
+ border-bottom:1px solid #d2dfce;
+ background:#eff5ec;
+ color:#193c32;
+ font-size:.875rem;
+}
+.student-book .book-recorded-play {
+ min-height:44px;
+ padding:4px 14px;
+ border:1px solid #387356;
+ border-radius:6px;
+ background:#fffef9;
+ color:inherit;
+ font:inherit;
+ font-weight:600;
+ cursor:pointer;
+}
+.book-recorded-play:hover {background:#e3edda}
+.book-recorded-play:not([data-playing="true"]) .book-recorded-stop,
+.book-recorded-play[data-playing="true"] .book-recorded-start,
+.book-recorded-listening [role="status"]:empty {display:none}
 .student-book .book-inline-listen {
  display:inline-grid;
  place-items:center;
