@@ -404,7 +404,7 @@ function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
  const duration=sbRequestedSessionDuration(input);
  if(c.course&&(!SB_SESSION_PROGRAMS.includes(c.course)||['Assessment','Trial session'].includes(c.course)))throw new Error('Choose a valid registered course.');
- if(c.program&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
+ if(c.program&&c.program!=='Free session'&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
  if(c.level&&!/^[1-9]\d{0,3}$/.test(c.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(c.level))throw new Error('Choose a valid session level.');
  if(!/^[a-zA-Z0-9-]{1,100}$/.test(c.clientId)||!Number.isInteger(c.number)||c.number<1||c.number>9999)throw new Error('Choose an existing client and valid session number.');
  const starts=sbCairoTimestamp(c.date,c.time),id=sbSessionId(c),sheet=sbSessionsSheet();
@@ -521,17 +521,18 @@ function sbUpcomingClientMeetings(book,clientId){
  return sheet.getRange(2,1,sheet.getLastRow()-1,15).getValues().filter(r=>String(r[1])===String(clientId)&&String(r[7])!=='cancelled'&&Number.isFinite(Date.parse(r[5]))&&Date.parse(r[5])>Date.now()).sort((a,b)=>Date.parse(a[5])-Date.parse(b[5]));
 }
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
-function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
+function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
 function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return level&&level!=='Not assessed'?'Level '+level:'';}
 function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
  if(!/^https:\/\//.test(SB_ZOOM_URL)||!SB_ZOOM_PASSCODE)throw new Error('Set SB_ZOOM_URL and SB_ZOOM_PASSCODE in Apps Script project settings before sending confirmations.');
- const heading=reminder?'Your upcoming class reminder':'Your class confirmation',name=String(client[1]),first=meetings[0]||[],course=first[14]||(!['Assessment','Trial session'].includes(String(first[10]))?first[10]:'')||client[11]||'',program=sbEmailProgramName(course);
+ const free=meetings.length===1&&String(meetings[0][10]||'')==='Free session';
+ const heading=reminder?'Your upcoming class reminder':free?'Your free English session':'Your class confirmation',name=String(client[1]),first=meetings[0]||[],course=first[14]||(!['Assessment','Trial session','Free session'].includes(String(first[10]))?first[10]:'')||client[11]||'',program=sbEmailProgramName(course);
  const lines=meetings.map(r=>{const details=sbSessionEmailDetails(r);return sbSessionEmailLabel(r)+(details?' ('+details+')':'')+' — '+Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy — h:mm a')+' (Cairo time)';});
- const intro=reminder?'This is a reminder for your upcoming English class.':'Your next upcoming English session is confirmed below.';
+ const intro=reminder?'This is a reminder for your upcoming English class.':free?'You’ve been granted a free English session. Your appointment details are below.':'Your next upcoming English session is confirmed below.';
  const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
  const rows=meetings.map(r=>{const details=sbSessionEmailDetails(r);return '<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(sbSessionEmailLabel(r))+'</strong></p>'+(details?'<p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(details)+'</p>':'')+'<p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p></td></tr>';}).join('');
  const content='<p>'+sbEmailEscape(greeting||'Hello '+name+',')+'</p><p>'+intro+'</p>'+(program?'<p><strong>Program:</strong> '+sbEmailEscape(program)+'</p>':'')+'<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#edf0e6;font-size:14px;line-height:24px;margin:8px 0 24px">'+rows+'</table>'+'<p><a href="'+SB_ZOOM_URL+'" style="display:inline-block;padding:10px 16px;background:#193c32;color:#fffef9;text-decoration:none;border-radius:6px">Join on Zoom</a><br><strong>Zoom passcode:</strong> '+SB_ZOOM_PASSCODE+'</p><p><strong>No same-day cancellations are allowed.</strong></p><p>See you in class!</p>';
- return {body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
+ return {...(free&&!reminder?{subject:'Your free English session — Speak Boldly'}:{}),body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
 }
 
 // Owner-authorized individual emails. Recipients come from Clients, never from browser input.
@@ -1514,7 +1515,7 @@ function sbEditSheetSession(p){
  const input=p.session||{},c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),level:String(input.level||'').trim(),duration:sbRequestedSessionDuration(input)};
  if(c.clientId!==String(old[1]))throw new Error('The client for an existing session cannot be changed.');
  if(!Number.isInteger(c.number)||c.number<1||c.number>9999)throw new Error('Enter a valid session number.');
- if(c.program&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
+ if(c.program&&c.program!=='Free session'&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
  if(c.level&&!/^[1-9]\d{0,3}$/.test(c.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(c.level))throw new Error('Choose a valid level.');
  const start=sbCairoTimestamp(c.date,c.time),snapshot=row=>({clientId:String(row[1]),number:Number(row[2]),date:String(row[3]),time:String(row[4]),program:String(row[10]||'').replace(/^'/,''),level:String(row[11]||'').replace(/^'/,''),duration:sbSessionDuration(row)}),previous=snapshot(old),same=(a,b)=>Object.keys(previous).every(key=>String(a[key])===String(b[key]));
  if(same(c,previous))return String(old[0]);
@@ -1522,7 +1523,7 @@ function sbEditSheetSession(p){
  if(c.date!==String(old[3])&&start>Date.now()&&typeof sbCalendarDateBlocked==='function'&&sbCalendarDateBlocked(c.date))throw new Error('This day is dimmed. Undim it before moving the session.');
  if(p.allowOverlap!==true&&start>Date.now()&&rows.some((row,i)=>i!==index&&String(row[7])!=='cancelled'&&start<Date.parse(row[5])+sbSessionDuration(row)*60000&&start+c.duration*60000>Date.parse(row[5])))throw new Error('This time overlaps another appointment.');
  if(rows.some((row,i)=>i!==index&&String(row[7])!=='cancelled'&&String(row[1])===c.clientId&&Number(row[2])===c.number&&String(row[10]||'').replace(/^'/,'')===c.program&&String(row[11]||'').replace(/^'/,'')===c.level))throw new Error('This session number already exists for the client, program and level.');
- const updated=[...old];updated[2]=c.number;updated[3]=c.date;updated[4]=c.time;updated[5]=new Date(start).toISOString();updated[6]=new Date(start-86400000).toISOString();updated[7]=start<=Date.now()?'expired':'pending';updated[8]='';updated[9]='';updated[10]=c.program;updated[11]=c.level;updated[13]=c.duration;if(!['Assessment','Trial session'].includes(c.program))updated[14]=c.program;
+ const updated=[...old];updated[2]=c.number;updated[3]=c.date;updated[4]=c.time;updated[5]=new Date(start).toISOString();updated[6]=new Date(start-86400000).toISOString();updated[7]=start<=Date.now()?'expired':'pending';updated[8]='';updated[9]='';updated[10]=c.program;updated[11]=c.level;updated[13]=c.duration;if(!['Assessment','Trial session','Free session'].includes(c.program))updated[14]=c.program;
  sheet.getRange(index+2,4,1,2).setNumberFormat('@');sheet.getRange(index+2,1,1,15).setValues([updated]);
  return String(old[0]);
 }

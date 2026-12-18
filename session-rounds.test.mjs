@@ -9,3 +9,8 @@ test('cancelled appointments and another learner or program do not change the ro
 
 test('a round opened after Cairo midnight does not include the previous local day',()=>{const records=[{...completed[0],date:'2026-11-04',number:8}];assert.equal(nextSessionNumber(records,'learner',program,'1',true,{date:'2026-11-05',history:[{id:'advanced-midnight',closedAt:'2026-11-04T23:00:00Z'}]}),1);});
 test('English Momentum weekly wording preserves all sixteen monthly sessions',()=>{assert.equal(programSessionCount('English Momentum'),16);const remaining=weeklySessionPlan({clientId:'learner',program:'English Momentum',number:15,date:'2026-11-17',time:'18:00',level:'2'},'course');assert.deepEqual(remaining.map(session=>session.number),[15,16]);});
+
+test('a complimentary appointment does not advance the paid session number',()=>{
+ const free={...completed[0],number:9,program:'Free session',course:program,date:'2026-11-02'};
+ assert.equal(nextSessionNumber([...completed,free],'learner',program,'1',false,{date:'2026-11-03'}),9);
+});

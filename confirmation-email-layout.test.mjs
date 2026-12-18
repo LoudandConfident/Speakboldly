@@ -52,3 +52,32 @@ test('a confirmation without an assessed level omits the empty details row',()=>
  assert.match(email.htmlBody,/English assessment<\/strong><\/p><p style="margin:0;line-height:26px"><strong>Date:/);
  assert.doesNotMatch(email.htmlBody,/Not assessed|30-minute session/);
 });
+
+test('a saved free session keeps its course and sends one complimentary confirmation',()=>{
+ const fixture=createSheetExamFixture();
+ fixture.context.GmailApp={getAliases:()=>['noreply@speakboldly.space'],sendEmail:(to,subject,body,options)=>fixture.emails.push({to,subject,body,...options})};
+ const owner=data=>fixture.request({key:'private-test-key',...data});
+ fixture.context.setupStudentPortal();
+ fixture.advance(Date.parse('2026-10-27T12:00:00Z')-fixture.context.Date.now());
+ const date='2026-10-28';
+ const course='General English — 8 sessions';
+ const session={clientId:'student-1',date,time:'18:00',number:1,level:'2',program:'Free session',course};
+ const result=owner({action:'saveSession',session});
+ assert.equal(result.ok,true,result.error);
+ const [saved]=result.classes;
+ assert.equal(saved.program,'Free session');
+ assert.equal(saved.course,course);
+ assert.equal(owner({action:'saveSession',session}).classes.length,1);
+ const emailRequest={action:'sendClientEmail',kind:'confirmation',clientId:session.clientId,requestId:'free-'+saved.id,sessionId:saved.id,calendarSession:true};
+ const sent=owner(emailRequest);
+ assert.equal(sent.status,'sent',sent.error);
+ assert.equal(owner(emailRequest).status,'sent');
+ assert.equal(fixture.emails.length,1);
+ const [email]=fixture.emails;
+ assert.match(email.subject,/Your free English session/);
+ for(const message of [email.body,email.htmlBody]){
+  assert.match(message,/You’ve been granted a free English session/);
+  assert.match(message,/Cairo time/);
+  assert.match(message,/Join on Zoom/);
+ }
+});
