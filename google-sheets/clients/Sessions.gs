@@ -38,21 +38,22 @@ function sbSessionId(c){
 }
 function sbSessionDuration(row){const explicit=Number(row[13]);return [30,60,90,120,150,180].includes(explicit)?explicit:90;}
 function sbListSheetSessions(){
- const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,15).getValues():[];
- return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
+ const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
+ return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),...(r[15]===true?{newRound:true}:{}),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
 }
 function sbRequestedSessionDuration(input){const duration=input.duration===undefined?(input.program==='Assessment'?30:['Trial session','English Momentum'].includes(input.program)?60:90):Number(input.duration);if(![30,60,90,120,150,180].includes(duration))throw new Error('Choose a valid session duration.');return duration;}
 function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
- const duration=sbRequestedSessionDuration(input);
+ const duration=sbRequestedSessionDuration(input),newRound=input.newRound===true;
+ if(newRound&&(c.number!==1||!c.program||['Assessment','Trial session','Free session'].includes(c.program)))throw new Error('Choose a course and Session 1 for the new round.');
  if(c.course&&(!SB_SESSION_PROGRAMS.includes(c.course)||['Assessment','Trial session'].includes(c.course)))throw new Error('Choose a valid registered course.');
  if(c.program&&c.program!=='Free session'&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
  if(c.level&&!/^[1-9]\d{0,3}$/.test(c.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(c.level))throw new Error('Choose a valid session level.');
  if(!/^[a-zA-Z0-9-]{1,100}$/.test(c.clientId)||!Number.isInteger(c.number)||c.number<1||c.number>9999)throw new Error('Choose an existing client and valid session number.');
  const starts=sbCairoTimestamp(c.date,c.time),id=sbSessionId(c),sheet=sbSessionsSheet();
- const rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,15).getValues():[];
+ const rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
  const existing=rows.find(r=>String(r[0])===id);
- if(existing){if(sbSessionDuration(existing)!==duration)throw new Error('This appointment already has a different duration. Cancel it before rebooking.');return id;} // Retries never create duplicate reminders or restore cancelled classes.
+ if(existing){if(newRound&&existing[15]!==true)throw new Error('This appointment was already saved without the new-round option.');if(sbSessionDuration(existing)!==duration)throw new Error('This appointment already has a different duration. Cancel it before rebooking.');return id;} // Retries never create duplicate reminders or restore cancelled classes.
  if(starts>Date.now()&&typeof sbCalendarDateBlocked==='function'&&sbCalendarDateBlocked(c.date))throw new Error('This day is dimmed. Undim the date before adding a new appointment.');
  if(starts<=Date.now()&&!allowPast)throw new Error('Choose a future session.');
  if(!allowOverlap&&starts>Date.now()&&rows.some(row=>String(row[7])!=='cancelled'&&starts<Date.parse(row[5])+sbSessionDuration(row)*60000&&starts+duration*60000>Date.parse(row[5])))throw new Error('This time overlaps an existing appointment.');
@@ -61,7 +62,12 @@ function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  if(!ids.some(r=>String(r[0])===c.clientId))throw new Error('Save this client to the Clients sheet first.');
  const row=sheet.getLastRow()+1;sheet.getRange(row,4,1,2).setNumberFormat('@');
  sheet.getRange(1,14,1,2).setValues([['Duration (minutes)','Registered course']]);
- sheet.getRange(row,1,1,15).setValues([[id,c.clientId,c.number,c.date,c.time,new Date(starts).toISOString(),new Date(starts-86400000).toISOString(),starts<=Date.now()?'expired':'pending','','',c.program,c.level,'',duration,c.course]]);
+ if(newRound){
+  const header=String(sheet.getRange(1,16).getValue()||'');
+  if(header&&header!=='First session of new round')throw new Error('Sessions column P already has a different header.');
+  if(!header)sheet.getRange(1,16).setValue('First session of new round');
+ }
+ sheet.getRange(row,1,1,newRound?16:15).setValues([[id,c.clientId,c.number,c.date,c.time,new Date(starts).toISOString(),new Date(starts-86400000).toISOString(),starts<=Date.now()?'expired':'pending','','',c.program,c.level,'',duration,c.course,...(newRound?[true]:[])]]);
  return id;
 }
 function handleSheetSessionAction(p){

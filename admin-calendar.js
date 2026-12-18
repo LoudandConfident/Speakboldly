@@ -64,10 +64,16 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  freeSession.type='checkbox';
  freeSession.name='freeSession';
  freeLabel.append(freeSession,doc.createTextNode('Grant a free session and email the client'));
- form.elements.number.closest('label').after(freeLabel);
- freeSession.addEventListener('change',()=>updateType());
+ const roundLabel=doc.createElement('label');
+ const newRound=doc.createElement('input');
+ newRound.type='checkbox';
+ newRound.name='newRound';
+ roundLabel.append(newRound,doc.createTextNode('First session of a new round and email the client'));
+ form.elements.number.closest('label').after(roundLabel,freeLabel);
+ freeSession.addEventListener('change',()=>{if(freeSession.checked)newRound.checked=false;updateType();});
+ newRound.addEventListener('change',()=>{if(newRound.checked)freeSession.checked=false;updateType();});
  function selectedProgram(){return editingSession?.program===FREE_SESSION||freeSession.checked?FREE_SESSION:editingSession?.program==='Trial session'?'Trial session':type.value==='assessment'?'Assessment':program.value;}
- function suggestNumber(){const value=selectedProgram();if(!chooser.value||!value)return;const client=getClients().find(c=>c.id===chooser.value),history=client?.enrollmentHistory||[];form.elements.number.value=nextSessionNumber(sessions,chooser.value,value,level.value,history.some(h=>h.reason==='advanced'||String(h.id).startsWith('advanced-')),{date:form.elements.date.value,history});}
+ function suggestNumber(){const value=selectedProgram();if(!chooser.value||!value)return;if(newRound.checked||editingSession?.newRound){form.elements.number.value=1;return;}const client=getClients().find(c=>c.id===chooser.value),history=client?.enrollmentHistory||[];form.elements.number.value=nextSessionNumber(sessions,chooser.value,value,level.value,history.some(h=>h.reason==='advanced'||String(h.id).startsWith('advanced-')),{date:form.elements.date.value,history});}
 
  function updateType(preferredProgram=program.value){
   const hasProgram=type.value!=='assessment',workshop=type.value==='workshop';
@@ -84,16 +90,19 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   if(!editDuration.value)editDuration.value=String(appointmentDurationForType(type.value));
   editDuration.disabled=durations.length===1;
   const allowFree=!editingSession&&type.value!=='assessment'&&clientSheetConnected();
-  freeLabel.hidden=!allowFree;freeLabel.classList.toggle('calendar-new-round',allowFree);freeSession.disabled=!allowFree;
-  if(!allowFree)freeSession.checked=false;
-  if(!editingSession)form.querySelector('[type=submit]').textContent=freeSession.checked?'Add free session and send email':'Add session';
-  const allowSeries=allowFree&&!freeSession.checked;
+  for(const [label,checkbox] of [[roundLabel,newRound],[freeLabel,freeSession]]){
+   label.hidden=!allowFree;label.classList.toggle('calendar-new-round',allowFree);checkbox.disabled=!allowFree;
+   if(!allowFree)checkbox.checked=false;
+  }
+  form.elements.number.readOnly=newRound.checked||editingSession?.newRound===true;
+  if(!editingSession)form.querySelector('[type=submit]').textContent=freeSession.checked?'Add free session and send email':newRound.checked?'Add first session and send email':'Add session';
+  const allowSeries=allowFree&&!freeSession.checked&&!newRound.checked;
   seriesLabel.hidden=!allowSeries;seriesSize.disabled=!allowSeries;
   if(!allowSeries)seriesSize.value='1';
   suggestNumber();
  }
  type.addEventListener('change',()=>updateType());
- chooser.addEventListener('change',()=>{freeSession.checked=false;const client=getClients().find(item=>item.id===chooser.value);const suggested=suggestedSessionProgram(client)||'';type.value=isWorkshopProgram(suggested)?'workshop':'session';updateType(suggested==='Trial session'?'':suggested);level.value=/^[1-9]\d{0,3}$/.test(client?.level||'')||['A1','A2','B1','B2','C1','C2'].includes(client?.level)?client.level:'Not assessed';if(client?.level&&!level.value){level.append(new doc.defaultView.Option('Level '+client.level,client.level));level.value=client.level;}suggestNumber();prefillUsualTime(true);});program.addEventListener('change',()=>{updateType();prefillUsualTime(false);});level.addEventListener('change',suggestNumber);
+ chooser.addEventListener('change',()=>{freeSession.checked=false;newRound.checked=false;const client=getClients().find(item=>item.id===chooser.value);const suggested=suggestedSessionProgram(client)||'';type.value=isWorkshopProgram(suggested)?'workshop':'session';updateType(suggested==='Trial session'?'':suggested);level.value=/^[1-9]\d{0,3}$/.test(client?.level||'')||['A1','A2','B1','B2','C1','C2'].includes(client?.level)?client.level:'Not assessed';if(client?.level&&!level.value){level.append(new doc.defaultView.Option('Level '+client.level,client.level));level.value=client.level;}suggestNumber();prefillUsualTime(true);});program.addEventListener('change',()=>{updateType();prefillUsualTime(false);});level.addEventListener('change',suggestNumber);
  const weekdays=root.querySelector('.calendar-weekdays'),viewport=doc.createElement('div'),hint=doc.createElement('p');
  viewport.className='calendar-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Monthly calendar. Open a day to see all appointments and available slots.');
  hint.className='calendar-scroll-hint';hint.textContent='Choose a day to manage appointments or send a confirmation.';
@@ -105,7 +114,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  seriesSize.append(new doc.defaultView.Option('One appointment','1'),...CLIENT_PACKAGE_SIZES.map(size=>new doc.defaultView.Option(size+' weekly sessions',String(size))));
  seriesLabel.append(seriesSize);
  const editHelp=doc.createElement('p');editHelp.className='demo-note';editHelp.hidden=true;editHelp.setAttribute('role','status');form.querySelector('[type=submit]').before(editDurationLabel,seriesLabel,editHelp);
- function resetSessionEdit(){cancelEdit.hidden=true;editingSession=null;freeSession.checked=false;editHelp.hidden=true;editHelp.textContent='';chooser.disabled=false;typeLabel.hidden=false;editDurationLabel.hidden=true;form.querySelector('[type=submit]').textContent='Add session';form.querySelector('[type=submit]').disabled=false;root.querySelector('#calendar-session-title').textContent='Schedule a class';updateType();}
+ function resetSessionEdit(){cancelEdit.hidden=true;editingSession=null;freeSession.checked=false;newRound.checked=false;editHelp.hidden=true;editHelp.textContent='';chooser.disabled=false;typeLabel.hidden=false;editDurationLabel.hidden=true;form.querySelector('[type=submit]').textContent='Add session';form.querySelector('[type=submit]').disabled=false;root.querySelector('#calendar-session-title').textContent='Schedule a class';updateType();}
  root.querySelector('#calendar-session-dialog').addEventListener('close',resetSessionEdit);
  const cancelEdit=doc.createElement('button');cancelEdit.type='button';cancelEdit.className='button light small calendar-edit-cancel';cancelEdit.textContent='Cancel this appointment';cancelEdit.hidden=true;editHelp.after(cancelEdit);
  cancelEdit.onclick=async()=>{if(!isUnlocked()||!editingSession||form.dataset.saving)return;const item={...editingSession},name=getClients().find(c=>c.id===item.clientId)?.name||item.name||'this learner';if(!await confirmClientEmail(doc,'Cancel session '+item.number+' for '+name+' on '+item.date+' at '+item.time+'?',{title:'Cancel appointment',ariaLabel:'Confirm appointment cancellation'})||!isUnlocked())return;cancelEdit.disabled=true;loadEpoch++;sessionLoader.invalidate();try{if(clientSheetConnected())await cancelSheetSession(item.id);else if(ownerConnected())await request('admin/classes/'+item.id+'/cancel',{role:'admin',method:'POST',data:{}});else{sessions=sessions.map(s=>s.id===item.id?{...s,reminderStatus:'cancelled'}:s);doc.defaultView.localStorage.setItem(STORAGE_KEY,JSON.stringify(sessions));}root.querySelector('#calendar-session-dialog').close();await load(true);doc.dispatchEvent(new doc.defaultView.Event('instructor-data-changed'));}catch(error){editHelp.hidden=false;editHelp.textContent=error.message;}finally{cancelEdit.disabled=false;}};
@@ -145,10 +154,10 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  const appointmentKind=item=>item.program==='Assessment'?'PT':item.program==='Trial session'?'Trial':item.program===FREE_SESSION?'Free session':/workshop/i.test(item.program||'')?'Workshop':'Session';
  const confirmationState=new Map();
  async function confirmationRequestId(item){
-  if(item.program!==FREE_SESSION)return win.crypto.randomUUID();
+  if(item.program!==FREE_SESSION&&!item.newRound)return win.crypto.randomUUID();
   const details=new TextEncoder().encode(item.id+'|'+sessionConfirmationFingerprint(item)+'|'+(item.course||''));
   const bytes=new Uint8Array(await win.crypto.subtle.digest('SHA-256',details));
-  return 'free-'+Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+  return (item.newRound?'round-':'free-')+Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
  }
  function appendAppointment(cell,button,item,name){
   const row=doc.createElement('div');row.className='calendar-appointment';row.append(button);
@@ -252,14 +261,17 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   form.dataset.saving='true';const submit=form.querySelector('[type=submit]');if(submit)submit.disabled=true;status.textContent='Saving session…';
   try{loadEpoch++;sessionLoader.invalidate();const input=Object.fromEntries(new doc.defaultView.FormData(form)),client=getClients().find(c=>c.id===(editingSession?.clientId||input.clientId));if(!client)throw new Error('Choose an existing client.');
    const grantFreeSession=!editingSession&&input.freeSession==='on';
+   const startNewRound=!editingSession&&input.newRound==='on';
+   if(startNewRound&&grantFreeSession)throw Error('Choose one session email option.');
+   const sendOnSave=grantFreeSession||startNewRound;
    const appointmentProgram=editingSession?.program===FREE_SESSION?FREE_SESSION:editingSession?.program==='Trial session'?'Trial session':calendarProgramForType(input.appointmentType,input.program);
-   const record=validateSession({...input,clientId:client.id,duration:Number(editDuration.value),program:grantFreeSession?FREE_SESSION:appointmentProgram,course:grantFreeSession?appointmentProgram:editingSession?.program===FREE_SESSION?editingSession.course:'',name:client.name});if(!record.time)throw new Error('Choose a class time.');
+   const record=validateSession({...input,clientId:client.id,duration:Number(editDuration.value),program:grantFreeSession?FREE_SESSION:appointmentProgram,course:grantFreeSession?appointmentProgram:editingSession?.program===FREE_SESSION?editingSession.course:'',number:startNewRound?1:input.number,name:client.name});if(startNewRound)record.newRound=true;if(!record.time)throw new Error('Choose a class time.');
    const seriesCount=seriesSize.disabled?1:Number(seriesSize.value);
    if(seriesCount!==1&&!CLIENT_PACKAGE_SIZES.includes(seriesCount))throw new Error('Choose one appointment, or 8 or 12 weekly sessions.');if(clientSheetConnected()&&!sessionDurationReady&&record.duration!==defaultSessionDuration(record.program))throw new Error('Deploy the updated Clients Apps Script as a New version before choosing a custom duration. No appointment was added.');
    if(editingSession){const previous={...editingSession};if(clientSheetConnected()){if(!sessionEditingReady)throw new Error('Update the Clients Apps Script to save calendar edits.');const response=await sheetLibraryRequest('editSession',{sessionId:previous.id,session:record,expectedSession:previous,allowOverlap:true});if(!isUnlocked())return;sessions=response.classes;}else if(ownerConnected())throw new Error('Connect the Clients sheet to edit shared sessions.');else{sessions=sessions.map(item=>item.id===previous.id?{...item,...record,id:previous.id}:item);doc.defaultView.localStorage.setItem(STORAGE_KEY,JSON.stringify(sessions));}if(sessionConfirmationFingerprint(previous)!==sessionConfirmationFingerprint({...previous,...record}))markConfirmationChanged({...previous,...record,id:previous.id});selected=record.date;month=record.date.slice(0,7);render();status.textContent='Session '+record.number+' updated. Completed-session hours are recalculated from the saved duration.';doc.dispatchEvent(new doc.defaultView.Event('instructor-data-changed'));root.querySelector('#calendar-session-dialog').close();return;}
    const nowTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());const isPast=record.date<cairoToday()||(record.date===cairoToday()&&record.time<nowTime);
-   if(grantFreeSession&&isPast)throw new Error('Choose a future date and time to grant a free session and email the client.');
-   if(grantFreeSession&&(!clientSheetConnected()||!client.email))throw new Error('Connect the Clients sheet and check the client email before granting a free session.');
+   if(sendOnSave&&isPast)throw new Error('Choose a future date and time to email the client about this session.');
+   if(sendOnSave&&(!clientSheetConnected()||!client.email))throw new Error('Connect the Clients sheet and check the client email before saving and sending.');
    if(clientSheetConnected()){
     let response;
     if(seriesCount>1){
@@ -268,19 +280,20 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
     }else response=await saveSheetSession(record,undefined,{importPast:isPast,allowOverlap:true});
     if(!isUnlocked())return;
     sessions=response.classes.filter(item=>!removedPortalClientIds(doc.defaultView.localStorage).has(item.clientId));selected=record.date;month=record.date.slice(0,7);form.reset();updateType();form.elements.date.value=selected;render();
-    if(grantFreeSession){
-     const saved=sessions.find(item=>item.clientId===record.clientId&&item.program===FREE_SESSION&&item.number===record.number&&item.date===record.date&&item.time===record.time&&item.reminderStatus!=='cancelled');
-     status.textContent='Free session saved. Sending the client’s confirmation…';
+    if(sendOnSave){
+     const saved=sessions.find(item=>item.clientId===record.clientId&&item.program===record.program&&item.number===record.number&&item.date===record.date&&item.time===record.time&&item.reminderStatus!=='cancelled');
+     const savedLabel=grantFreeSession?'Free session saved.':'First session of the new round saved.';
+     status.textContent=savedLabel+' Sending the client’s confirmation…';
      try{
-      if(!saved?.id)throw new Error('The calendar did not return the saved appointment.');
+      if(!saved?.id||(startNewRound&&!saved.newRound))throw new Error('The calendar did not confirm the appointment type.');
       const requestId=await confirmationRequestId(saved);
       const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId,sessionId:saved.id,calendarSession:true});
       if(!isUnlocked())return;
       if(result.status!=='sent')throw new Error('Delivery could not be confirmed. Check EmailLog before retrying.');
       const confirmation={requestId,status:'sent',recipient:result.recipient,sentAt:result.sentAt||new Date().toISOString(),checkedAt:Date.now()};
       saved.confirmation=confirmation;confirmationState.set(saved.id,confirmation);
-      status.textContent='Free session saved. Confirmation sent to '+result.recipient+'.';
-     }catch(error){if(!isUnlocked())return;status.textContent='Free session saved. Email not confirmed. '+error.message;}
+      status.textContent=savedLabel+' Confirmation sent to '+result.recipient+'.';
+     }catch(error){if(!isUnlocked())return;status.textContent=savedLabel+' Email not confirmed. '+error.message;}
     }else status.textContent=seriesCount>1?seriesCount+' weekly sessions saved.':'Session '+record.number+' saved to your sheet for '+record.date+' at '+record.time+' Cairo time. '+(isPast?'Past session recorded. Hours will be recalculated; no confirmation was sent.':'Send the confirmation from this client’s Actions button.');
    }
    else if(ownerConnected()){const response=await request('admin/classes',{role:'admin',method:'POST',data:record});if(!isUnlocked())return;await load();status.textContent='Session '+record.number+' saved for '+record.date+' at '+record.time+' Cairo time. '+'Confirmations are sent only when you authorize sending.';}

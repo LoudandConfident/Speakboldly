@@ -76,8 +76,38 @@ test('a saved free session keeps its course and sends one complimentary confirma
  const [email]=fixture.emails;
  assert.match(email.subject,/Your free English session/);
  for(const message of [email.body,email.htmlBody]){
-  assert.match(message,/You’ve been granted a free English session/);
+  assert.match(message,/You’ve been granted a free session! This session does not count toward the number of sessions in this round/);
   assert.match(message,/Cairo time/);
   assert.match(message,/Join on Zoom/);
+ }
+});
+
+test('a saved first session sends the new-round email once and stays as session one',()=>{
+ const fixture=createSheetExamFixture();
+ fixture.context.GmailApp={getAliases:()=>['noreply@speakboldly.space'],sendEmail:(to,subject,body,options)=>fixture.emails.push({to,subject,body,...options})};
+ const owner=data=>fixture.request({key:'private-test-key',...data});
+ fixture.context.setupStudentPortal();
+ fixture.advance(Date.parse('2026-10-27T12:00:00Z')-fixture.context.Date.now());
+ const session={clientId:'student-1',date:'2026-10-28',time:'18:00',number:1,level:'2',program:'General English — 8 sessions',newRound:true};
+ assert.equal(owner({action:'saveSession',session:{...session,number:2}}).ok,false);
+ assert.equal(owner({action:'saveSession',session:{...session,program:'Free session'}}).ok,false);
+ const result=owner({action:'saveSession',session});
+ assert.equal(result.ok,true,result.error);
+ const [saved]=result.classes;
+ assert.equal(saved.newRound,true);
+ assert.equal(owner({action:'saveSession',session}).classes.length,1);
+ const emailRequest={action:'sendClientEmail',kind:'confirmation',clientId:session.clientId,requestId:'round-'+saved.id,sessionId:saved.id,calendarSession:true};
+ const sent=owner(emailRequest);
+ assert.equal(sent.status,'sent',sent.error);
+ assert.equal(owner(emailRequest).status,'sent');
+ assert.equal(fixture.emails.length,1);
+ const [email]=fixture.emails;
+ assert.match(email.subject,/Your new English course round/);
+ for(const message of [email.body,email.htmlBody]){
+  assert.match(message,/Congrats for the new round! Keep going!/);
+  assert.match(message,/Session 1/);
+  assert.match(message,/Cairo time/);
+  assert.match(message,/Join on Zoom/);
+  assert.doesNotMatch(message,/free session/i);
  }
 });
