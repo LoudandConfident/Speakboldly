@@ -3,11 +3,17 @@ export function createGeneralEnglishExamForm(doc,exam){
  const form=doc.createElement('form');form.className='interactive-exam-form ge-exam-form';form.noValidate=true;form.dataset.examVersion=String(exam.version);const pages=[];
  const p=value=>{const n=doc.createElement('p');n.textContent=value;return n;};
  for(const [key,data]of Object.entries(exam.sections)){
-  const section=doc.createElement('section');section.className='exam-text-page';section.dataset.examSection=key;const h=doc.createElement('h3');h.tabIndex=-1;h.textContent=data.title+' · '+data.marks+' marks';section.append(h,p(data.instruction));
+  let section=doc.createElement('section');section.className='exam-text-page';section.dataset.examSection=key;const h=doc.createElement('h3');h.tabIndex=-1;h.textContent=data.title+' · '+data.marks+' marks';section.append(h,p(data.instruction));
   if(data.wordBank){const bank=p(data.wordBank.join(' · '));bank.className='ge-word-bank';section.append(bank);}
   if(data.passage){const passage=p(data.passage);passage.className='ge-reading-passage';section.append(passage);}
   if(data.delivery==='coach-live'){const live=p('Listening with your coach: the passage will be read live twice.');live.className='ge-listening-live';section.append(live);}
-  for(const q of data.questions||[]){
+  for(const [index,q] of (data.questions||[]).entries()){
+   if(index>0&&index%5===0&&!data.passage){
+    form.append(section);pages.push(section);
+    section=doc.createElement('section');section.className='exam-text-page';section.dataset.examSection=key;
+    const continued=doc.createElement('h3');continued.tabIndex=-1;continued.textContent=data.title+' (continued)';section.append(continued);
+    if(data.wordBank){const bank=p(data.wordBank.join(' · '));bank.className='ge-word-bank';section.append(bank);}
+   }
    if(q.options){const field=doc.createElement('fieldset');field.className='placement-question';const legend=doc.createElement('legend');legend.textContent=q.number+'. '+q.question;field.append(legend);q.options.forEach((option,i)=>{const label=doc.createElement('label'),input=doc.createElement('input');input.type='radio';input.name=key+'.'+q.number;input.value=String(i);label.append(input,doc.createTextNode(option));field.append(label);});section.append(field);continue;}
    const label=doc.createElement('label');label.className='exam-written-question';label.append(doc.createTextNode(q.number+'. '+q.question));let input;
    if(data.wordBank){input=doc.createElement('select');input.append(new doc.defaultView.Option('Choose a word',''));for(const word of data.wordBank)input.append(new doc.defaultView.Option(word,word));}else{input=doc.createElement('textarea');input.rows=3;input.maxLength=1500;}

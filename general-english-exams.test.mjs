@@ -17,3 +17,26 @@ test('Levels 9–12 preserve four-section papers, mixed language answers, commen
 test('correction Word files and feedback are owner-only, attached only to instructor mail and retain private guide answers',()=>{const h=harness();h.props.SB_GE_REVIEW_GUIDE_1=JSON.stringify({A:{1:{answer:'first name',why:'The definition describes the name used to address you.'}},C:{1:{answer:'Her sister.',why:'The passage says Hana lives with her sister.'}}});let a=open(h);a=h.call({action:'geExamSubmit',accessToken,attemptId:a.id,version:a.version,answers:{...answers,E:'i look forward to hear from you'}}).attempt;assert.equal(h.mails.length,1);assert.match(h.mails[0].body,/Suggested\/model answer: Her sister/);assert.match(h.mails[0].body,/Capitalisation/);assert.match(h.mails[0].body,/hearing/);assert.equal(h.mails[0].attachments.length,1);const blob=h.mails[0].attachments[0];assert.match(blob.getName(),/\.docx$/);const xml=blob.blobs.find(x=>x.name==='word/document.xml').data;assert.match(xml,/SUGGESTED CORRECTIONS/);assert.match(xml,/Learner: Test Learner/);assert.match(xml,/r:embed/);assert.ok(!('corrections'in a));assert.equal(h.call({action:'geExamWord',attemptId:a.id}).ok,false);assert.equal(h.call({action:'geExamWord',key:'owner',attemptId:a.id}).file.mimeType,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');assert.equal(h.call({action:'geExamReview',key:'owner',attemptId:a.id,version:a.version,marks:{A:20,B:20,C:20,D:20,E:20},corrections:'My reviewed correction.'}).ok,true);const student=h.call({action:'geExamGet',accessToken,attemptId:a.id}).attempt;assert.ok(!JSON.stringify(student).includes('My reviewed correction'));});
 
 test('activating newly uploaded levels preserves passwords, old attempts and subsequent manual pauses without sending mail',()=>{const h=harness();h.props.SB_HUB_ACCESS_V1=JSON.stringify({revision:'old',entries:{'exams:1':{enabled:false,password:'1111'},'exams:9':{enabled:false,password:'9876'}}});h.activate();const state=JSON.parse(h.props.SB_HUB_ACCESS_V1);assert.equal(state.entries['exams:1'].enabled,false);assert.equal(state.entries['exams:9'].password,'9876');for(let n=9;n<=12;n++)assert.equal(state.entries['exams:'+n].enabled,true);state.entries['exams:9'].enabled=false;h.props.SB_HUB_ACCESS_V1=JSON.stringify(state);h.activate();assert.equal(JSON.parse(h.props.SB_HUB_ACCESS_V1).entries['exams:9'].enabled,false);assert.equal(h.table.length,1);assert.equal(h.mails.length,0);});
+
+test('new written exams last 30 minutes and permit one instructor-approved extension',()=>{
+ const h=harness();
+ const started=h.call({...start,format:'written60'});
+ assert.equal(started.ok,true,started.error);
+ const a=started.attempt;
+ assert.equal(a.written60,true);
+ assert.equal(a.deadline-h.now(),30*60000);
+ const session={accessToken,attemptId:a.id};
+ const early=h.call({...session,action:'geExamRequestExtra'});
+ assert.equal(early.ok,false);
+ assert.match(early.error,/final 10 minutes/);
+ h.advance(20*60000);
+ assert.equal(h.call({...session,action:'geExamRequestExtra'}).attempt.extraRequested,true);
+ assert.equal(h.call({...session,action:'geExamApproveExtra'}).ok,false);
+ const result=h.call({action:'geExamApproveExtra',key:'owner',attemptId:a.id});
+ assert.equal(result.ok,true,result.error);
+ assert.equal(result.attempt.deadline,a.deadline+10*60000);
+ assert.equal(h.call({action:'geExamApproveExtra',key:'owner',attemptId:a.id}).attempt.deadline,result.attempt.deadline);
+ const draft=h.call({...session,action:'geExamDraft',version:a.version,answers:{A:{1:'first name'},D:{1:'spoken only'},E:'My answer.'}});
+ assert.equal(draft.ok,true,draft.error);
+ assert.deepEqual(Object.keys(draft.attempt.answers),['A','B','C','E','plan']);
+});

@@ -1,5 +1,5 @@
-import {initializeGeneralEnglishExams} from './general-english-exams.js?v=reward-access-2';
-import {initializeOtherCurriculumExams} from './other-curriculum-exams.js?v=other-exams-129';
+import {initializeGeneralEnglishExams} from './general-english-exams.js?v=written-exams-60';
+import {initializeOtherCurriculumExams} from './other-curriculum-exams.js?v=written-exams-60';
 import {courseIllustration} from './course-illustrations.js?v=1';
 export function initializeExamWorkspace(doc,options){
  const {panel}=options,content=doc.createElement('div');let selected=null,active=false;

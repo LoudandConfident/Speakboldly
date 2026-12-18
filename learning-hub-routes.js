@@ -8,7 +8,7 @@ export const LEARNING_HUB_ROUTES = Object.freeze({
  'student-zone':{path:'/learn/sb-student-zone/',title:'SB Student Zone',description:'Course books, audio and learning materials for enrolled Speak Boldly clients.',noindex:true},
  listening:{path:'/learn/listening/',title:'Audio in SB Student Zone',description:'Course materials and audio now live in SB Student Zone.',noindex:true},
  exercises:{path:'/learn/practice-zone/',title:'Practice Zone',description:'Open the practice activities selected for your Speak Boldly course.',noindex:true},
- exams:{path:'/learn/test-yourself/',title:'Test Yourself',description:'Open your Speak Boldly end-of-level assessment.',noindex:true},
+ exams:{path:'/learn/test-yourself/',title:'Put It to the Test',description:'Open your Speak Boldly end-of-level assessment.',noindex:true},
  material:{path:'/learn/learning-library/',title:'Learning Materials in SB Student Zone',description:'Find course books, audio and learning materials for your Speak Boldly program.',noindex:true}
 });
 

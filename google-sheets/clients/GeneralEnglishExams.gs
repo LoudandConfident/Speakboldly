@@ -1,7 +1,7 @@
 // ADD as a separate GeneralEnglishExams.gs file. Never replace Code.gs.
 // See GENERAL-ENGLISH-EXAMS-SETUP.md. Existing exam attempts and signatures stay intact.
 const SB_GE_HEADERS=['ID','Created at','Level','Status','Record JSON'];
-const SB_GE_ACTIONS=['geExamSettings','geExamStart','geExamGet','geExamDraft','geExamSubmit','geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord','geSpeakingList','geSpeakingStart','geSpeakingGet','geSpeakingSave','geSpeakingWord','geTaskReminder','geTaskReminderPreview'];
+const SB_GE_ACTIONS=['geExamSettings','geExamStart','geExamGet','geExamDraft','geExamSubmit','geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord','geExamPdf','geExamRequestExtra','geExamApproveExtra','geSpeakingList','geSpeakingStart','geSpeakingGet','geSpeakingSave','geSpeakingWord','geTaskReminder','geTaskReminderPreview'];
 function sbGeneralEnglishExamsHandleEvent(event){
  if(typeof sbInstructorRepairEvent==='function'){const repaired=sbInstructorRepairEvent(event);if(repaired!==null)return repaired;}
  if(typeof sbRewardsHandleEvent==='function'){const rewardResponse=sbRewardsHandleEvent(event);if(rewardResponse!==null)return rewardResponse;}
@@ -17,9 +17,9 @@ function sbGeneralEnglishExamsHandleEvent(event){
   if(event.postData.contents.length>55000)throw Error('Your answers are too long. Please shorten them.');
   if(p.action==='geTaskReminder'||p.action==='geTaskReminderPreview'){sbRequireClientConnection(p);return json(sbGeTaskReminder(p));}
   if(p.action.startsWith('geSpeaking')){sbRequireClientConnection(p);return json(sbGeSpeakingHandle(p));}
-  const owner=['geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord'].includes(p.action);if(owner)sbRequireClientConnection(p);
+  const owner=['geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord','geExamPdf','geExamApproveExtra'].includes(p.action);if(owner)sbRequireClientConnection(p);
   const ready=PropertiesService.getScriptProperties().getProperty('SB_GE_EXAMS_READY')==='true';
-  if(p.action==='geExamSettings')return json({ok:true,ready,durationMinutes:45,levels:sbGeLevels(false),hubAccess:sbHubSnapshot(false)});
+  if(p.action==='geExamSettings')return json({ok:true,ready,durationMinutes:30,levels:sbGeLevels(false),hubAccess:sbHubSnapshot(false)});
   if(!ready)throw Error('The instructor needs to activate the General English exam script.');
   if(p.action==='geExamOwnerSettings')return json({ok:true,levels:sbGeLevels(true),revision:sbHubSnapshot(true).revision,durationMinutes:45,recipient:'Submissions@speakboldly.space'});
   if(p.action==='geExamSaveSettings'){
@@ -28,16 +28,25 @@ function sbGeneralEnglishExamsHandleEvent(event){
   }
   lock.waitLock(20000);const sheet=sbGeSheet(),rows=sbGeRows(sheet);
   if(p.action==='geExamList')return json({ok:true,attempts:rows.map(({record})=>sbGeView(record,true)).reverse()});
-  if(p.action==='geExamReview'||p.action==='geExamRetry'||p.action==='geExamWord'){
+  if(p.action==='geExamApproveExtra'){
+   const saved=rows.find(item=>item.record.id===p.attemptId);
+   if(!saved)throw Error('Choose an existing examination.');
+   const a=saved.record;sbGeExpire(sheet,saved.index,a);
+   if(a.submittedAt||!a.extraRequested)throw Error('Extra time requires a pending request on an active exam.');
+   if(!a.extraApproved){a.extraApproved=true;a.deadline+=10*60000;sbGeSave(sheet,saved.index,a);}
+   return json({ok:true,attempt:sbGeView(a,true)});
+  }
+  if(p.action==='geExamReview'||p.action==='geExamRetry'||p.action==='geExamWord'||p.action==='geExamPdf'){
    const saved=rows.find(r=>r.record.id===p.attemptId);if(!saved||!saved.record.submittedAt)throw Error('Choose a submitted examination.');const a=saved.record;
+   if(p.action==='geExamPdf')return json(sbAssessmentFileJson(sbAssessmentPdf(a,'Speak Boldly written exam review',sbGeReviewLines(a))));
    if(p.action==='geExamWord'){const file=sbGeReviewWord(a);return json({ok:true,file:{name:file.getName(),mimeType:file.getContentType(),base64:Utilities.base64Encode(file.getBytes())}});}
    if(p.action==='geExamRetry'){
     if(a.mailStatus==='sent')return json({ok:true,attempt:sbGeView(a,true)});
     if(['sending','delivery_unknown'].includes(a.mailStatus)&&p.confirmCheckedSent!==true)throw Error('Check your sent mail before retrying uncertain delivery.');
     a.mailStatus='queued';sbGeSave(sheet,saved.index,a);sbGeNotify(sheet,saved.index,a);return json({ok:true,attempt:sbGeView(a,true)});
    }
-   if(p.version!==a.version)throw Error('This review changed on another device. Refresh first.');const marks={};for(const [key,section]of Object.entries(SB_GE_CONTENT[a.level].sections)){const n=p.marks?.[key];if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>section.marks)throw Error('Section '+key+' needs a mark between 0 and '+section.marks+'.');marks[key]=n;}
-   const feedback=String(p.feedback||'').trim();if(feedback.length>6000)throw Error('Shorten the feedback.');const corrections=String(p.corrections||'').trim();if(corrections.length>12000)throw Error('Shorten the instructor corrections.');a.corrections=corrections;a.marks=marks;a.feedback=feedback;a.reviewedAt=new Date().toISOString();a.version++;a.status='Reviewed';sbGeSave(sheet,saved.index,a);return json({ok:true,attempt:sbGeView(a,true)});
+   if(p.version!==a.version)throw Error('This review changed on another device. Refresh first.');const marks={};for(const [key,section]of Object.entries(sbAssessmentGePaper(a).sections)){const n=p.marks?.[key];if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>section.marks)throw Error('Section '+key+' needs a mark between 0 and '+section.marks+'.');marks[key]=n;}
+   const feedback=String(p.feedback||'').trim();if(feedback.length>6000)throw Error('Shorten the feedback.');const corrections=String(p.corrections||'').trim();if(corrections.length>12000)throw Error('Shorten the instructor corrections.');if(a.written60&&p.speakingFinal!==undefined){const score=p.speakingFinal;if(score!==null&&(!Number.isFinite(score)||typeof score!=='number'||score<0||score>40))throw Error('Enter a speaking mark from 0 to 40.');a.speakingFinal=score;}a.corrections=corrections;a.marks=marks;a.feedback=feedback;a.reviewedAt=new Date().toISOString();a.version++;a.status='Reviewed';sbGeSave(sheet,saved.index,a);return json({ok:true,attempt:sbGeView(a,true)});
   }
   const rawToken=String(p.accessToken||'');if(!/^[a-zA-Z0-9-]{64,160}$/.test(rawToken))throw Error('Your exam session is missing. Open the examination again.');
   const hash=sbExamHash(rawToken),saved=rows.find(r=>r.record.tokenHash===hash);
@@ -45,15 +54,19 @@ function sbGeneralEnglishExamsHandleEvent(event){
    const level=Number(p.level),name=String(p.name||'').trim();if(!SB_GE_CONTENT[level])throw Error('This level has not been uploaded yet.');if(!name||name.length>100)throw Error('Enter your name (up to 100 characters).');
    if(!sbHubAllowed('exams:'+level,(p.hubGrants||{})['exams:'+level]))throw Error('Enter this level’s current exam password first.');
    if(saved){if(saved.record.level!==level||saved.record.name!==name)throw Error('This exam session belongs to a different name or level.');sbGeExpire(sheet,saved.index,saved.record);return json({ok:true,attempt:sbGeView(saved.record)});}
-   const now=Date.now(),record={id:Utilities.getUuid(),tokenHash:hash,name,level,version:1,status:'In progress',createdAt:new Date(now).toISOString(),deadline:now+45*60000,answers:sbGeAnswers({},level),submittedAt:'',mailStatus:'not_requested',mailError:'',marks:null,feedback:'',reviewedAt:''};
+   const now=Date.now(),written60=p.format==='written60',record={written60,id:Utilities.getUuid(),tokenHash:hash,name,level,version:1,status:'In progress',createdAt:new Date(now).toISOString(),deadline:now+(written60?30:45)*60000,answers:sbGeAnswers({},level,written60),submittedAt:'',mailStatus:'not_requested',mailError:'',marks:null,feedback:'',reviewedAt:''};
    if(rows.filter(r=>r.record.createdAt.slice(0,10)===record.createdAt.slice(0,10)).length>=300)throw Error('The daily examination limit has been reached. Contact your coach.');
    const index=sheet.getLastRow()+1;sbGeSave(sheet,index,record);return json({ok:true,attempt:sbGeView(record)});
   }
   if(!saved||saved.record.id!==String(p.attemptId||''))throw Error('This examination session could not be found. Reopen it.');
   const a=saved.record;sbGeExpire(sheet,saved.index,a);
+  if(p.action==='geExamRequestExtra'&&!a.submittedAt&&a.written60){
+   if(Date.now()<a.deadline-10*60000&&!a.extraRequested)throw Error('You can request extra time during the final 10 minutes.');
+   if(!a.extraRequested){a.extraRequested=true;sbGeSave(sheet,saved.index,a);}
+  }
   if((p.action==='geExamDraft'||p.action==='geExamSubmit')&&!a.submittedAt){
    if(p.version!==a.version)throw Error('Answers changed in another tab. Reopen this examination to load the saved version.');
-   a.answers=sbGeAnswers(p.answers,a.level);a.version++;
+   a.answers=sbGeAnswers(p.answers,a.level,a.written60);a.version++;
    if(p.action==='geExamSubmit'){a.status='Submitted';a.submittedAt=new Date().toISOString();a.mailStatus='queued';}
    sbGeSave(sheet,saved.index,a);if(a.submittedAt)sbGeNotify(sheet,saved.index,a);
   }
@@ -63,10 +76,10 @@ function sbGeneralEnglishExamsHandleEvent(event){
 function sbGeSheet(){const sheet=sbExamBook().getSheetByName('GE exam attempts');if(!sheet)throw Error('Run setupGeneralEnglishExams first.');return sheet;}
 function sbGeRows(sheet){return sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,5).getValues().map((r,i)=>({index:i+2,record:JSON.parse(String(r[4]))})):[];}
 function sbGeSave(sheet,index,a){const raw=JSON.stringify(a);if(raw.length>45000)throw Error('Your answers exceed the saved record limit. Please shorten them.');sheet.getRange(index,1,1,5).setValues([[a.id,a.createdAt,a.level,a.status,raw]]);}
-function sbGeView(a,owner){const view={id:a.id,name:a.name,level:a.level,status:a.status,version:a.version,createdAt:a.createdAt,deadline:a.deadline,serverNow:Date.now(),answers:a.answers,submittedAt:a.submittedAt,delivery:a.submittedAt?(a.mailStatus==='sent'?'sent':'pending'):null};if(owner)Object.assign(view,{mailStatus:a.mailStatus,mailError:a.mailError,marks:a.marks,feedback:a.feedback,corrections:a.corrections||'',reviewedAt:a.reviewedAt});return view;}
+function sbGeView(a,owner){const view={written60:!!a.written60,extraRequested:!!a.extraRequested,extraApproved:!!a.extraApproved,id:a.id,name:a.name,level:a.level,status:a.status,version:a.version,createdAt:a.createdAt,deadline:a.deadline,serverNow:Date.now(),answers:a.answers,submittedAt:a.submittedAt,delivery:a.submittedAt?(a.mailStatus==='sent'?'sent':'pending'):null};if(owner)Object.assign(view,{mailStatus:a.mailStatus,mailError:a.mailError,marks:a.marks,speakingFinal:a.speakingFinal??null,feedback:a.feedback,corrections:a.corrections||'',reviewedAt:a.reviewedAt});return view;}
 function sbGeLevels(owner){return Array.from({length:12},(_,i)=>{const level=i+1,entry=sbHubEntry('exams:'+level);return {level,uploaded:Boolean(SB_GE_CONTENT[level]),enabled:Boolean(SB_GE_CONTENT[level]&&entry.enabled),...(owner?{password:entry.password}:{})};});}
-function sbGeAnswers(value,level){
- if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid examination answers.');const exam=SB_GE_CONTENT[level],out={};
+function sbGeAnswers(value,level,written60=false){
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid examination answers.');const exam=sbAssessmentGePaper({level,written60}),out={};
  for(const [key,section]of Object.entries(exam.sections)){
   if(section.questions){out[key]={};const entries=value[key]||{};if(typeof entries!=='object'||Array.isArray(entries))throw Error('Invalid answers.');for(const [number,answer]of Object.entries(entries)){if(!/^[1-9]\d?$/.test(number)||Number(number)>section.questions.length)throw Error('Invalid question number.');const q=section.questions[Number(number)-1];if(q.options){if(!Number.isInteger(answer)||answer<0||answer>=q.options.length)throw Error('Invalid language option.');}else{if(typeof answer!=='string'||answer.length>(section.wordBank?100:1500))throw Error('Shorten the answer.');if(section.wordBank&&answer&&!section.wordBank.includes(answer))throw Error('Choose vocabulary from the word bank.');}out[key][number]=answer;}}
   else{const answer=value[key]||'';if(typeof answer!=='string'||answer.length>12000)throw Error('Shorten the writing response.');out[key]=answer;}
@@ -79,12 +92,12 @@ function sbGeNotify(sheet,index,a){
  if(a.mailStatus!=='queued')return;
  try{
   if(MailApp.getRemainingDailyQuota()<1){a.mailError='Email quota reached; the scheduled task will retry.';sbGeSave(sheet,index,a);return;}
-  const exam=SB_GE_CONTENT[a.level],lines=['General English — Level '+a.level,'Name: '+a.name,'Exam ID: '+a.id,'Started (UTC): '+a.createdAt,'Deadline (UTC): '+new Date(a.deadline).toISOString(),'Submitted (UTC): '+a.submittedAt,'Duration: 45 minutes. Total: 100 marks.','Listening: coach reads the passage live.','All sections await instructor marking.',''];
+  const exam=sbAssessmentGePaper(a),lines=['General English — Level '+a.level,'Name: '+a.name,'Exam ID: '+a.id,'Started (UTC): '+a.createdAt,'Deadline (UTC): '+new Date(a.deadline).toISOString(),'Submitted (UTC): '+a.submittedAt,a.written60?'Duration: 30 minutes plus any approved extra time. Written paper: 60 marks.':'Duration: 45 minutes. Total: 100 marks.',a.written60?'Speaking is assessed separately by your instructor for 40 marks.':'Listening: coach reads the passage live.','All sections await instructor marking.',''];
   for(const [key,section]of Object.entries(exam.sections)){lines.push(section.title+' / '+section.marks+' marks',section.instruction);if(section.wordBank)lines.push('Word bank: '+section.wordBank.join(' / '));if(section.passage)lines.push(section.passage);if(section.questions)for(const q of section.questions){const answer=a.answers[key]?.[q.number];lines.push(q.number+'. '+q.question+(q.options?' ('+q.options.join(' / ')+')':''),'Answer: '+(q.options?(answer===undefined?'(No answer)':q.options[answer]):answer||'(No answer)'));}else lines.push('Target: '+section.wordMin+'–'+section.wordMax+' words','Planning notes: '+(a.answers.plan||'(None)'),'Writing: '+(a.answers[key]||'(No answer)'));if(section.commentaryMin!==undefined)lines.push('Commentary target: '+section.commentaryMin+'–'+section.commentaryMax+' words','Commentary: '+(a.answers.commentary||'(No answer)'));lines.push('');}
   lines.push('English Language Coaching','© 2026 Speak Boldly. All rights reserved.');
   const word=sbGeReviewWord(a);lines.push(...sbGeReviewLines(a));
-  a.mailStatus='sending';a.mailError='';sbGeSave(sheet,index,a);
-  MailApp.sendEmail({to:'Submissions@speakboldly.space',subject:'General English exam — Level '+a.level+' — '+a.name.replace(/[\r\n]/g,' '),body:lines.join('\n'),name:'Speak Boldly',attachments:[word]});
+  const attachments=a.written60?[sbAssessmentPdf(a,'Speak Boldly submission and suggested corrections',sbGeReviewLines(a))]:[word];a.mailStatus='sending';a.mailError='';sbGeSave(sheet,index,a);
+  MailApp.sendEmail({to:'Submissions@speakboldly.space',subject:'General English exam — Level '+a.level+' — '+a.name.replace(/[\r\n]/g,' '),body:lines.join('\n'),name:'Speak Boldly',attachments});
   a.mailStatus='sent';sbGeSave(sheet,index,a);
  }catch(error){a.mailStatus=a.mailStatus==='sending'?'delivery_unknown':'failed';a.mailError=String(error.message||error).slice(0,1000);sbGeSave(sheet,index,a);}
 }
@@ -154,7 +167,8 @@ function setupGeneralEnglishExams9To12(){
 
 function sbGeReviewLines(a){
  let guide={};try{guide=JSON.parse(PropertiesService.getScriptProperties().getProperty('SB_GE_REVIEW_GUIDE_'+a.level)||'{}');}catch{}
- const exam=SB_GE_CONTENT[a.level],lines=['SUGGESTED CORRECTIONS — INSTRUCTOR REVIEW REQUIRED','These are draft suggestions, not a final score. Check model answers against the task; accept accurate alternatives. Writing checks are rule-based and are not a complete grammar, vocabulary or meaning assessment.',''];
+ const exam=sbAssessmentGePaper(a),lines=['SUGGESTED CORRECTIONS — INSTRUCTOR REVIEW REQUIRED','These are draft suggestions, not a final score. Check model answers against the task; accept accurate alternatives. Writing checks are rule-based and are not a complete grammar, vocabulary or meaning assessment.',''];
+ if(a.written60){const written=a.marks?Object.values(a.marks).reduce((total,mark)=>total+mark,0):null;lines.unshift('Written result: '+(written===null?'Pending review':written+' / 60'),'Speaking result: '+(a.speakingFinal==null?'Pending instructor assessment':a.speakingFinal+' / 40'));if(written!==null&&a.speakingFinal!=null)lines.splice(2,0,'Combined result: '+(written+a.speakingFinal)+' / 100');}
  for(const [key,section]of Object.entries(exam.sections)){
   lines.push(section.title+' · '+section.marks+' marks',section.instruction);if(section.passage)lines.push(section.passage);
   for(const q of section.questions||[]){const answer=a.answers[key]?.[q.number],expected=guide[key]?.[q.number];lines.push(key+q.number+'. '+q.question,'Learner: '+(q.options?(answer===undefined?'(No answer)':q.options[answer]):answer||'(No answer)'));
@@ -181,7 +195,7 @@ function sbGeWritingSuggestions(value){
 function sbGeReviewWord(a,options){
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''),paragraph=t=>'<w:p><w:r><w:t xml:space="preserve">'+esc(t)+'</w:t></w:r></w:p>';
  const logo='<w:p><w:r><w:drawing><wp:inline><wp:extent cx="548640" cy="548640"/><wp:docPr id="1" name="Speak Boldly logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="548640" cy="548640"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
- const lines=options?.lines||['General English — Level '+a.level,'Learner: '+a.name,'Submitted (Cairo): '+new Date(a.submittedAt).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),'Exam ID: '+a.id,'45-minute written exam; speaking assessed separately.','',...sbGeReviewLines(a),'','English Language Coaching','© 2026 Founded by Mira Nasser Louis.'];
+ const lines=options?.lines||['General English — Level '+a.level,'Learner: '+a.name,'Submitted (Cairo): '+new Date(a.submittedAt).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),'Exam ID: '+a.id,a.written60?'30-minute written exam / 60 marks. Speaking assessed separately / 40 marks.':'45-minute written exam; speaking assessed separately.','',...sbGeReviewLines(a),'','English Language Coaching','© 2026 Founded by Mira Nasser Louis.'];
  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+logo+lines.flatMap(t=>String(t).split('\n')).map(paragraph).join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850"/></w:sectPr></w:body></w:document>';
  const blobs=[Utilities.newBlob('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>','application/xml','[Content_Types].xml'),Utilities.newBlob('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','application/xml','_rels/.rels'),Utilities.newBlob(xml,'application/xml','word/document.xml'),Utilities.newBlob('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>','application/xml','word/_rels/document.xml.rels'),Utilities.newBlob(Utilities.base64Decode(SB_GE_WORD_LOGO),'image/png','word/media/logo.png')];
  const filename=options?.filename||'Speak-Boldly-Level-'+a.level+'-'+a.name.replace(/[^a-zA-Z0-9 -]/g,'').slice(0,60)+'-review.docx';return Utilities.zip(blobs,filename).setContentType('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -356,3 +370,37 @@ function sbInlineBlogCommentThreads(rows){
 }
 
 function sbInlineBlogCommentNickname(hash){const adjectives=["Bold","Curious","Sunny","Brave","Clever","Cheerful","Dreamy","Friendly","Gentle","Happy","Jolly","Kind","Lively","Lucky","Merry","Playful","Thoughtful","Witty","Wondering","Daring","Bubbly","Cosy","Dancing","Fearless","Giggly","Hopeful","Joyful","Mighty","Peaceful","Sparkling","Spirited","Whimsical"],animals=["Lion","Panda","Otter","Penguin","Owl","Fox","Dolphin","Koala","Tiger","Rabbit","Falcon","Turtle","Badger","Bear","Butterfly","Cat","Deer","Elephant","Flamingo","Giraffe","Hedgehog","Lemur","Lynx","Meerkat","Narwhal","Parrot","Peacock","Puffin","Raccoon","Robin","Seal","Squirrel"];let value=2166136261;for(let i=0;i<hash.length;i++)value=Math.imul(value^hash.charCodeAt(i),16777619)>>>0;return adjectives[value%adjectives.length]+' '+animals[Math.floor(value/adjectives.length)%animals.length];}
+
+// Revised assessment format. Older attempts retain their paper, marks and deadline.
+function sbAssessmentGePaper(attempt){
+ const original=SB_GE_CONTENT[attempt.level];
+ if(!attempt.written60)return original;
+ const paper=JSON.parse(JSON.stringify(original)),level=paper.level;
+ paper.totalMarks=60;paper.durationMinutes=30;
+ const weights=level<=8?{A:10,B:10,C:20,E:20}:{A:15,B:15,D:30};
+ for(const [key,section] of Object.entries(paper.sections)){
+  if(section.delivery==='coach-live'){delete paper.sections[key];continue;}
+  section.marks=weights[key];
+  if(section.wordMin>=150){
+   const range=level<=8?[110,140]:level<=10?[160,200]:[180,220];
+   section.instruction=section.instruction.replace(new RegExp(section.wordMin+'\\s*[-–]\\s*'+section.wordMax),range.join('–'));
+   [section.wordMin,section.wordMax]=range;
+  }
+  if(section.commentaryMin>30){
+   section.instruction=section.instruction.replace(new RegExp(section.commentaryMin+'\\s*[-–]\\s*'+section.commentaryMax),'30–40');
+   section.commentaryMin=30;section.commentaryMax=40;
+  }
+ }
+ return paper;
+}
+
+function sbAssessmentPdf(attempt,title,lines){
+ const escape=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{margin:42pt}body{font:11pt Arial,sans-serif;color:#193c32;}h1{font-size:20pt;}p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>'+escape(title)+'</h1><p>'+escape(attempt.name+' · Level '+attempt.level)+'</p>'+lines.map(line=>'<p>'+escape(line)+'</p>').join('')+'</body></html>';
+ const name=attempt.name.replace(/[^a-zA-Z0-9 -]/g,'').trim().slice(0,60)||'learner';
+ return Utilities.newBlob(html,'text/html','review.html').getAs('application/pdf').setName('Speak Boldly - '+name+' - '+title+'.pdf');
+}
+
+function sbAssessmentFileJson(blob){
+ return {ok:true,file:{name:blob.getName(),mimeType:blob.getContentType(),base64:Utilities.base64Encode(blob.getBytes())}};
+}
