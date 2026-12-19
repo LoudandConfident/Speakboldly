@@ -1,3 +1,4 @@
+import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=book-listening-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=oral-writing-split-1';
@@ -57,7 +58,7 @@ export function initializeStudentAssessment(doc) {
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
   try {
    const response=await doc.defaultView.fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,token,hubGrants:hubGrantPayload(),...data}),signal:controller.signal});
-   const result=await response.json();if(result.hubAccess)updateHubAccess(result.hubAccess,doc);if(action==='studentPortalAccess'&&Array.isArray(result.items))result.items=withBerlitzBooks(result.items.map(item=>({...item,enabled:result.passwordFreeFiles===true&&item.enabled})));
+   const result=await response.json();if(result.hubAccess)updateHubAccess(result.hubAccess,doc);if(action==='studentPortalAccess'&&Array.isArray(result.items))result.items=withBerlitzBooks(result.items.filter(item=>!isRetiredCourseMaterial(item)).map(item=>({...item,enabled:result.passwordFreeFiles===true&&item.enabled})));
    if(!response.ok||!result.ok)throw new Error(/Incorrect connection key|Not authorized|Invalid action/.test(result.error||'')?'This part of the portal is not ready yet. Please contact your instructor.':result.error||'The assessment could not be saved.');
    return result;
   }catch(error){if(error.name==='AbortError')throw new Error(action==='studentPortalAccess'?'The shared file list took too long to load. Reopen the folder to retry.':action==='studentExamDraft'?'Saving answers took too long. Retry Save answers; your current answers are still on this page.':action==='studentExamSubmit'?'Submission confirmation took too long. Retry Submit assessment; the same attempt will not be duplicated.':'Google Sheets took too long to respond. Please try again.');if(error instanceof TypeError)throw new Error('Could not reach the portal. Please check your connection and try again.');throw error;}
