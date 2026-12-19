@@ -23,11 +23,11 @@ export async function enterHubLevel(doc,requested,{prompt=false}={}){
  if(!entry.protected&&!enrolled)return true;if(!prompt&&hasHubGrant(key))return true;
  return Boolean(await requestHubAccess(doc,key));
 }
-export async function enterHubArea(doc,{title,choiceLabel,choices}){
+export async function enterHubArea(doc,{id,title,choiceLabel,choices}){
  const {entries}=await refreshHubAccess(doc);
  const options=choices.filter(({key})=>entries.some(entry=>entry.key===key&&entry.enabled&&entry.available));
  if(!options.length)throw Error('This part is currently closed by your instructor.');
- return requestHubAccess(doc,options[0].key,{title,choiceLabel,options});
+ return requestHubAccess(doc,options[0].key,{id,title,choiceLabel,options});
 }
 function requestHubAccess(doc,initialKey,area){
  const enrolled=enrolledAccessKey(initialKey),exam=/^(?:exams|other-exams):/.test(initialKey);
@@ -37,6 +37,7 @@ function requestHubAccess(doc,initialKey,area){
   doc.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]'),button=form.querySelector('[type=submit]');let done=false,busy=false,controller;
   let choice;
   if(area){
+   if(area.id)dialog.dataset.learningArea=area.id;
    dialog.querySelector('h2').textContent=area.title;
    const label=doc.createElement('label');label.textContent=area.choiceLabel;
    choice=doc.createElement('select');choice.required=true;
