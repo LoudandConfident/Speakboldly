@@ -426,30 +426,6 @@ export const courses = [
     "programKind": "Planned"
   },
   {
-    "id": "kids",
-    "title": "Let the kids speak!",
-    "level": "Beginner, Intermediate, Advanced · Ages 6–14",
-    "duration": "8 sessions",
-    "category": "Coming in 2027",
-    "description": "Help children express themselves in English through playful conversations, stories and age-appropriate speaking activities.",
-    "topics": [
-      "Ages 6–14"
-    ],
-    "art": "kids",
-    "comingSoon": true,
-    "summary": "English for younger learners, with space to speak, play and grow. Planned for 2027.",
-    "price": 4500,
-    "priceLabel": "8 sessions",
-    "detailDescription": "Speaking practice uses stories, picture prompts, games and short conversations suited to the child’s age and English level. Activities encourage children to ask questions, express ideas and participate with confidence.",
-    "viewDescription": "Children aged 6–14 explore English through stories, games, picture prompts, and playful conversations. Activities are adapted to the child’s age and level across eight sessions.",
-    "outcomes": "Children will practise asking questions, sharing ideas, and responding in familiar situations. They’ll also discover enjoyable activities they can repeat outside lessons with age-appropriate support.",
-    "sessionDuration": "60–90 minutes",
-    "catalogHidden": true,
-    "programKind": "In planning",
-    "dimmed": true,
-    "plannedYear": 2027
-  },
-  {
     "id": "different-learners",
     "title": "The different learners",
     "level": "For instructors · Understanding learning preferences",

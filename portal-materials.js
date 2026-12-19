@@ -1,3 +1,4 @@
+import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {privateFiles} from './exam-api.js';
 export const MATERIAL_FOLDERS = {
  exercises:'student-files/exercises',
@@ -18,4 +19,4 @@ async function loadPublicMaterials(section,fetcher=fetch){
  return section==='exams'?combineExams(items):items;
 }
 
-export async function loadPortalMaterials(section,fetcher=fetch){const [privateResult,publicResult]=await Promise.allSettled([privateFiles(section),loadPublicMaterials(section,fetcher)]);if(privateResult.status==='rejected')throw privateResult.reason;const privateItems=privateResult.value;if(publicResult.status==='rejected'){if(privateItems.length)return privateItems;throw publicResult.reason;}return [...publicResult.value,...privateItems];}
+export async function loadPortalMaterials(section,fetcher=fetch){const [privateResult,publicResult]=await Promise.allSettled([privateFiles(section),loadPublicMaterials(section,fetcher)]);if(privateResult.status==='rejected')throw privateResult.reason;const privateItems=privateResult.value.filter(item=>!isRetiredCourseMaterial(item));if(publicResult.status==='rejected'){if(privateItems.length)return privateItems;throw publicResult.reason;}return [...publicResult.value.filter(item=>!isRetiredCourseMaterial(item)),...privateItems];}

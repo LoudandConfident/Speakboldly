@@ -1,3 +1,4 @@
+import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {loadSeriesStyles} from './student-book-series.js?v=level-photos-1';
 import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=level-photos-1';
 import {courses} from './courses.js?v=english-day-out-22';
@@ -5,7 +6,7 @@ import {courseIllustration} from './course-illustrations.js?v=outings-22';
 const aliases={writing:'business-writing',speaking:'meetings','reclaim-focus':'focus'};
 const learnerPrograms=courses.filter(c=>!c.catalogHidden&&!c.formatOnly&&c.category!=='Training'&&!['general-4','general-8','information-technology','instructor-training','different-learners'].includes(c.id));
 export const MATERIAL_FOLDERS=[{id:'general',title:'General English',art:'general'},...learnerPrograms.map(c=>({id:aliases[c.id]||c.id,title:c.displayTitle||c.title,art:c.art}))];
-export function learningDocumentFolder(item){const key=String(item.title||'').match(/\[SB-folder:([a-z-]+)\]/)?.[1];return key?(MATERIAL_FOLDERS.some(f=>f.id===key)?key:null):'general';}
+export function learningDocumentFolder(item){if(isRetiredCourseMaterial(item))return null;const key=String(item.title||'').match(/\[SB-folder:([a-z-]+)\]/)?.[1];return key?(MATERIAL_FOLDERS.some(f=>f.id===key)?key:null):'general';}
 export function materialFolderLevels(items,folder){if(folder==='general')return Array.from({length:12},(_,i)=>i+1);return [...new Set(items.filter(item=>learningDocumentFolder(item)===folder).map(learningDocumentLevel).filter(n=>n>0))].sort((a,b)=>a-b);}
 export function materialFilesForLevel(items,folder,level){
  return items.filter(item=>learningDocumentFolder(item)===folder&&

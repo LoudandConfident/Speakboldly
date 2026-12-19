@@ -27,4 +27,6 @@ test('One Session is absent from public category and search results and make-up 
 
 test('Write Boldly stays available for historical records but is absent from every public filter',()=>{const retired=courses.find(c=>c.id==='write-boldly');assert(retired);assert.equal(retired.catalogHidden,true);for(const category of ['All courses','Workshops'])for(const query of ['', 'Write Boldly', 'writing'])assert.equal(matches(retired,category,query),false);});
 
-test('removed programs retain historical IDs but never appear in public listings or filters',()=>{for(const id of ['write-boldly','ielts','toefl','kids','english-momentum']){const course=courses.find(c=>c.id===id);assert(course);assert.equal(course.catalogHidden,true);for(const category of ['All courses','General English','Workshops','Coming in 2027'])for(const query of ['',course.title])assert.equal(matches(course,category,query),false);}});
+test('removed programs retain historical IDs but never appear in public listings or filters',()=>{for(const id of ['write-boldly','ielts','toefl','english-momentum']){const course=courses.find(c=>c.id===id);assert(course);assert.equal(course.catalogHidden,true);for(const category of ['All courses','General English','Workshops','Coming in 2027'])for(const query of ['',course.title])assert.equal(matches(course,category,query),false);}});
+
+test('the retired children’s program is absent from the shared catalog',()=>{assert.ok(!courses.some(course=>course.id==='kids'));});
