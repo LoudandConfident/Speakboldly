@@ -63,6 +63,22 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   bookLibrary.append(label,list);
   overviewPanel.prepend(bookLibrary);
  }
+ const speakingExams=doc.createElement('details');
+ speakingExams.id='instructor-speaking-exams';
+ speakingExams.className='instructor-student-books';
+ const speakingLabel=doc.createElement('summary');
+ speakingLabel.textContent='Speaking Exams';
+ const speakingDescription=doc.createElement('p');
+ speakingDescription.textContent='All 18 levels in one Word file, with listening scripts, examiner prompts and marking guides.';
+ const speakingFile=doc.createElement('a');
+ speakingFile.className='button light small';
+ speakingFile.textContent='Open Speaking Exams (Word)';
+ speakingFile.href='https://docs.google.com/document/d/117nH3V1GGqUzwwwMt7J9EDorek-ekv7A/edit?usp=drivesdk';
+ speakingFile.target='_blank';
+ speakingFile.rel='noopener noreferrer';
+ speakingFile.addEventListener('click',event=>{if(!unlocked)event.preventDefault();});
+ speakingExams.append(speakingLabel,speakingDescription,speakingFile);
+ bookLibrary.after(speakingExams);
  let instructorBooks,loadingBooks=false;
  bookLibrary.addEventListener('toggle',async()=>{
   if(!unlocked||!bookLibrary.open||instructorBooks||loadingBooks)return;
