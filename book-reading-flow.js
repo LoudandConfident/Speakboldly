@@ -1,8 +1,8 @@
 export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,singlePage=false}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false}){
  const win=doc.defaultView;
- const paged=preview||singlePage;
+ const paged=preview||paginate;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
  const el=(tag,text,cls)=>{
@@ -30,8 +30,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   chapterSelect.onchange=()=>goTo(Number(chapterSelect.value));
  }
  const navigation=el('div',null,'book-flow-actions');
- const previous=button(singlePage?'‹ Previous':'←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
- const next=button(singlePage?'Next ›':'→','Next page',()=>goTo(groups[groupIndex+1]?.first));
+ const previous=button(paginate?'‹ Previous':'←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
+ const next=button(paginate?'Next ›':'→','Next page',()=>goTo(groups[groupIndex+1]?.first));
  const pageLabel=el('span',null,'book-flow-page-count');
  pageLabel.setAttribute('role','status');
  const picker=el('form',null,'book-flow-picker');
@@ -53,11 +53,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  zoom.setAttribute('aria-label','Zoom level');
  tools.append(zoomOut,zoom,zoomIn);
  let singleOverride;
- if(preview&&!singlePage){
+ if((preview&&!paginate)||spreadGuide){
   const layout=button('One page','Switch reading layout',()=>{
    singleOverride=host.dataset.singlePage!=='true';
    regroup();
-   restore();
+   if(paginate)shownSection.scroll.scrollTo(0,0);
+   else restore();
   });
   layout.className='book-preview-view-toggle';
   tools.append(layout);
@@ -65,7 +66,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  toolbar.append(chapterSelect||chapterLabel,navigation,tools);
  const content=el('div',null,'book-flow-content');
  host.classList.add('book-flow');
- if(singlePage)host.classList.add('book-single-page');
+ if(paginate)host.classList.add('book-paginated');
  if(paged)host.append(footer,content);
  else host.append(content,footer);
  let groups=[],groupIndex=-1,zoomIndex=0,frame=0;
@@ -79,9 +80,9 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  for(const [index,section] of starts.entries()){
   const chapter=el('section',null,'book-flow-section');
   const heading=el('h2',section.title,'book-flow-chapter-title');
-  if(singlePage&&index>0){
+  if(paginate&&index>0){
    const image=el('span',null,'book-chapter-photo book-chapter-thumbnail');
-   image.dataset.photo=String((index-1)%4);
+   image.dataset.photo=section.photo||String((index-1)%4);
    image.setAttribute('aria-hidden','true');
    heading.prepend(image);
   }
@@ -91,12 +92,15 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   const sheet=el('div',null,'book-flow-sheet');
   sheet.append(...pages.slice(section.page-1,section.end));
   scroll.append(sheet);
-  chapter.append(heading,scroll);
+  const steps=el('div',null,'book-page-steps');
+  if(spreadGuide){steps.setAttribute('role','status');chapter.append(heading,steps,scroll);}
+  else chapter.append(heading,scroll);
   content.append(chapter);
   section.heading=heading;
   section.node=chapter;
   section.sheet=sheet;
   section.scroll=scroll;
+  section.steps=steps;
   if(paged)chapter.hidden=true;
  }
  const toolbarSize=new win.ResizeObserver(()=>{
@@ -116,7 +120,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  });
 
  function regroup(){
-  const single=singlePage||(singleOverride??(!preview&&mobile.matches));
+  const single=singleOverride??(paginate?!spreadGuide:!paged&&mobile.matches);
   const mode=tools.querySelector('.book-preview-view-toggle');
   if(mode){
    mode.textContent=single?'Two pages':'One page';
@@ -158,6 +162,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
    }
    shown=spread;
    shownSection=section;
+   updateSteps();
   }
   chapterLabel.textContent=section.title;
   if(chapterSelect)chapterSelect.value=section.page;
@@ -168,11 +173,23 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   if(changed)onChange?.(page,spread);
  }
 
+ function updateSteps(){
+  if(!spreadGuide||!shownSection)return;
+  const labels=shown.map(number=>pages[number-1].dataset.bookStep||'');
+  if(labels.every(label=>!label)){delete shownSection.steps.dataset.steps;shownSection.steps.replaceChildren();return;}
+  const words=labels.map((label,index)=>label?el('span',shown.length>1?(index===0?'Left · ':'Right · ')+label:label):null).filter(Boolean);
+  const text=words.map(node=>node.textContent).join('|');
+  if(shownSection.steps.dataset.steps===text)return;
+  shownSection.steps.dataset.steps=text;
+  shownSection.steps.replaceChildren(el('strong','Now'),...words);
+ }
+ content.addEventListener('bookpagestep',updateSteps,{signal});
+
  function goTo(page){
   if(!Number.isInteger(page)||page<1||page>pages.length)return;
   const index=groups.findIndex(group=>group.first<=page&&page<=group.last);
   activate(index,page);
-  if(singlePage){
+  if(paginate){
    shownSection.scroll.scrollTo(0,0);
    return;
   }
@@ -188,7 +205,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   zoomOut.disabled=index===0;
   zoomIn.disabled=index===zoomLevels.length-1;
   host.style.setProperty('--book-zoom',String(percent/100));
-  if(scroll&&!singlePage)goTo(current);
+  if(scroll&&!paginate)goTo(current);
  }
 
  function measure(){
@@ -208,12 +225,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   if(!frame)frame=win.requestAnimationFrame(measure);
  }
  function restore(){
-  if(singlePage||!host.getClientRects().length)return;
+  if(paginate||!host.getClientRects().length)return;
   if(current===1)scrollHost.scrollTo(0,0);
   else goTo(current);
  }
  if(!paged)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
- if(!singlePage)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
+ if(!paginate)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();
  setZoom(0,{scroll:false});

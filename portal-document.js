@@ -1,5 +1,6 @@
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=page-by-page-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=spread-guide-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -44,8 +45,9 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     leaf.dataset.sourcePage=String(index+1);
     leaf.dataset.bookPageKey='pdf-'+(index+1);
    });
-   if(flow.cover)pages[0].append(flow.cover);
-   const layout=flow.layout?.(sections,pages)||{sections,pages};
+   if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
+   const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
+   const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout):baseLayout;
    const pageMap={
     fromSource:page=>layout.pages.findIndex(leaf=>Number(leaf.dataset.sourcePage)===page)+1,
     toSource:page=>Number(layout.pages[page-1]?.dataset.sourcePage)||null,
@@ -68,10 +70,16 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     requests.set(number,pending);
     const board=doc.createElement('canvas');
     try{
-     const read=await draw(number,board,pending.signal,flow.preview?3:1.55);
+     const pixelWidth=flow.paginate?Math.min(2400,Math.max(1350,leaf.clientWidth*doc.defaultView.devicePixelRatio*1.8)):0;
+     const read=await draw(number,board,pending.signal,flow.preview?3:1.55,pixelWidth);
      if(disposed||pending.signal.aborted||!leaf.isConnected)return;
      leaf.replaceChildren(board);
      decoratePage?.(number,leaf,read);
+     if(flow.spreadGuide)void read().then(({text})=>{
+      if(!board.isConnected)return;
+      leaf.dataset.bookStep=bookPageStep(text);
+      leaf.dispatchEvent(new doc.defaultView.Event('bookpagestep',{bubbles:true}));
+     }).catch(()=>{});
     }catch{
      if(!pending.signal.aborted&&!disposed){
       const retry=doc.createElement('button');
@@ -87,7 +95,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
     kind:flow.kind||'Student Book',onChange:onPageChange,
     onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
-    signal,scrollHost:flow.scrollHost,preview:flow.preview,singlePage:flow.singlePage
+    signal,scrollHost:flow.scrollHost,preview:flow.preview,paginate:flow.paginate,spreadGuide:flow.spreadGuide
    });
    onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
    status.remove();
@@ -200,10 +208,10 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     catch{if(disposed)return;}
    }
   }
-  async function draw(number,board,requestSignal,scale=1.55){
+  async function draw(number,board,requestSignal,scale=1.55,pixelWidth=0){
    const item=await pdf.getPage(number);
    if(disposed||requestSignal?.aborted)return;
-   const viewport=item.getViewport({scale});
+   const viewport=item.getViewport({scale:pixelWidth?pixelWidth/item.getViewport({scale:1}).width:scale});
    board.width=viewport.width;
    board.height=viewport.height;
    const paint=item.render({canvasContext:board.getContext('2d'),viewport});
@@ -212,7 +220,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    try{await paint.promise;}
    finally{requestSignal?.removeEventListener('abort',cancel);}
    board.setAttribute('aria-label','Book page '+number);
-   return async()=>{
+   let textContent;
+   return ()=>textContent||=(async()=>{
     const {items}=await item.getTextContent();
     const labels=items.filter(part=>/^\s*(?:[AS]\d{2}\.\d{2}\b|\d{1,2}\s*[/.)]|(?:exercise|activity|task)\s+\d{1,2}\b)/i.test(part.str));
     const label=labels.find(part=>/\/\s*(?:READING|DIALOGUE|SOUND LAB)\b/i.test(part.str))||labels[0];
@@ -221,7 +230,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
      text:asText(items),
      anchor:label?{left:100*x/viewport.width,top:100*(y-label.height*viewport.scale/2)/viewport.height}:null
     };
-   };
+   })();
   }
   async function render(target){
    if(disposed||!Number.isInteger(target)||target<1||target>pdf.numPages)return;

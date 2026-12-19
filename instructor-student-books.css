@@ -201,6 +201,6 @@
   padding:5px;
  }
  .instructor-book-dialog .instructor-book-sidebar {grid-row:2;max-height:min(17dvh,120px)}
- .instructor-book-dialog .book-single-page .book-flow-toolbar {grid-template-columns:minmax(30px,1fr) auto}
+ .instructor-book-dialog .book-paginated .book-flow-toolbar {grid-template-columns:minmax(30px,1fr) auto}
  .instructor-book-dialog .book-flow-tools {grid-column:1/-1}
 }

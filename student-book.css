@@ -740,31 +740,31 @@
 .student-book .book-shell .book-layout {min-height:0}
 .student-book .book-preview-shell .book-layout {grid-template-rows:minmax(0,1fr)}
 .book-paginated-reader .book-flow [hidden] {display:none!important}
-.book-single-page {
+.book-paginated {
  display:grid;
  grid-template-rows:auto minmax(0,1fr);
  min-height:0;
 }
-.student-book .book-single-page .book-flow-footer {
+.student-book .book-paginated .book-flow-footer {
  position:static;
  margin:0 0 6px;
  padding:6px 9px;
  border:1px solid var(--book-line);
  border-radius:10px;
 }
-.student-book .book-single-page .book-flow-toolbar {
+.student-book .book-paginated .book-flow-toolbar {
  grid-template-columns:minmax(0,1fr) auto auto;
  gap:7px;
 }
-.student-book .book-single-page .book-flow-actions button {min-height:34px;font-weight:700}
-.student-book .book-single-page .book-flow-content {min-height:0;padding:0}
-.student-book .book-single-page .book-flow-section {
+.student-book .book-paginated .book-flow-actions button {min-height:34px;font-weight:700}
+.student-book .book-paginated .book-flow-content {min-height:0;padding:0}
+.student-book .book-paginated .book-flow-section {
  display:grid;
- grid-template-rows:auto minmax(0,1fr);
+ grid-template-rows:auto auto minmax(0,1fr);
  height:100%;
  margin:0;
 }
-.student-book .book-single-page .book-flow-chapter-title {
+.student-book .book-paginated .book-flow-chapter-title {
  box-sizing:border-box;
  width:100%;
  margin:0 0 3px;
@@ -772,28 +772,29 @@
  font-size:clamp(.92rem,2vw,1.25rem);
  line-height:1.25;
 }
-.book-single-page .book-flow-scroll {
+.book-paginated .book-flow-scroll {
+ grid-row:3;
  container-type:size;
  min-height:0;
  overflow:auto;
  overscroll-behavior:contain;
  padding:4px 6px 8px;
 }
-.student-book .book-single-page .book-flow-sheet {
+.student-book .book-paginated .book-flow-sheet {
  display:block;
  width:100%;
  max-width:none;
  padding:0;
 }
-.book-single-page [data-source-page] {
+.book-paginated [data-source-page] {
  --book-page-space:100cqh;
  width:min(calc(100% * var(--book-zoom)),calc(max(110px,var(--book-page-space)) * var(--book-page-ratio) * var(--book-zoom)));
  max-width:960px;
  margin-inline:auto;
 }
-.book-single-page [data-source-page]:has(>.book-recorded-listening) {--book-page-space:calc(100cqh - 75px)}
-.book-single-page [data-source-page]:has(>.sb-series-cover) {--book-page-space:100cqh;--book-page-ratio:1!important}
-.student-book .book-single-page :is(.book-edition-page,.book-activity-page) {
+.book-paginated [data-source-page]:has(>.book-recorded-listening) {--book-page-space:calc(100cqh - 75px)}
+.book-paginated [data-source-page]:has(>.sb-series-cover) {--book-page-space:100cqh;--book-page-ratio:1!important}
+.student-book .book-paginated :is(.book-edition-page,.book-activity-page) {
  width:min(100%,700px);
  margin-inline:auto;
  aspect-ratio:auto;
@@ -801,9 +802,9 @@
  zoom:var(--book-zoom);
  padding:clamp(12px,2.8vw,26px);
 }
-.book-single-page .book-edition-page {gap:8px;font-size:clamp(.89rem,1.55vw,1.05rem)}
-.book-single-page .book-flow-chapter-title,
-.book-single-page :is(.book-edition-kicker,h3,h4,.book-exercise legend,.book-activity-recording summary) {
+.book-paginated .book-edition-page {gap:8px;font-size:clamp(.89rem,1.55vw,1.05rem)}
+.book-paginated .book-flow-chapter-title,
+.book-paginated :is(.book-edition-kicker,h3,h4,.book-exercise legend,.book-activity-recording summary) {
  font-weight:750;
  text-decoration:underline;
  text-decoration-color:var(--accent,var(--reader-mid,#457350));
@@ -811,9 +812,9 @@
  text-underline-offset:.19em;
  text-decoration-skip-ink:auto;
 }
-.book-single-page .book-edition-kicker {width:fit-content;padding:3px 7px;background:var(--wash);border-radius:4px}
-.book-single-page .book-edition-page h3 {font-size:clamp(1.5rem,3.7vw,2.4rem)}
-.book-single-page .book-edition-words {gap:5px 10px;padding:8px;border-radius:7px;background:var(--wash)}
+.book-paginated .book-edition-kicker {width:fit-content;padding:3px 7px;background:var(--wash);border-radius:4px}
+.book-paginated .book-edition-page h3 {font-size:clamp(1.5rem,3.7vw,2.4rem)}
+.book-paginated .book-edition-words {gap:5px 10px;padding:8px;border-radius:7px;background:var(--wash)}
 .book-chapter-photo {
  height:clamp(65px,17cqh,128px);
  flex:none;
@@ -824,12 +825,17 @@
 .book-chapter-photo[data-photo="1"] {background-image:url("/images/student-book-chapter-1.webp")}
 .book-chapter-photo[data-photo="2"] {background-image:url("/images/student-book-chapter-2.webp")}
 .book-chapter-photo[data-photo="3"] {background-image:url("/images/student-book-chapter-3.webp")}
-.book-paginated-reader .book-tool-dialog .book-single-page {height:min(59dvh,560px)}
+.book-chapter-photo[data-photo="level-four-0"] {background-image:url("/images/student-book-chapter-level-four-0.webp")}
+.book-chapter-photo[data-photo="level-four-1"] {background-image:url("/images/student-book-chapter-level-four-1.webp")}
+.book-chapter-photo[data-photo="level-four-2"] {background-image:url("/images/student-book-chapter-level-four-2.webp")}
+.book-chapter-photo[data-photo="level-four-3"] {background-image:url("/images/student-book-chapter-level-four-3.webp")}
+.book-chapter-photo[data-photo="level-four-review"] {background-image:url("/images/student-book-chapter-level-four-review.webp")}
+.book-paginated-reader .book-tool-dialog .book-paginated {height:min(59dvh,560px)}
 @media (max-width:899px), (pointer:coarse) and (max-height:600px) {
  .student-book .book-preview-shell .book-layout {display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:5px}
  .book-preview-shell :is(.book-pages,.book-activity-reader) {grid-column:1}
- .student-book .book-single-page .book-flow-toolbar {grid-template-columns:minmax(40px,1fr) auto}
- .book-preview-shell .book-single-page .book-flow-tools {
+ .student-book .book-paginated .book-flow-toolbar {grid-template-columns:minmax(40px,1fr) auto}
+ .book-preview-shell .book-paginated .book-flow-tools {
   position:static;
   grid-column:1/-1;
   padding:0;
@@ -837,12 +843,12 @@
   box-shadow:none;
   color:inherit;
  }
- .student-book .book-single-page .book-flow-actions button {min-height:30px}
- .student-book .book-single-page .book-flow-content {padding-bottom:0}
- .book-single-page .book-flow-scroll {padding-inline:5px}
- .book-single-page [data-source-page]:has(>.book-recorded-listening) {--book-page-space:calc(100cqh - 106px)}
+ .student-book .book-paginated .book-flow-actions button {min-height:30px}
+ .student-book .book-paginated .book-flow-content {padding-bottom:0}
+ .book-paginated .book-flow-scroll {padding-inline:5px}
+ .book-paginated [data-source-page]:has(>.book-recorded-listening) {--book-page-space:calc(100cqh - 106px)}
 }
-.book-single-page .book-flow-chapter-title {
+.book-paginated .book-flow-chapter-title {
  display:flex;
  align-items:center;
  justify-content:center;
@@ -855,9 +861,107 @@
  border-radius:4px;
 }
 @media (max-height:620px) {
- .book-single-page .book-chapter-photo:not(.book-chapter-thumbnail) {height:48px}
- .book-single-page .book-edition-page {gap:6px;line-height:1.3}
- .book-single-page .book-edition-page h3 {font-size:1.3rem}
- .book-single-page .book-chapter-thumbnail {height:17px;width:27px}
- .student-book .book-single-page .book-flow-chapter-title {padding-block:4px}
+ .book-paginated .book-chapter-photo:not(.book-chapter-thumbnail) {height:48px}
+ .book-paginated .book-edition-page {gap:6px;line-height:1.3}
+ .book-paginated .book-edition-page h3 {font-size:1.3rem}
+ .book-paginated .book-chapter-thumbnail {height:17px;width:27px}
+ .student-book .book-paginated .book-flow-chapter-title {padding-block:4px}
+}
+
+.student-book .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {
+ --spread-gap:clamp(4px,1.1cqw,14px);
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:start;
+ gap:var(--spread-gap);
+ width:calc(min(100cqw, max(240px, 100cqh * 1.49 + var(--spread-gap))) * var(--book-zoom));
+ max-width:calc(1760px * var(--book-zoom));
+}
+.book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"]::after {display:none}
+.book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] > [data-source-page]:not([hidden]) {
+ width:min(100%,calc(var(--book-page-space) * var(--book-page-ratio) * var(--book-zoom)));
+ max-width:none;
+}
+.book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"]:has(>.book-flow-pdf-leaf:not([hidden])>.book-recorded-listening) {
+ width:calc(min(100cqw, max(240px, (100cqh - 66px) * 1.49 + var(--spread-gap))) * var(--book-zoom));
+}
+.book-paginated .book-flow-pdf-leaf canvas {background:#fff}
+.book-page-steps {
+ display:flex;
+ gap:4px 10px;
+ flex-wrap:wrap;
+ align-items:baseline;
+ margin:0 0 5px;
+ padding:5px 9px;
+ background:#fff;
+ color:var(--reader-deep,#193c32);
+ border:1px solid var(--book-line);
+ border-radius:7px;
+ font:650 clamp(.73rem,1.3vw,.9rem)/1.3 var(--book-type);
+}
+.book-page-steps:empty {display:none}
+.book-page-steps strong {text-decoration:underline;text-underline-offset:.2em}
+.book-page-steps span {min-width:0;overflow-wrap:anywhere}
+.book-chapter-guide {
+ display:grid;
+ gap:clamp(6px,2cqw,15px);
+ width:min(100%,700px);
+ margin-inline:auto;
+ padding:clamp(9px,2.3cqw,26px);
+ border:1px solid var(--book-line);
+ border-radius:9px;
+ background:#fff;
+ color:var(--reader-deep,#193c32);
+ font:500 clamp(.85rem,1.9cqw,1.12rem)/1.35 var(--book-type);
+ zoom:var(--book-zoom);
+}
+.book-chapter-guide p,.book-chapter-guide h3 {margin:0}
+.book-chapter-guide h3 {font-size:clamp(1.08rem,3.2cqw,2.35rem);line-height:1.12}
+.book-chapter-guide img {
+ display:block;
+ width:100%;
+ height:clamp(58px,41cqh,330px);
+ object-fit:cover;
+ border-radius:5px;
+}
+.book-paginated .book-flow-sheet[data-page-count="1"] .book-chapter-guide {max-width:560px}
+@media (max-width:620px) {
+ .book-paginated[data-single-page=false] .book-chapter-guide img {height:clamp(58px,26cqh,180px)}
+ .book-paginated[data-single-page=false] :is(.book-edition-page,.book-activity-page) {padding:9px;line-height:1.3}
+ .book-paginated[data-single-page=false] .book-edition-page h3 {font-size:1rem}
+ .book-page-steps {gap:2px 8px}
+}
+.book-chapter-guide dl {
+ display:grid;
+ gap:clamp(4px,1.2cqw,11px);
+ margin:0;
+}
+.book-chapter-guide dt {
+ font-weight:750;
+ text-decoration:underline;
+ text-underline-offset:.18em;
+}
+.book-chapter-guide dd {margin:1px 0 0}
+@media (max-width:620px) {
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-toolbar {gap:3px}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-tools {gap:6px}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-page-count {min-width:0}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-picker input {width:34px}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-actions button[aria-label$=" page"] {font-size:0;padding-inline:5px}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-actions button[aria-label="Previous page"]::before {content:"‹";font-size:17px}
+ .book-paginated:has(.book-preview-view-toggle) .book-flow-actions button[aria-label="Next page"]::before {content:"›";font-size:17px}
+ .book-paginated[data-single-page=false] .book-chapter-guide {font-size:clamp(.68rem,2.95cqw,.85rem);line-height:1.23}
+ .book-paginated[data-single-page=false] [data-source-page]:has(>.book-recorded-listening) {--book-page-space:calc(100cqh - 42px)}
+ .book-paginated[data-single-page=false] .book-recorded-listening {padding:3px 5px;gap:3px}
+ .book-paginated[data-single-page=false] .book-recorded-title {display:none}
+ .student-book .book-paginated[data-single-page=false] .book-recorded-play {min-height:32px;padding:2px 7px}
+ .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"]:has(>.book-flow-pdf-leaf:not([hidden])>.book-recorded-listening) {
+  width:calc(min(100cqw,max(240px,(100cqh - 42px) * 1.49 + var(--spread-gap))) * var(--book-zoom));
+ }
+}
+@media (max-width:620px) and (max-height:650px) {
+ .book-paginated[data-single-page=false] .book-chapter-guide img {height:55px}
+ .book-paginated[data-single-page=false] .book-chapter-guide h3 {font-size:.95rem}
+ .book-paginated[data-single-page=false] .book-chapter-guide {padding:6px;gap:4px}
+ .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {max-width:none}
 }

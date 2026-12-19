@@ -1,5 +1,5 @@
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
-import {createBookFlow} from './book-reading-flow.js?v=page-by-page-1';
+import {createBookFlow} from './book-reading-flow.js?v=spread-guide-1';
 
 const instructions={
  choice:'Choose the correct answer.',
@@ -12,7 +12,7 @@ function normalize(value){
  return value.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
 }
 
-export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signal,preview=false}){
+export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signal,preview=false,spreadGuide=false}){
  const el=(tag,text,cls)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
@@ -91,6 +91,7 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
   const entry=entries[index];
   const readingPages=entry.paragraphs.map((paragraph,position)=>{
    const reading=el('article',null,'book-activity-page');
+   reading.dataset.bookStep=position===0?'Read or listen to the passage':'Continue reading';
    const passage=el('div',null,'book-practice-heading');
    if(position===0){
     const audio=makeAudio(entry.audioId,entry.readingTitle,entry.paragraphs.join(' '));
@@ -103,10 +104,12 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
 
   const practicePages=entry.exercises.map((item,i)=>{
    const practice=el('article',null,'book-activity-page');
+   practice.dataset.bookStep=instructions[item.kind];
    practice.append(el('h3','Check your understanding'),exercise(item,i+2));
    return practice;
   });
   const speakingPage=el('article',null,'book-activity-page');
+  speakingPage.dataset.bookStep='Record a spoken response';
   const speaking=el('details',null,'book-activity-recording');
   speaking.append(el('summary','Record a response'),el('p',entry.speakingPrompt,'book-speaking-prompt'));
   const recorder=createBookSpeakingPractice(doc,speaking,onTurn,{instructions:'Say your response aloud, then play it back.'});
@@ -123,7 +126,7 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
  }
  reader=createBookFlow(doc,shell,{
   pages:sheets,sections,
-  kind:'Activity Book',signal,preview,singlePage:true,
+  kind:'Activity Book',signal,preview,paginate:true,spreadGuide,
   onChange:(page)=>{
    pages.get(shown)?.recorder.dismiss();
    onTurn();

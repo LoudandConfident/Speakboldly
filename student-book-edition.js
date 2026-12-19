@@ -97,13 +97,14 @@ export function createEditionLayout(doc,level,lessons,{makeAudio,visuals=false}=
   const heading={scene:lesson.place,vocabulary:'Words to use',game,practice:practice[variant]?.[0],culture:lesson.place,recap:'What can you do now?'};
   const page=make('article',null,'document-book-leaf book-flow-pdf-leaf book-edition-page');
   page.dataset.editionPage=kind;
+  page.dataset.bookStep={scene:'Read or listen to the dialogue',vocabulary:'Learn vocabulary',game:'Play the mini game',practice:'Practise with a partner',culture:'Read and compare cultures',recap:'Review the chapter'}[kind];
   page.dataset.bookPageKey='chapter-'+lesson.start+'-'+kind+'-'+variant;
   page.append(make('p',labels[kind],'book-edition-kicker'));
   const title=make('h3',heading[kind]);
   page.append(title);
   if(visuals&&(kind==='scene'||kind==='culture')){
    const visual=make('div',null,'book-chapter-photo');
-   visual.dataset.photo=String(kind==='culture'?3:index%3);
+   visual.dataset.photo=kind==='culture'?(level===4?'level-four-review':'3'):String(index%3);
    visual.setAttribute('aria-hidden','true');
    page.append(visual);
   }
