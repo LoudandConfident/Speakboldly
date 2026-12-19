@@ -13,19 +13,33 @@ const levelFourChapters = [
  ['level-four-review','Event planning','Evaluate a new entry system and recommend a change.','Review of the Level 4 grammar']
 ];
 
-export function addBookChapterGuides(doc, layout){
- const chapters=[], pages=[];
+function chapterPhoto(title,number){
+ const themes=[
+  [/food|dining|restaurant|café/i,'dining'],[/shop|money|market/i,'shopping'],
+  [/getting around|travel|transport|journey/i,'travel'],[/health|medical|wellbeing/i,'health'],
+  [/news|report|headline|information|sources/i,'level-four-3'],
+  [/work|career|job|plans/i,'level-four-0'],[/place|public space|access/i,'level-four-1'],
+  [/people|social|meeting|friends/i,'0']
+ ];
+ return themes.find(([pattern])=>pattern.test(title))?.[1]||['level-four-review','2','level-four-2'][number%3];
+}
+
+export function addBookChapterGuides(doc, layout, {level,kind,readText}){
+ const chapters=[], pages=[], hydrate=new Map();
+ const activity=kind==='Activity Book';
  for(const [index,section] of layout.sections.entries()){
   const end=(layout.sections[index+1]?.page||layout.pages.length+1)-1;
   const match=section.title.match(/^(?:Chapter\s+)?(\d{1,2})[.\s:–-]+(.+)$/i);
-  const chapter=match&&levelFourChapters[Number(match[1])-1];
-  chapters.push({...section,sourcePage:section.sourcePage??section.page,page:pages.length+1,photo:chapter?.[0]});
-  if(chapter){
+  const sourcePage=section.sourcePage??section.page;
+  const chapter=match&&level===4?levelFourChapters[Number(match[1])-1]:null;
+  const photo=match?(chapter?.[0]||chapterPhoto(match[2],Number(match[1]))):null;
+  chapters.push({...section,sourcePage,page:pages.length+1,photo});
+  if(match){
    const [,number,title]=match;
-   const [photo,topic,objective,language]=chapter;
+   const [,topic,objective,language]=chapter||[];
    const guide=doc.createElement('article');
    guide.className='book-chapter-guide document-book-leaf';
-   guide.dataset.bookPageKey='chapter-guide-'+(section.sourcePage??section.page);
+   guide.dataset.bookPageKey='chapter-guide-'+sourcePage;
    guide.dataset.bookStep='Start the chapter';
    const kicker=doc.createElement('p');
    kicker.className='book-edition-kicker';
@@ -38,21 +52,43 @@ export function addBookChapterGuides(doc, layout){
    picture.width=760;
    picture.height=512;
    const plan=doc.createElement('dl');
-   for(const [label,detail] of [['Topic',topic],['Your goal',objective],['Language focus',language]]){
+   const values=[];
+   for(const [label,detail] of [['Topic',topic||title],['Your goal',objective||(activity?'Use your notes to prepare for the partner task.':'Discuss the case and explain your ideas to a partner.')],['Language focus',language||'Use the chapter’s key words in the speaking task.']]){
     const field=doc.createElement('div');
     const term=doc.createElement('dt');
     const value=doc.createElement('dd');
     term.textContent=label;
     value.textContent=detail;
+    values.push(value);
     field.append(term,value);
     plan.append(field);
    }
    guide.append(kicker,heading,picture,plan);
    pages.push(guide);
+   if(!chapter)hydrate.set(pages.length,async()=>{
+    const texts=await Promise.all([0,1,2].map(offset=>readText(sourcePage+offset)));
+    const details=chapterDetails(texts,title,activity);
+    for(const [index,detail] of details.entries())if(detail)values[index].textContent=detail;
+   });
   }
   pages.push(...layout.pages.slice(section.page-1,end));
  }
- return {sections:chapters,pages};
+ return {sections:chapters,pages,hydrate};
+}
+
+function chapterDetails([opening,speaking,source],title,activity){
+ const lines=opening.split('\n').map(line=>line.trim()).filter(line=>line&&!/\b[AS]\d{2}\s*\/\s*[A-Z]$/i.test(line));
+ const titleIndex=lines.findIndex(line=>line.toLowerCase()===title.toLowerCase());
+ const subtitle=titleIndex<0?'':lines[titleIndex+1]||'';
+ const prompt=(activity?opening:speaking).match(/(?:Speak|Partner work)\s*\/[^\n]+\n\s*([\s\S]+?)(?=\n\s*(?:Rehearse, switch, report|[AS]\d{2}\s*\/|OPEN WRITING)|\n\s*\n|$)/i)?.[1].replace(/\s+/g,' ').trim();
+ const goal=prompt?.length<=170?prompt:prompt?.match(/^.{1,150}?[.!?](?=\s|$)/)?.[0];
+ const grammar=[opening,speaking,source].map(text=>{
+  const label=text.match(/^\s*Grammar:\s*([^\n]+)/im)?.[1];
+  if(label)return label.trim();
+  return text.match(/GRAMMAR IN THIS CHAPTER\s*\n((?:\s*•[^\n]+\n?)+)/i)?.[1]
+   .split('•').map(line=>line.trim()).filter(Boolean).join(' · ');
+ }).find(Boolean);
+ return [subtitle.length<=80&&!/^\d/.test(subtitle)?subtitle:'',goal,grammar?.length<=100?grammar:''];
 }
 
 export function bookPageStep(text){
@@ -63,10 +99,13 @@ export function bookPageStep(text){
  if(/\b(?:COURSE GUIDE|YOUR SESSION MAP)\b/i.test(opening))return 'Use the course guide';
  if(/\bACTIVITY BOOK\s*[•·]\s*SESSION PRACTICE\b/i.test(opening))return 'Take reading and listening notes, then speak';
  if(/\bACTIVITY BOOK\s*[•·]\s*WRITING WORKSHOP\b/i.test(opening))return 'Plan, write and check your work';
- const label=opening.match(/(?:^|\n)\s*CHAPTER\s+\d{1,2}\s*\/\s*([A-Z ]+)/i)?.[1]?.trim().toUpperCase();
+ const label=opening.match(/(?:^|\n)\s*(?:CHAPTER\s+)?\d{1,2}\s*\/\s*([A-Z ]+)/i)?.[1]?.trim().toUpperCase();
  const steps={
-  'CHAPTER OPENER':'Discuss the chapter topic',
+  'CHAPTER':'Discuss the chapter topic','CHAPTER OPENER':'Discuss the chapter topic','NOTICE':'Notice the language in context',
   'VOCABULARY':'Work with the key words','COLLOCATIONS':'Practise word combinations',
+  'VISUAL VOCABULARY':'Match words with pictures','DIALOGUE':'Read and practise the dialogue',
+  'ENGLISH FOUNDATIONS':'Practise the language basics','REAL ENGLISH':'Practise English in context',
+  'EVERYDAY DOCUMENT':'Find details in the document','REVIEW':'Review the chapter',
   'GRAMMAR':'Practise the grammar','GRAMMAR LAB':'Study the grammar examples',
   'GRAMMAR REVIEW':'Review the grammar','GRAMMAR REVISION':'Review the grammar',
   'SOUND LAB':'Practise pronunciation','PHONETICS':'Practise pronunciation',

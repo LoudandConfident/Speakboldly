@@ -81,8 +81,9 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   const chapter=el('section',null,'book-flow-section');
   const heading=el('h2',section.title,'book-flow-chapter-title');
   if(paginate&&index>0){
-   const image=el('span',null,'book-chapter-photo book-chapter-thumbnail');
-   image.dataset.photo=section.photo||String((index-1)%4);
+   const image=el(section.photo?'img':'span',null,'book-chapter-photo book-chapter-thumbnail');
+   if(section.photo){image.src=new URL('./images/student-book-chapter-'+section.photo+'.webp',import.meta.url).href;image.alt='';}
+   else image.dataset.photo=String((index-1)%3);
    image.setAttribute('aria-hidden','true');
    heading.prepend(image);
   }
@@ -175,13 +176,19 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
 
  function updateSteps(){
   if(!spreadGuide||!shownSection)return;
-  const labels=shown.map(number=>pages[number-1].dataset.bookStep||'');
-  if(labels.every(label=>!label)){delete shownSection.steps.dataset.steps;shownSection.steps.replaceChildren();return;}
-  const words=labels.map((label,index)=>label?el('span',shown.length>1?(index===0?'Left · ':'Right · ')+label:label):null).filter(Boolean);
+  const words=shown.map((number,index)=>{
+   const {bookStep,editionPage}=pages[number-1].dataset;
+   if(!bookStep)return null;
+   const side=shown.length>1?(index===0?'Left · ':'Right · '):'';
+   const word=el('span',side||null);
+   if(editionPage==='game')word.append(el('span','Game time','book-game-bookmark'),' '+bookStep);
+   else word.append(bookStep);
+   return word;
+  }).filter(Boolean);
   const text=words.map(node=>node.textContent).join('|');
   if(shownSection.steps.dataset.steps===text)return;
   shownSection.steps.dataset.steps=text;
-  shownSection.steps.replaceChildren(el('strong','Now'),...words);
+  shownSection.steps.replaceChildren(...(words.length?[el('strong','Now'),...words]:[]));
  }
  content.addEventListener('bookpagestep',updateSteps,{signal});
 

@@ -1,6 +1,6 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js';
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-spreads-1';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=spread-guide-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=chapter-spreads-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -47,7 +47,10 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    });
    if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
    const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
-   const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout):baseLayout;
+   const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout,{
+    level:flow.level,kind:flow.kind,
+    readText:async number=>asText((await (await pdf.getPage(number)).getTextContent()).items)
+   }):baseLayout;
    const pageMap={
     fromSource:page=>layout.pages.findIndex(leaf=>Number(leaf.dataset.sourcePage)===page)+1,
     toSource:page=>Number(layout.pages[page-1]?.dataset.sourcePage)||null,
@@ -94,7 +97,12 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     pages:layout.pages,sections:layout.sections,
     initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
     kind:flow.kind||'Student Book',onChange:onPageChange,
-    onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
+    onNear:(page,visible)=>{
+     const original=pageMap.toSource(page);
+     if(original){void loadPage(original,visible);return;}
+     const hydrate=visible&&layout.hydrate?.get(page);
+     if(hydrate){layout.hydrate.delete(page);void hydrate().catch(()=>{});}
+    },
     signal,scrollHost:flow.scrollHost,preview:flow.preview,paginate:flow.paginate,spreadGuide:flow.spreadGuide
    });
    onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
