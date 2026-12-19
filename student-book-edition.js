@@ -27,7 +27,7 @@ const practice=[
  ['Listen and rebuild','Take turns reading two lines aloud. Your partner retells their main idea without looking at the text.']
 ];
 
-export function arrangeBookEdition(sections,pages,lessons,makePage){
+export function arrangeBookEdition(sections,pages,lessons,makePage,{separateVocabulary=false}={}){
  if(!lessons?.length)return {sections,pages};
  const lessonsByStart=new Map(lessons.map((lesson,index)=>[lesson.start,{lesson,index}]));
  const longest=Math.max(...sections.map(({page},index)=>lessonsByStart.has(page)?(sections[index+1]?.page||pages.length+1)-page:0));
@@ -41,6 +41,7 @@ export function arrangeBookEdition(sections,pages,lessons,makePage){
   const add=(kind,variant=0)=>output.push(makePage(lesson,lessonIndex,kind,variant));
   output.push(...original.slice(0,2));
   add('scene');
+  if(separateVocabulary)add('vocabulary');
   add('game');
   output.push(...original.slice(2));
   for(let i=0;i<longest-original.length;i++)add('practice',i);
@@ -50,7 +51,7 @@ export function arrangeBookEdition(sections,pages,lessons,makePage){
  return {sections:chapters,pages:output};
 }
 
-export function createEditionLayout(doc,level,lessons,{makeAudio}={}){
+export function createEditionLayout(doc,level,lessons,{makeAudio,visuals=false}={}){
  const make=(tag,text,cls)=>{
   const element=doc.createElement(tag);
   if(text)element.textContent=text;
@@ -91,20 +92,29 @@ export function createEditionLayout(doc,level,lessons,{makeAudio}={}){
   return group;
  }
  return (sections,pages)=>arrangeBookEdition(sections,pages,lessons,(lesson,index,kind,variant)=>{
-  const labels={scene:'Around the world',game:'Mini game',practice:'Extra practice',culture:'Culture Corner',recap:'Chapter recap'};
-  const [game,gameRule]=games[level-1][index%3];
-  const heading={scene:lesson.place,game,practice:practice[variant]?.[0],culture:lesson.place,recap:'What can you do now?'};
+  const labels={scene:'Around the world',vocabulary:'Vocabulary',game:'Mini game',practice:'Extra practice',culture:'Culture Corner',recap:'Chapter recap'};
+  const [game,gameRule]=(games[level-1]||games.at(-1))[index%3];
+  const heading={scene:lesson.place,vocabulary:'Words to use',game,practice:practice[variant]?.[0],culture:lesson.place,recap:'What can you do now?'};
   const page=make('article',null,'document-book-leaf book-flow-pdf-leaf book-edition-page');
   page.dataset.editionPage=kind;
   page.dataset.bookPageKey='chapter-'+lesson.start+'-'+kind+'-'+variant;
   page.append(make('p',labels[kind],'book-edition-kicker'));
   const title=make('h3',heading[kind]);
   page.append(title);
+  if(visuals&&(kind==='scene'||kind==='culture')){
+   const visual=make('div',null,'book-chapter-photo');
+   visual.dataset.photo=String(kind==='culture'?3:index%3);
+   visual.setAttribute('aria-hidden','true');
+   page.append(visual);
+  }
   if(kind==='scene'){
    const icon=makeAudio?.(lesson.place,lesson.dialogue.join(' '),'chapter-'+lesson.start+'-scene');
    if(icon){page.append(icon);icon.classList.add('book-edition-speaker');}
    for(const line of lesson.dialogue)page.append(make('p',line,'book-edition-line'));
-   page.append(make('h4','Words to use'),glossary(lesson));
+  }
+  if(kind==='vocabulary'||(kind==='scene'&&!visuals)){
+   if(kind==='scene')page.append(make('h4','Words to use'));
+   page.append(glossary(lesson));
    if(!lesson.vocab.some(word=>word.word===lesson.pronunciation.word)){
     page.append(make('p',lesson.pronunciation.word+' '+lesson.pronunciation.ipa,'book-edition-pronunciation'));
    }
@@ -123,5 +133,5 @@ export function createEditionLayout(doc,level,lessons,{makeAudio}={}){
   }
   if(kind==='practice')page.append(make('p',practice[variant][1]),reveal('Revisit the scene',lesson.dialogue.join(' ')));
   return page;
- });
+ },{separateVocabulary:visuals});
 }

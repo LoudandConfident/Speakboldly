@@ -1,7 +1,7 @@
-import {createEditionLayout} from './student-book-edition.js?v=book-world-1';
+import {createEditionLayout} from './student-book-edition.js?v=page-by-page-1';
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=level-photos-1';
 import {loadNativeStudentBook} from './student-book-content.js?v=book-listening-1';
-import {renderPdf} from './portal-document.js?v=studio-reader-2027';
+import {renderPdf} from './portal-document.js?v=page-by-page-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';
@@ -31,7 +31,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
  for(const file of ['student-book.css','instructor-student-books.css']){
   const sheet=el('link');
   sheet.rel='stylesheet';
-  sheet.href=new URL('./'+file+'?v=book-world-1',import.meta.url);
+  sheet.href=new URL('./'+file+'?v=page-by-page-1',import.meta.url);
   doc.head.append(sheet);
  }
  let active;
@@ -108,11 +108,6 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
   },{once:true});
   doc.addEventListener('portal-sign-out',close,{signal});
   dialog.showModal();
-  const headerSize=new win.ResizeObserver(()=>{
-   dialog.style.setProperty('--book-header-height',header.offsetHeight+'px');
-  });
-  headerSize.observe(header);
-  signal.addEventListener('abort',()=>headerSize.disconnect(),{once:true});
   reader.addEventListener('pointermove',event=>{
    if(mode!=='pointer'||!event.target.closest('[data-flow-page]')){
     pointer.hidden=true;
@@ -122,7 +117,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    pointer.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
   },{signal});
   reader.addEventListener('pointerleave',()=>{pointer.hidden=true;},{signal});
-  dialog.addEventListener('scroll',()=>{pointer.hidden=true;},{passive:true,signal});
+  dialog.addEventListener('scroll',()=>{pointer.hidden=true;},{capture:true,passive:true,signal});
   function updateBookmarks(){
    bookmarks.replaceChildren();
    const pages=Object.keys(saved.pages).map(Number).sort((a,b)=>a-b);
@@ -260,8 +255,8 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    status.remove();
    await renderPdf(doc,reader,source,{
     signal,initialPage:typeof saved.resume==='number'?saved.resume:1,flow:{
-     cover,scrollHost:dialog,initialKey:typeof saved.resume==='string'?saved.resume:null,
-     layout:createEditionLayout(doc,book.level,item.book.lessons),decorateExtraPage:installPage
+     cover,singlePage:true,initialKey:typeof saved.resume==='string'?saved.resume:null,
+     layout:createEditionLayout(doc,book.level,item.book.lessons,{visuals:true}),decorateExtraPage:installPage
     },
     decoratePage:(_page,leaf)=>installPage(Number(leaf.dataset.flowPage),leaf),
     onPageChange:(page,pages)=>{currentPage=page;visible=pages;},

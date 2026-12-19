@@ -1,5 +1,5 @@
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
-import {createBookFlow} from './book-reading-flow.js?v=studio-reader-2027';
+import {createBookFlow} from './book-reading-flow.js?v=page-by-page-1';
 
 const instructions={
  choice:'Choose the correct answer.',
@@ -30,10 +30,11 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
  const chapters=el('ul',null,'book-activity-chapters');
  const chapterLinks=[];
  const pages=new Map();
+ const sections=[];
  let shown=-1,reader;
  for(const [index,entry] of entries.entries()){
   const row=el('li');
-  const control=button(entry.name,()=>{onChapter();reader.goTo(index*2+1);});
+  const control=button(entry.name,()=>{onChapter();reader.goTo(sections[index].page);});
   control.className='book-chapter-link';
   chapterLinks.push(control);
   row.append(control);
@@ -88,38 +89,45 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
  function chapter(index){
   if(pages.has(index))return pages.get(index);
   const entry=entries[index];
-  const reading=el('article',null,'book-activity-page');
-  const practice=el('article',null,'book-activity-page');
+  const readingPages=entry.paragraphs.map((paragraph,position)=>{
+   const reading=el('article',null,'book-activity-page');
+   const passage=el('div',null,'book-practice-heading');
+   if(position===0){
+    const audio=makeAudio(entry.audioId,entry.readingTitle,entry.paragraphs.join(' '));
+    if(audio)passage.append(audio);
+   }
+   passage.append(el('h3',entry.readingTitle));
+   reading.append(passage,el('p',paragraph));
+   return reading;
+  });
 
-  const passage=el('div',null,'book-practice-heading');
-  passage.append(el('span','1.','book-exercise-number'));
-  const audio=makeAudio(entry.audioId,entry.readingTitle,entry.paragraphs.join(' '));
-  if(audio)passage.append(audio);
-  passage.append(el('h3',entry.readingTitle));
-  reading.append(passage);
-  for(const paragraph of entry.paragraphs)reading.append(el('p',paragraph));
-  practice.append(el('h3','Check your understanding'));
-  for(const [i,item] of entry.exercises.entries())practice.append(exercise(item,i+2));
+  const practicePages=entry.exercises.map((item,i)=>{
+   const practice=el('article',null,'book-activity-page');
+   practice.append(el('h3','Check your understanding'),exercise(item,i+2));
+   return practice;
+  });
+  const speakingPage=el('article',null,'book-activity-page');
   const speaking=el('details',null,'book-activity-recording');
   speaking.append(el('summary','Record a response'),el('p',entry.speakingPrompt,'book-speaking-prompt'));
   const recorder=createBookSpeakingPractice(doc,speaking,onTurn,{instructions:'Say your response aloud, then play it back.'});
-  practice.append(speaking);
-  const views={reading,practice,recorder};
+  speakingPage.append(el('h3','Speaking practice'),speaking);
+  const views={sheets:[...readingPages,...practicePages,speakingPage],recorder};
   pages.set(index,views);
   return views;
  }
 
- const sheets=entries.flatMap((_,index)=>{
-  const {reading,practice}=chapter(index);
-  return [reading,practice];
- });
+ const sheets=[];
+ for(const [index,entry] of entries.entries()){
+  sections.push({title:entry.name,page:sheets.length+1});
+  sheets.push(...chapter(index).sheets);
+ }
  reader=createBookFlow(doc,shell,{
-  pages:sheets,sections:entries.map((entry,index)=>({title:entry.name,page:index*2+1})),
-  kind:'Activity Book',signal,preview,
+  pages:sheets,sections,
+  kind:'Activity Book',signal,preview,singlePage:true,
   onChange:(page)=>{
    pages.get(shown)?.recorder.dismiss();
    onTurn();
-   shown=Math.floor((page-1)/2);
+   shown=sections.findLastIndex(section=>section.page<=page);
    for(const [index,link] of chapterLinks.entries()){
     if(index===shown)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');

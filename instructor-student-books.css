@@ -33,12 +33,12 @@
  background:#f1f4ed url('/document-templates/session-whiteboard.svg') center top/ min(100%,1450px) auto fixed;
  font-family:Rubik,system-ui,sans-serif;
  --book-type:Rubik,system-ui,sans-serif;
- --book-header-height:100px;
 }
 .student-book .instructor-book-header {
  position:sticky;
  z-index:5;
  top:0;
+ min-height:0;
  gap:8px 18px;
  padding-block:10px 8px;
 }
@@ -173,4 +173,34 @@
  .student-book .instructor-book-header h1 {text-align:left}
  .instructor-book-layout {grid-template-columns:minmax(0,1fr);padding:8px}
  .instructor-book-sidebar {position:static;grid-row:1;max-height:155px}
+}
+
+.instructor-book-dialog[open] {
+ display:grid;
+ grid-template-rows:auto minmax(0,1fr);
+ overflow:hidden;
+}
+.instructor-book-dialog .instructor-book-layout {
+ min-height:0;
+ grid-template-rows:minmax(0,1fr);
+ align-items:stretch;
+}
+.instructor-book-dialog .instructor-book-reader {min-height:0}
+.instructor-book-dialog .instructor-book-sidebar {
+ position:static;
+ max-height:100%;
+ align-self:start;
+ min-height:0;
+}
+.instructor-book-dialog [hidden] {display:none!important}
+@media (max-width:670px) {
+ .instructor-book-dialog .instructor-book-layout {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:5px;
+  padding:5px;
+ }
+ .instructor-book-dialog .instructor-book-sidebar {grid-row:2;max-height:min(17dvh,120px)}
+ .instructor-book-dialog .book-single-page .book-flow-toolbar {grid-template-columns:minmax(30px,1fr) auto}
+ .instructor-book-dialog .book-flow-tools {grid-column:1/-1}
 }

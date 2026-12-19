@@ -1,5 +1,5 @@
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=studio-reader-2027';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=page-by-page-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -37,6 +37,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     const leaf=doc.createElement('div');
     leaf.className='document-book-leaf book-flow-pdf-leaf';
     leaf.style.aspectRatio=size.width+'/'+size.height;
+    leaf.style.setProperty('--book-page-ratio',String(size.width/size.height));
     return leaf;
    });
    pages.forEach((leaf,index)=>{
@@ -86,10 +87,10 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     initialPage:(flow.initialKey&&pageMap.fromKey(flow.initialKey))||pageMap.fromSource(initialPage)||1,
     kind:flow.kind||'Student Book',onChange:onPageChange,
     onNear:(page,visible)=>{const original=pageMap.toSource(page);if(original)void loadPage(original,visible);},
-    signal,scrollHost:flow.scrollHost,preview:flow.preview
+    signal,scrollHost:flow.scrollHost,preview:flow.preview,singlePage:flow.singlePage
    });
    onNavigation?.(layout.sections,reader.goTo,pageTexts,reader.restore,pageMap);
-   status.textContent='';
+   status.remove();
    reader.restore();
    return;
   }

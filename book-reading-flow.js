@@ -1,7 +1,8 @@
 export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,singlePage=false}){
  const win=doc.defaultView;
+ const paged=preview||singlePage;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
  const el=(tag,text,cls)=>{
@@ -29,8 +30,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   chapterSelect.onchange=()=>goTo(Number(chapterSelect.value));
  }
  const navigation=el('div',null,'book-flow-actions');
- const previous=button('←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
- const next=button('→','Next page',()=>goTo(groups[groupIndex+1]?.first));
+ const previous=button(singlePage?'‹ Previous':'←','Previous page',()=>goTo(groups[groupIndex-1]?.first));
+ const next=button(singlePage?'Next ›':'→','Next page',()=>goTo(groups[groupIndex+1]?.first));
  const pageLabel=el('span',null,'book-flow-page-count');
  pageLabel.setAttribute('role','status');
  const picker=el('form',null,'book-flow-picker');
@@ -52,7 +53,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  zoom.setAttribute('aria-label','Zoom level');
  tools.append(zoomOut,zoom,zoomIn);
  let singleOverride;
- if(preview){
+ if(preview&&!singlePage){
   const layout=button('One page','Switch reading layout',()=>{
    singleOverride=host.dataset.singlePage!=='true';
    regroup();
@@ -64,7 +65,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  toolbar.append(chapterSelect||chapterLabel,navigation,tools);
  const content=el('div',null,'book-flow-content');
  host.classList.add('book-flow');
- if(preview)host.append(footer,content);
+ if(singlePage)host.classList.add('book-single-page');
+ if(paged)host.append(footer,content);
  else host.append(content,footer);
  let groups=[],groupIndex=-1,zoomIndex=0,frame=0;
  let shown=[];
@@ -74,9 +76,15 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   ...entry,end:(sections[index+1]?.page||pages.length+1)-1
  }));
 
- for(const section of starts){
+ for(const [index,section] of starts.entries()){
   const chapter=el('section',null,'book-flow-section');
   const heading=el('h2',section.title,'book-flow-chapter-title');
+  if(singlePage&&index>0){
+   const image=el('span',null,'book-chapter-photo book-chapter-thumbnail');
+   image.dataset.photo=String((index-1)%4);
+   image.setAttribute('aria-hidden','true');
+   heading.prepend(image);
+  }
   heading.id=kind.toLowerCase().replace(/ /g,'-')+'-chapter-'+section.page;
   chapter.setAttribute('aria-labelledby',heading.id);
   const scroll=el('div',null,'book-flow-scroll');
@@ -88,7 +96,8 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   section.heading=heading;
   section.node=chapter;
   section.sheet=sheet;
-  if(preview)chapter.hidden=true;
+  section.scroll=scroll;
+  if(paged)chapter.hidden=true;
  }
  const toolbarSize=new win.ResizeObserver(()=>{
   if(!footer.offsetHeight)return;
@@ -97,17 +106,17 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   host.closest('.book-shell')?.style.setProperty('--book-footer-height',height);
  });
  toolbarSize.observe(footer);
- const near=onNear&&!preview?new win.IntersectionObserver(records=>{
+ const near=onNear&&!paged?new win.IntersectionObserver(records=>{
   for(const {target,isIntersecting} of records)onNear(Number(target.dataset.flowPage),isIntersecting);
  },{rootMargin:'700px 0px'}):null;
  pages.forEach((page,index)=>{
   page.dataset.flowPage=String(index+1);
-  if(preview)page.hidden=true;
+  if(paged)page.hidden=true;
   near?.observe(page);
  });
 
  function regroup(){
-  const single=singleOverride??(!preview&&mobile.matches);
+  const single=singlePage||(singleOverride??(!preview&&mobile.matches));
   const mode=tools.querySelector('.book-preview-view-toggle');
   if(mode){
    mode.textContent=single?'Two pages':'One page';
@@ -130,10 +139,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   const {first,last,section}=groups[index];
   const spread=first===last?[first]:[first,last];
   const changed=groupIndex!==index||current!==page||
-   (preview&&(shown[0]!==spread[0]||shown[1]!==spread[1]));
+   (paged&&(shown[0]!==spread[0]||shown[1]!==spread[1]));
   groupIndex=index;
   current=page;
-  if(preview){
+  if(paged){
    if(shownSection&&shownSection!==section)shownSection.node.hidden=true;
    section.node.hidden=false;
    section.sheet.dataset.pageCount=String(spread.length);
@@ -163,6 +172,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   if(!Number.isInteger(page)||page<1||page>pages.length)return;
   const index=groups.findIndex(group=>group.first<=page&&page<=group.last);
   activate(index,page);
+  if(singlePage){
+   shownSection.scroll.scrollTo(0,0);
+   return;
+  }
   const target=preview?groups[index].section.heading:groups[index].anchor;
   target.scrollIntoView({block:'start',inline:'nearest'});
  }
@@ -175,7 +188,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   zoomOut.disabled=index===0;
   zoomIn.disabled=index===zoomLevels.length-1;
   host.style.setProperty('--book-zoom',String(percent/100));
-  if(scroll)goTo(current);
+  if(scroll&&!singlePage)goTo(current);
  }
 
  function measure(){
@@ -195,12 +208,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   if(!frame)frame=win.requestAnimationFrame(measure);
  }
  function restore(){
-  if(!host.getClientRects().length)return;
+  if(singlePage||!host.getClientRects().length)return;
   if(current===1)scrollHost.scrollTo(0,0);
   else goTo(current);
  }
- if(!preview)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
- mobile.addEventListener('change',()=>{regroup();restore();},{signal});
+ if(!paged)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
+ if(!singlePage)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();
  setZoom(0,{scroll:false});
