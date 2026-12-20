@@ -67,10 +67,9 @@
 .instructor-month-pick .instructor-month-day{margin:0}
 .instructor-month-pick[aria-current=date]{background:#6842a3;color:#fff}
 .instructor-month-pick:focus-visible{outline:2px solid #6842a3;outline-offset:1px}
-.instructor-month-table li[data-color="0"]{background:#dfefe5;color:#185036}
-.instructor-month-table li[data-color="1"]{background:#fae6d7;color:#68391c}
-.instructor-month-table li[data-color="2"]{background:#ede3ff;color:#4c2f83}
-.instructor-month-table li[data-color="3"]{background:#dceefa;color:#184966}
+.instructor-month-table li,.instructor-today-list .instructor-class-client{background:var(--client-background,#e5eee8);border-inline-start:2px solid var(--client-accent,#648677);color:#222638}
+.instructor-today-list .instructor-class-client{padding:3px 8px;border-radius:5px}
+.instructor-today-list strong.instructor-class-client{text-decoration:none;cursor:default}
 #admin-calendar.calendar-dashboard-controller{margin:8px 0 0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
 #admin-calendar.calendar-dashboard-controller>:not(dialog):not(.calendar-options):not(.calendar-dashboard-action-status){display:none!important}
 #admin-calendar.calendar-dashboard-controller .calendar-view-switch,#admin-calendar.calendar-dashboard-controller .instructor-calendar-legend{display:none!important}

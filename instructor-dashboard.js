@@ -14,7 +14,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-refine-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-client-colors-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -56,6 +56,31 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  doc.addEventListener('instructor-show-tools',()=>select(0));
 
  let today=cairoToday(),month=today.slice(0,7),sessions=[],calendarReady=false,revenueReady=false,lessonDay='';
+ let colors=new Map();
+ const clientKey=item=>item.clientId||item.clientName||item.name||'Client';
+ function assignColors(){
+  const clients=new Set([...getClients().map(client=>client.id||client.name),...sessions.map(clientKey)]);
+  const hueCount=24,lightness=[92,85,78,71];
+  const paletteSize=hueCount*lightness.length,variants=Math.max(15,Math.ceil(clients.size/paletteSize));
+  const capacity=paletteSize*variants;
+  const used=new Set();
+  colors=new Map();
+  for(const key of [...clients].sort()){
+   let hash=2166136261;
+   for(const character of key)hash=Math.imul(hash^character.codePointAt(0),16777619);
+   let slot=(hash>>>0)%capacity;
+   while(used.has(slot))slot=(slot+1)%capacity;
+   used.add(slot);
+   const hue=(slot%hueCount)*15+Math.floor(slot/paletteSize)*15/variants;
+   const light=lightness[Math.floor(slot/hueCount)%lightness.length];
+   colors.set(key,{background:`hsl(${hue} 65% ${light}%)`,accent:`hsl(${hue} 58% 36%)`});
+  }
+ }
+ function colorClient(node,item){
+  const color=colors.get(clientKey(item));
+  if(color){node.style.setProperty('--client-background',color.background);node.style.setProperty('--client-accent',color.accent);}
+  return node;
+ }
  const monthCard=el('section',null,'instructor-dashboard-card instructor-dashboard-calendar');
  monthCard.id='instructor-month-calendar';
  const title=el('h3');title.id='instructor-month-title';title.setAttribute('aria-live','polite');
@@ -120,10 +145,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
     if(!items)continue;
     const names=el('ul');
     for(const item of items){
-     const name=el('li',item.clientName);
-     const symbol=(item.clientId||item.clientName).split('').reduce((sum,char)=>sum+char.charCodeAt(0),0);
-     name.dataset.color=String(symbol%4);
-     names.append(name);
+     names.append(colorClient(el('li',item.clientName),item));
     }
     cell.append(names);
    }
@@ -159,7 +181,8 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    const row=el('li');
    row.append(el('span',item.time?clockText12(item.time):'Time pending','instructor-class-time'));
    const client=getClients().some(entry=>entry.id===item.clientId);
-   row.append(client?button(item.clientName,()=>openClient(item.clientId),'instructor-class-client'):el('strong',item.clientName));
+   const name=client?button(item.clientName,()=>openClient(item.clientId),'instructor-class-client'):el('strong',item.clientName,'instructor-class-client');
+   row.append(colorClient(name,item));
    return row;
   }));
   classStatus.textContent=items.length?'':calendarReady?'No classes scheduled today.':calendarStatus.textContent;
@@ -182,7 +205,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  }
  doc.addEventListener('calendar-sessions-updated',event=>{
   if(!isUnlocked())return;
-  sessions=event.detail||[];drawMonth();if(!daily.hidden)updateDaily();
+  sessions=event.detail||[];assignColors();drawMonth();if(!daily.hidden)updateDaily();
  });
  doc.addEventListener('instructor-calendar-sync',event=>{
   if(!isUnlocked())return;
@@ -201,9 +224,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    today=cairoToday();month=today.slice(0,7);select(0);drawMonth();
    expenses.open();
   },
-  clientsUpdated(ready=false){revenueReady ||= ready;if(!daily.hidden)updateDaily();drawMonth();},
+  clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden)updateDaily();drawMonth();},
   lock(){
-   passwords.lock();expenses.lock();sessions=[];calendarReady=false;revenueReady=false;lessonDay='';
+   passwords.lock();expenses.lock();sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';
    calendarStatus.textContent='Loading appointments…';retry.hidden=true;select(0);
