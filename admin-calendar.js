@@ -219,9 +219,10 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    if(!response.local&&!response.private){blockedDates=new Set(response.blockedDates||[]);availabilityReady=response.calendarAvailabilityReady===true;sessionDurationReady=response.sessionDurationReady===true;sessionEditingReady=response.sessionEditingReady===true;}
    storageReadable=!response.invalid;hasSharedData=!response.local;sessionError=false;resetRetry();
    if(!root.querySelector('#calendar-session-dialog').open)populateClients();render();
+   doc.dispatchEvent(new win.CustomEvent('instructor-calendar-sync',{detail:true}));
    status.textContent=response.local?(response.invalid?'Saved browser sessions could not all be read. Connect your sheet to view shared appointments.':'Calendar is on this device only. Connect the Clients sheet to sync appointments.'):slotErrors.size?'Sessions updated. Available times will retry automatically.':'Calendar is up to date. Open a day to manage your sessions.';
   },
-  onError:error=>{sessionError=true;status.textContent='Calendar could not sync. '+error.message+' It will retry automatically.';if(!hasSharedData){sessions=localSessions().records;storageReadable=false;render();}scheduleRetry();}
+  onError:error=>{sessionError=true;status.textContent='Calendar could not sync. '+error.message+' It will retry automatically.';if(!hasSharedData){sessions=localSessions().records;storageReadable=false;render();}doc.dispatchEvent(new win.CustomEvent('instructor-calendar-sync',{detail:false}));scheduleRetry();}
  });
  async function migrateBrowserSessions(){
   if(legacyMigrated||legacyPending||!clientSheetConnected()||root.querySelector('#calendar-session-dialog').open)return;
