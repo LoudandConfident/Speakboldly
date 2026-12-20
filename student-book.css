@@ -225,6 +225,10 @@
  font-size:.875rem;
 }
 .student-book .book-recorded-play {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
  min-height:44px;
  padding:4px 14px;
  border:1px solid #387356;
@@ -236,6 +240,21 @@
  cursor:pointer;
 }
 .book-recorded-play:hover {background:#e3edda}
+.book-recorded-icon {
+ display:grid;
+ place-items:center;
+ width:18px;
+ height:18px;
+ flex:none;
+}
+.book-recorded-icon::before {
+ content:"";
+ width:100%;
+ height:100%;
+ background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 14v-2a9 9 0 0 1 18 0v2 M3 13h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M21 13h-3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.book-recorded-play[data-playing="true"] .book-recorded-icon::before {width:9px;height:9px;border-radius:1px;mask:none}
 .book-recorded-play:not([data-playing="true"]) .book-recorded-stop,
 .book-recorded-play[data-playing="true"] .book-recorded-start,
 .book-recorded-listening [role="status"]:empty {display:none}

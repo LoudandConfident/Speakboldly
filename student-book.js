@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-spreads-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=book-headphones-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -375,7 +375,9 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     status.setAttribute('role','status');
     play.dataset.title=label;
     play.setAttribute('aria-label','Listen to '+label);
-    play.append(el('span','Listen','book-recorded-start'),el('span','Stop','book-recorded-stop'));
+    const icon=el('span',null,'book-recorded-icon');
+    icon.setAttribute('aria-hidden','true');
+    play.append(icon,el('span','Listen','book-recorded-start'),el('span','Stop','book-recorded-stop'));
     play.onclick=async()=>{
      if(play.dataset.playing==='true'){stopInlineAudio();return;}
      status.textContent='';
