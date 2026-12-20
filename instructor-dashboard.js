@@ -1,20 +1,20 @@
-import {cairoToday} from './admin-calendar.js?v=dashboard-tabs-1';
+import {cairoToday} from './admin-calendar.js?v=dashboard-refine-1';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
+import {initializeInstructorExpenses} from './instructor-expenses.js';
 import {initializeMonthlyPasswords} from './instructor-monthly-passwords.js';
 
-const expensesKey='speak-boldly-instructor-expenses-total-v1';
 const money=new Intl.NumberFormat('en',{maximumFractionDigits:2});
 const monthTitle=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'});
 const fullDate=new Intl.DateTimeFormat('en',{dateStyle:'full',timeZone:'UTC'});
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openClient,dailyQuote,refreshQuote}){
+export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openClient,openDay,refreshCalendar}){
  const host=doc.querySelector('#admin-overview');
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-tabs-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-refine-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -55,8 +55,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  host.append(tablist,schedule,daily);
  doc.addEventListener('instructor-show-tools',()=>select(0));
 
- let today=cairoToday(),month=today.slice(0,7),sessions=[],calendarReady=false,revenueReady=false,expenses=null,lessonDay='',displayedDay='';
+ let today=cairoToday(),month=today.slice(0,7),sessions=[],calendarReady=false,revenueReady=false,lessonDay='';
  const monthCard=el('section',null,'instructor-dashboard-card instructor-dashboard-calendar');
+ monthCard.id='instructor-month-calendar';
  const title=el('h3');title.id='instructor-month-title';title.setAttribute('aria-live','polite');
  const previous=button('‹',()=>shift(-1)),next=button('›',()=>shift(1)),thisMonth=button('This month',()=>{month=cairoToday().slice(0,7);drawMonth();});
  previous.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');
@@ -67,7 +68,12 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  for(const day of weekdays){const cell=el('th',day);cell.scope='col';header.append(cell);}
  const monthBody=calendar.createTBody();
  const calendarStatus=el('p','Loading appointments…','instructor-month-status');calendarStatus.setAttribute('role','status');
- monthCard.append(monthHeader,calendar,calendarStatus);
+ const caption=el('p','Choose a date to manage appointments.','instructor-month-caption');
+ const retry=button('Retry calendar',()=>{retry.hidden=true;calendarStatus.textContent='Loading appointments…';void refreshCalendar();});
+ retry.hidden=true;
+ const controller=doc.querySelector('#admin-calendar.calendar-dashboard-controller');
+ monthCard.append(monthHeader,caption,calendar,calendarStatus,retry);
+ if(controller)monthCard.append(controller);
  const passwords=initializeMonthlyPasswords(doc,isUnlocked);
  const shortcuts=el('div',null,'instructor-dashboard-shortcuts');
  shortcuts.append(passwords.button);
@@ -80,9 +86,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   if(date.getUTCFullYear()<1900||date.getUTCFullYear()>9999)return;
   month=date.toISOString().slice(0,7);drawMonth();
  }
- function scheduled(){
+ function scheduled(matches){
   const names=new Map(getClients().map(client=>[client.id,client.name]));
-  return sessions.filter(item=>typeof item.date==='string'&&item.reminderStatus!=='cancelled'&&item.status!=='cancelled')
+  return sessions.filter(item=>typeof item.date==='string'&&matches(item.date)&&item.reminderStatus!=='cancelled'&&item.status!=='cancelled')
    .map(item=>({...item,clientName:names.get(item.clientId)||item.name||'Client'}))
    .sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
  }
@@ -92,7 +98,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   title.textContent=monthTitle.format(first);
   thisMonth.disabled=month===today.slice(0,7);
   const appointments=new Map();
-  for(const item of scheduled().filter(item=>item.date.startsWith(month+'-'))){
+  for(const item of scheduled(date=>date.startsWith(month+'-'))){
    if(!appointments.has(item.date))appointments.set(item.date,[]);
    appointments.get(item.date).push(item);
   }
@@ -102,15 +108,21 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    for(let col=0;col<7;col++){
     const day=start+col-offset+1,cell=row.insertCell();
     if(day<1||day>count){cell.className='instructor-month-blank';continue;}
+    if(col===0||col===6)cell.classList.add('instructor-month-weekend');
     const date=month+'-'+String(day).padStart(2,'0'),dayNumber=el('time',String(day),'instructor-month-day');
     dayNumber.dateTime=date;
-    if(date===today){cell.className='instructor-month-today';dayNumber.setAttribute('aria-current','date');}
-    cell.append(dayNumber);
+    const pick=button(null,()=>openDay(date),'instructor-month-pick');
+    pick.setAttribute('aria-label','Manage appointments on '+fullDate.format(localDate(date)));
+    if(date===today){cell.classList.add('instructor-month-today');pick.setAttribute('aria-current','date');}
+    pick.append(dayNumber);cell.append(pick);
+    cell.onclick=event=>{if(!event.target.closest('button'))openDay(date);};
     const items=appointments.get(date);
     if(!items)continue;
     const names=el('ul');
     for(const item of items){
      const name=el('li',item.clientName);
+     const symbol=(item.clientId||item.clientName).split('').reduce((sum,char)=>sum+char.charCodeAt(0),0);
+     name.dataset.color=String(symbol%4);
      names.append(name);
     }
     cell.append(names);
@@ -123,47 +135,26 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const stats=el('div',null,'instructor-dashboard-stats');
  const expenseCard=el('section',null,'instructor-dashboard-card'),revenueCard=el('section',null,'instructor-dashboard-card');
  const expenseValue=el('p','—','instructor-dashboard-value'),revenueValue=el('p','—','instructor-dashboard-value');
- const expenseForm=el('form',null,'instructor-expense-form');
- const expenseLabel=el('label','Expense total'),expenseInput=el('input');
- expenseInput.type='number';expenseInput.min='0';expenseInput.max='1000000000000';expenseInput.step='0.01';expenseInput.required=true;
- expenseLabel.append(expenseInput);
- const saveExpenses=el('button','Save','button light small');saveExpenses.type='submit';
- const expenseStatus=el('p');expenseStatus.setAttribute('role','status');
- expenseForm.append(expenseLabel,saveExpenses);
- expenseCard.append(el('h3','Total expenses'),expenseValue,el('p','Enter your total in the same currency as client payments. Saved on this browser.'),expenseForm,expenseStatus);
+ expenseCard.append(el('h3','Total expenses'),expenseValue);
+ const expenses=initializeInstructorExpenses(doc,expenseCard,expenseValue,isUnlocked);
  revenueCard.append(el('h3','Total revenue'),revenueValue,el('p','Sum of the Amount paid fields on your client records.'));
  stats.append(expenseCard,revenueCard);
- expenseForm.onsubmit=event=>{
-  event.preventDefault();
-  if(!isUnlocked()||!expenseForm.reportValidity())return;
-  const amount=expenseInput.valueAsNumber;
-  if(!Number.isFinite(amount)||amount<0)return;
-  try{
-   win.localStorage.setItem(expensesKey,String(amount));expenses=amount;
-   expenseValue.textContent=money.format(amount);expenseStatus.textContent='Expense total saved.';
-  }catch{expenseStatus.textContent='This browser could not save the expense total.';}
- };
  const classes=el('section',null,'instructor-dashboard-card'),classDate=el('p'),classList=el('ul',null,'instructor-today-list'),classStatus=el('p');
  classes.append(el('h3','Today’s classes'),classDate,classList,classStatus);
- const quoteCard=el('section',null,'instructor-dashboard-card'),quote=el('blockquote'),quoteLink=el('a','Read today’s reflection');
- quoteCard.append(el('h3','Quote of the day'),quote,quoteLink);
  const frenchCard=el('section',null,'instructor-dashboard-card'),lesson=el('p'),excerpt=el('p');
  lesson.lang=excerpt.lang='fr';
  const frenchButton=button('Open French practice',()=>doc.querySelector('#instructor-french-button')?.click());
  frenchCard.append(el('h3','French'),lesson,excerpt,frenchButton);
- const inspiration=el('div',null,'instructor-dashboard-inspiration');inspiration.append(quoteCard,frenchCard);
- daily.append(stats,classes,inspiration);
+ daily.append(stats,classes);
+ const teachingMetrics=doc.querySelector('#admin-dashboard .admin-metrics');
+ if(teachingMetrics)daily.append(teachingMetrics);
+ daily.append(frenchCard);
 
- function drawQuote(){
-  const entry=dailyQuote();
-  quote.textContent=entry.quote;
-  quoteLink.href=entry.url;
- }
  function updateDaily(){
   const total=getClients().reduce((sum,client)=>sum+Math.round((Number(client.amountPaid)||0)*100),0)/100;
   revenueValue.textContent=revenueReady?money.format(total):'—';
   classDate.textContent=fullDate.format(localDate(today))+' · Cairo time';
-  const items=scheduled().filter(item=>item.date===today);
+  const items=scheduled(date=>date===today);
   classList.replaceChildren(...items.map(item=>{
    const row=el('li');
    row.append(el('span',item.time?clockText12(item.time):'Time pending','instructor-class-time'));
@@ -172,10 +163,6 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    return row;
   }));
   classStatus.textContent=items.length?'':calendarReady?'No classes scheduled today.':calendarStatus.textContent;
-  if(displayedDay!==today){
-   displayedDay=today;drawQuote();
-   void refreshQuote().then(()=>{if(isUnlocked()&&!daily.hidden)drawQuote();}).catch(()=>{});
-  }
   if(lessonDay===today)return;
   const day=today;lessonDay=day;lesson.textContent='Lecture du jour';excerpt.textContent='';
   void loadFrenchDay(day,fetcher).then(task=>{
@@ -200,10 +187,10 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  doc.addEventListener('instructor-calendar-sync',event=>{
   if(!isUnlocked())return;
   calendarReady ||= event.detail;
-  calendarStatus.textContent=event.detail?'':'The calendar could not sync. Open Session calendar to retry.';
+  calendarStatus.textContent=event.detail?'':'The calendar could not sync.';
+  retry.hidden=Boolean(event.detail);
   if(!daily.hidden)updateDaily();
  });
- doc.addEventListener('daily-motivation-settings-changed',()=>{if(isUnlocked()&&!daily.hidden)drawQuote();});
  doc.addEventListener('visibilitychange',rollover);
  doc.addEventListener('speak-boldly-app-resume',rollover);
  const timer=win.setInterval(rollover,30000);
@@ -212,17 +199,14 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  return {
   open(){
    today=cairoToday();month=today.slice(0,7);select(0);drawMonth();
-   try{const saved=win.localStorage.getItem(expensesKey);if(saved!==null&&Number.isFinite(Number(saved)))expenses=Number(saved);}catch{}
-   expenseValue.textContent=expenses===null?'—':money.format(expenses);
-   expenseInput.value=expenses??'';
+   expenses.open();
   },
   clientsUpdated(ready=false){revenueReady ||= ready;if(!daily.hidden)updateDaily();drawMonth();},
   lock(){
-   passwords.lock();sessions=[];calendarReady=false;revenueReady=false;expenses=null;lessonDay='';displayedDay='';
-   monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';quote.textContent='';
-   quoteLink.removeAttribute('href');
-   classStatus.textContent='';expenseValue.textContent='—';revenueValue.textContent='—';expenseStatus.textContent='';expenseForm.reset();
-   calendarStatus.textContent='Loading appointments…';select(0);
+   passwords.lock();expenses.lock();sessions=[];calendarReady=false;revenueReady=false;lessonDay='';
+   monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
+   classStatus.textContent='';revenueValue.textContent='—';
+   calendarStatus.textContent='Loading appointments…';retry.hidden=true;select(0);
   }
  };
 }

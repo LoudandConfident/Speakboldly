@@ -22,7 +22,7 @@
 .instructor-month-table ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
 .instructor-month-table li{margin:0;border-radius:4px;padding:2px 3px;background:#e5eee8;color:#173e2e;line-height:1.25;overflow-wrap:anywhere}
 .instructor-month-status:empty,.instructor-dashboard-card [role=status]:empty,.instructor-password-dialog [role=status]:empty{display:none}
-.instructor-dashboard-stats,.instructor-dashboard-inspiration{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.instructor-dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .instructor-dashboard-card .instructor-dashboard-value{margin:2px 0 8px;font-size:clamp(1.55rem,3.3vw,2.2rem);font-weight:780;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .instructor-expense-form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px}
 .instructor-expense-form label{display:grid;gap:3px}
@@ -48,6 +48,52 @@
  .instructor-month-table td{height:46px;padding:2px}
  .instructor-month-table li{padding:2px 1px}
  .instructor-dashboard-calendar{padding:7px}
- .instructor-dashboard-inspiration{grid-template-columns:1fr;gap:0}
 }
 @media(max-width:420px){.instructor-dashboard-stats{grid-template-columns:1fr;gap:0}}
+
+#instructor-month-calendar{scroll-margin-top:80px;background:linear-gradient(135deg,#f4f7ff,#f8f4ff 56%,#fff9ef);border-color:#dedcf1}
+.instructor-month-caption{color:#4e5265;font-size:.86rem}
+.instructor-month-header{padding:4px 0 2px}
+#instructor-month-calendar h3{color:#38285d;font-size:clamp(1.2rem,3vw,1.65rem)}
+#instructor-month-calendar .instructor-month-actions button{background:#fff;color:#433369;border-color:#dcd4ee;border-radius:9px}
+#instructor-month-calendar .instructor-month-actions button:disabled{opacity:.65}
+.instructor-month-table th{color:#61517e}
+.instructor-month-table td{background:#ffffffd9;border-color:#e7dff3;cursor:pointer}
+.instructor-month-table td.instructor-month-blank{background:transparent;border-color:transparent;cursor:default}
+.instructor-month-table td.instructor-month-weekend{background:#fdf6ec}
+.instructor-month-table td.instructor-month-today{background:#eee7ff;border-color:#8563c6}
+.instructor-month-table td:not(.instructor-month-blank):hover{border-color:#8563c6}
+.instructor-month-pick{display:inline-grid;place-items:center;min-width:23px;min-height:23px;margin:0 0 3px;padding:0 3px;border:0;border-radius:6px;background:transparent;color:#3e2f59;font:inherit;cursor:pointer}
+.instructor-month-pick .instructor-month-day{margin:0}
+.instructor-month-pick[aria-current=date]{background:#6842a3;color:#fff}
+.instructor-month-pick:focus-visible{outline:2px solid #6842a3;outline-offset:1px}
+.instructor-month-table li[data-color="0"]{background:#dfefe5;color:#185036}
+.instructor-month-table li[data-color="1"]{background:#fae6d7;color:#68391c}
+.instructor-month-table li[data-color="2"]{background:#ede3ff;color:#4c2f83}
+.instructor-month-table li[data-color="3"]{background:#dceefa;color:#184966}
+#admin-calendar.calendar-dashboard-controller{margin:8px 0 0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+#admin-calendar.calendar-dashboard-controller>:not(dialog):not(.calendar-options):not(.calendar-dashboard-action-status){display:none!important}
+#admin-calendar.calendar-dashboard-controller .calendar-view-switch,#admin-calendar.calendar-dashboard-controller .instructor-calendar-legend{display:none!important}
+.instructor-expense-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,115px) auto}
+.instructor-expense-form input{width:100%;min-width:0}
+.instructor-expense-list{margin:10px 0 0;padding:0;list-style:none}
+.instructor-expense-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e1ebe3}
+.instructor-expense-list li>span{overflow-wrap:anywhere}
+.instructor-expense-list li>div{display:flex;gap:3px}
+.instructor-expense-list strong{font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ .instructor-expense-form{grid-template-columns:minmax(0,1fr) minmax(80px,110px)}
+ .instructor-expense-form button{justify-self:start}
+}
+#admin-calendar .calendar-dashboard-action-status:empty{display:none!important}
+#admin-dashboard #instructor-panel-daily .admin-metrics{margin:0 0 14px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#admin-dashboard #instructor-panel-daily .admin-metrics::before{display:none}
+#admin-dashboard #instructor-panel-daily .admin-metrics>article{width:100%!important}
+#admin-dashboard #instructor-panel-daily .admin-metrics>.instructor-teaching-quote{grid-column:1/-1!important;grid-row:2!important;padding:8px 0!important}
+@media(max-width:540px){
+ html body #admin-dashboard .admin-dashboard-heading{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}
+ #admin-dashboard .admin-dashboard-heading>h3{grid-column:1/-1;grid-row:1;margin:0!important;padding-inline-start:46px}
+ #admin-dashboard .admin-dashboard-heading>.dashboard-return{grid-column:1;grid-row:1;z-index:1;justify-self:start}
+ #admin-dashboard .admin-dashboard-heading>.button{width:100%;max-width:none;margin:0!important;padding-inline:5px;overflow-wrap:normal}
+ #admin-dashboard .admin-dashboard-heading>.instructor-shortcuts{grid-column:1/-1}
+}

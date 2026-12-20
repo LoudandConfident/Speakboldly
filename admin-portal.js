@@ -1,6 +1,6 @@
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
-import './teaching-refinements.js?v=dashboard-tabs-1';
+import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
@@ -15,7 +15,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=toolbar-v2';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=dashboard-tabs-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=dashboard-refine-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=route-safe-2';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=duration-policy-1';
@@ -25,7 +25,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor
 import {initializeTeacherDocuments} from './teacher-documents.js?v=shared-sheet-connection-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=dashboard-tabs-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=dashboard-refine-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient} from './admin-clients.js?v=client-packages-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -80,6 +80,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  speakingFile.addEventListener('click',event=>{if(!unlocked)event.preventDefault();});
  speakingExams.append(speakingLabel,speakingDescription,speakingFile);
  bookLibrary.after(speakingExams);
+ bookLibrary.classList.add('admin-detail');speakingExams.classList.add('admin-detail');
  let instructorBooks,loadingBooks=false;
  bookLibrary.addEventListener('toggle',async()=>{
   if(!unlocked||!bookLibrary.open||instructorBooks||loadingBooks)return;
@@ -181,7 +182,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   try{
    const remote=cleanupRequestedPortalClients(await loadClientsFromSheet(),doc.defaultView.localStorage);
    if(!unlocked||epoch!==sheetGeneration)return false;
-   try{if(clients.some(client=>!remote.some(item=>item.id===client.id)))doc.defaultView.localStorage.setItem('speak-boldly-clients-before-sheet-refresh-v1',JSON.stringify(clients));}catch{}clients=mergeSheetClients(clients,remote);save();render();dashboardTabs.clientsUpdated(true);documents?.refresh();overview?.refresh();calendar?.refresh(background);
+   try{if(clients.some(client=>!remote.some(item=>item.id===client.id)))doc.defaultView.localStorage.setItem('speak-boldly-clients-before-sheet-refresh-v1',JSON.stringify(clients));}catch{}clients=mergeSheetClients(clients,remote);save();render(true);documents?.refresh();overview?.refresh();calendar?.refresh(background);
    lastSheetLoad=Date.now();status.textContent=remote.length+' students loaded from Google Sheets.';
    return true;
   }catch(error){if(unlocked&&epoch===sheetGeneration)status.textContent='Students could not load. '+error.message;return false;}
@@ -223,12 +224,12 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  const nativeEnglish=initializeNativeEnglishEditor(doc,()=>unlocked);
  const switches=initializePortalSwitches(doc,()=>unlocked,loader);
  const fileAccessSections=Object.entries(PORTAL_SECTIONS).filter(([section])=>section!=='exams');
- const calendar=initializeAdminCalendar(doc,()=>unlocked,()=>clients,openClientInfo,()=>clientSheetConnected()?refreshSheetClients(true):calendar.load(true));
+ const calendar=initializeAdminCalendar(doc,()=>unlocked,()=>clients,openClientInfo,()=>clientSheetConnected()?refreshSheetClients(true):calendar.load(true),{dashboardMode:true});
  initializePersonalCalendar(doc);
  const documents=initializeTeacherDocuments(doc,()=>unlocked,()=>clients,loader);
  const overview=initializeInstructorOverview(doc,()=>unlocked,{getClients:()=>clients,openClient:openClientInfo,openReport:(id,type)=>{const client=clients.find(c=>c.id===id);if(client)openClientReportTab(doc.defaultView,type,client,root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue);}});
  const dashboardTabs=initializeInstructorDashboard(doc,{isUnlocked:()=>unlocked,getClients:()=>clients,openClient:openClientInfo,
-  dailyQuote:()=>clientDailyMotivation(new doc.defaultView.Date()),refreshQuote:()=>refreshMotivationSettings(doc)});
+  openDay:calendar.openDay,refreshCalendar:()=>calendar.load({background:true,forTotals:true,force:true})});
 
  for(const [name,values]of [['level',CLIENT_LEVELS],['payment',PAYMENT_STATUSES]])for(const value of values){const option=doc.createElement('option');option.value=option.textContent=value;form.elements[name].append(option);}
  function renderAccess(selected=[]){
@@ -254,7 +255,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  }
  function save(){try{doc.defaultView.localStorage.setItem(STORAGE_KEY,JSON.stringify(clients));return true;}catch{return false;}}
  function clearForm(){editingId=null;isAdvancing=false;advance.hidden=true;pendingClientId=null;programChooser.querySelector('[data-legacy-program]')?.remove();form.reset();form.elements.hours.value='0';form.elements.amountPaid.value='0';root.querySelector('#save-admin-client').textContent='Add client';root.querySelector('#cancel-admin-edit').hidden=true;renderAccess();hoursAdjustment.reset();}
- function render(){updateClientsToggle();
+ function render(ready=!clientSheetConnected()){updateClientsToggle();
   const target=root.querySelector('#upload-client');if(target){const selected=target.value;target.replaceChildren();const all=doc.createElement('option');all.value='';all.textContent='Full library';target.append(all);for(const c of clients){const option=doc.createElement('option');option.value=c.id;option.textContent=c.name;target.append(option);}target.value=selected;}
   const total=clientTotals(clients);root.querySelector('#admin-total-hours').textContent=new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(monthlyTeachingHours(taughtSessions));root.querySelector('#admin-total-clients').textContent=total.clients;const rows=doc.createDocumentFragment();root.querySelector('#admin-no-clients').hidden=clients.length>0;
   for(const client of clients){const row=doc.createElement('tr');const enrollment=[client.level,sessionProgramLabel(client.program),client.packageSessions ? client.packageSessions + ' sessions · ' + client.sessionMinutes + ' min each' : '',clientReenrollmentLabel(client)].filter(Boolean).join(' · ');for(const value of [client.name,client.code||'Not assigned',enrollment,client.payment,new Intl.NumberFormat('en').format(client.amountPaid??0),client.email,client.hours]){const cell=doc.createElement('td');cell.dataset.label=['Name','Student Code','Level / Program','Payment status','Amount paid','Email address','Hours taught'][row.children.length];if(row.children.length===0){const name=doc.createElement('span'),badge=doc.createElement('small');name.className='admin-client-name';name.textContent=value;badge.className='admin-client-state';badge.dataset.active=String(client.active!==false);badge.textContent=client.active===false?'Inactive':'Active';cell.append(name,badge);}else cell.textContent=value;row.append(cell);}const cell=doc.createElement('td'),edit=doc.createElement('button');cell.dataset.label='Action';edit.type='button';edit.className='button light small admin-client-edit';edit.disabled=statusUpdates.has(client.id);edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+client.name);edit.onclick=()=>{if(!sheetLoading&&!statusUpdates.has(client.id))openClientInfo(client.id);};cell.className='admin-client-actions';
@@ -268,7 +269,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    controls.append(edit,actions);cell.append(controls);row.append(cell);rows.append(row);
   }
   tbody.replaceChildren(rows);
-  dashboardTabs.clientsUpdated(!clientSheetConnected());
+  dashboardTabs.clientsUpdated(ready);
  }
  function openClientInfo(id){
   const client=clients.find(c=>c.id===id);if(!client||!unlocked)return;

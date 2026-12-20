@@ -50,10 +50,13 @@ export function usualSession(sessions,clientId,date,program=''){
   return same(a)-same(b)||Math.abs(Date.parse(a.date)-Date.parse(date))-Math.abs(Date.parse(b.date)-Date.parse(date))||b.date.localeCompare(a.date);
  })[0]||null;
 }
-export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onRefresh){
+export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onRefresh,{dashboardMode=false}={}){
  const root=doc.querySelector('#admin-calendar');if(!root)return;
- const calendarPanel=root.closest('details');calendarPanel?.addEventListener('toggle',()=>{if(!calendarPanel.open||!isUnlocked())return;calendarView='month';viewSelect.value='month';selected=cairoToday();month=selected.slice(0,7);dayDialog.close();render();void load();});
+ const calendarPanel=root.closest('details');
+ if(dashboardMode&&calendarPanel){root.classList.add('calendar-dashboard-controller');calendarPanel.replaceWith(root);}
+ if(!dashboardMode)calendarPanel?.addEventListener('toggle',()=>{if(!calendarPanel.open||!isUnlocked())return;calendarView='month';viewSelect.value='month';selected=cairoToday();month=selected.slice(0,7);dayDialog.close();render();void load();});
  const form=root.querySelector('form'),grid=root.querySelector('.calendar-grid'),status=root.querySelector('[role=status]'),heading=root.querySelector('#calendar-month');
+ if(dashboardMode)status.classList.add('calendar-dashboard-action-status');
  const chooser=form.elements.clientId,numberInput=form.elements.number,numberLabel=numberInput.closest('label');
  const typeLabel=doc.createElement('label');typeLabel.textContent='Appointment type';const type=doc.createElement('select');type.name='appointmentType';type.required=true;for(const item of INSTRUCTOR_APPOINTMENT_TYPES)type.append(new doc.defaultView.Option(item.title,item.id));typeLabel.append(type);chooser.closest('label').after(typeLabel);
  const programLabel=doc.createElement('label');programLabel.textContent='Program';const program=doc.createElement('select');program.name='program';program.required=true;programLabel.append(program);typeLabel.after(programLabel);
@@ -180,10 +183,18 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   if(item.id){const edit=doc.createElement('button');edit.type='button';edit.className='button light small calendar-edit';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+name+' · '+appointmentLabel(item));edit.onclick=()=>{if(!isUnlocked())return;dayDialog.close();populateClients();editingSession={...item};cancelEdit.hidden=false;freeSession.checked=false;chooser.value=item.clientId;chooser.disabled=true;type.value=item.program==='Assessment'?'assessment':isWorkshopProgram(item.program===FREE_SESSION?item.course:item.program)?'workshop':'session';updateType(item.program===FREE_SESSION?item.course:item.program);program.value=item.program===FREE_SESSION?(item.course||''):item.program;if(item.program===FREE_SESSION){program.disabled=true;program.required=false;programLabel.hidden=!item.course;}level.value=item.level||'Not assessed';form.elements.date.value=item.date;form.elements.time.value=item.time;form.elements.number.value=item.number;typeLabel.hidden=true;editDurationLabel.hidden=false;editDuration.value=String(item.duration||defaultSessionDuration(item.program));root.querySelector('#calendar-session-title').textContent='Edit '+appointmentLabel(item).toLowerCase();form.querySelector('[type=submit]').textContent='Save session changes';form.querySelector('[type=submit]').disabled=clientSheetConnected()&&!sessionEditingReady;editHelp.hidden=false;editHelp.textContent=clientSheetConnected()&&!sessionEditingReady?'Saving edits needs the Clients Apps Script Calendar Editing update. Your existing appointment is kept until saving is enabled.':'Save changes to this appointment. Completed-session hours update from its duration.';if(clientSheetConnected()&&!sessionEditingReady){const help=doc.createElement('a');help.href='https://github.com/LoudandConfident/Speakboldly/blob/main/google-sheets/clients/CALENDAR-EDITING-UPDATE.md';help.target='_blank';help.rel='noopener noreferrer';help.textContent=' Open calendar update instructions.';editHelp.append(help);}status.textContent='';openPopup(root.querySelector('#calendar-session-dialog'));};row.append(edit);}
   cell.append(row);
  }
- function render(){doc.dispatchEvent(new doc.defaultView.CustomEvent('calendar-sessions-updated',{detail:sessions}));root.dataset.calendarView=calendarView;
+ let publishedSessions;
+ function render(requestedDay){
+  if(!dashboardMode||publishedSessions!==sessions){
+   publishedSessions=sessions;
+   doc.dispatchEvent(new doc.defaultView.CustomEvent('calendar-sessions-updated',{detail:sessions}));
+  }
+  const activeDay=requestedDay||(dayDialog.open?dayDialog.dataset.date:'');
+  if(dashboardMode&&!activeDay)return;
+  root.dataset.calendarView=calendarView;
   picker.value=selected;for(const button of viewButtons.children)button.setAttribute('aria-pressed',String(button.dataset.calendarView===calendarView));root.dataset.calendarView=calendarView;
   const [year,m]=month.split('-').map(Number);heading.textContent=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));grid.replaceChildren();
-  const dates=visibleDates(),offset=calendarView==='month'?new Date(Date.UTC(year,m-1,1)).getUTCDay():0;grid.style.gridTemplateColumns=calendarView==='day'?'minmax(0,1fr)':'repeat(7,minmax(0,1fr))';if(weekdays)weekdays.hidden=calendarView==='day';viewport.setAttribute('aria-label',calendarView+' calendar');root.querySelector('#calendar-previous').setAttribute('aria-label','Previous '+calendarView);root.querySelector('#calendar-next').setAttribute('aria-label','Next '+calendarView);if(calendarView!=='month')heading.textContent=dates[0]+(calendarView==='week'?' – '+dates.at(-1):'');
+  const dates=dashboardMode?[activeDay]:visibleDates(),offset=!dashboardMode&&calendarView==='month'?new Date(Date.UTC(year,m-1,1)).getUTCDay():0;grid.style.gridTemplateColumns=calendarView==='day'?'minmax(0,1fr)':'repeat(7,minmax(0,1fr))';if(weekdays)weekdays.hidden=calendarView==='day';viewport.setAttribute('aria-label',calendarView+' calendar');root.querySelector('#calendar-previous').setAttribute('aria-label','Previous '+calendarView);root.querySelector('#calendar-next').setAttribute('aria-label','Next '+calendarView);if(calendarView!=='month')heading.textContent=dates[0]+(calendarView==='week'?' – '+dates.at(-1):'');
   for(let i=0;i<offset;i++){const blank=doc.createElement('div');blank.className='calendar-blank';blank.setAttribute('aria-hidden','true');grid.append(blank);}
   const today=cairoToday();
   for(const date of dates){const day=Number(date.slice(-2));
@@ -201,7 +212,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    for(const item of items){const client=getClients().find(c=>c.id===item.clientId),name=client?.name||item.name;const badge=doc.createElement('button');badge.type='button';badge.className='calendar-session';badge.textContent=name+' · '+appointmentLabel(item);badge.title=name+' — '+(item.program||'Program not recorded')+' — '+(item.level?'Level '+item.level:'Level not recorded')+ ' — '+appointmentLabel(item)+(item.time?' — '+item.time+' Cairo time':'')+(item.reminderStatus?' — Email status: '+item.reminderStatus:'');badge.setAttribute('aria-label','Open '+name+' client information, '+appointmentLabel(item).toLowerCase());badge.onclick=()=>{if(isUnlocked()&&client){dayDialog.close();openClient(client.id);}};if(!item.time)appendAppointment(agenda,badge,item,name);}
    const ordered=[...items].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
    for(const item of ordered.slice(0,4)){const client=getClients().find(c=>c.id===item.clientId),preview=doc.createElement('span');preview.className='calendar-compact-entry';preview.textContent=(item.time?bookingClock(item.time)+' · ':'')+(client?.name||item.name||'Client')+' · '+appointmentLabel(item);preview.title=preview.textContent;const clock=doc.createElement('span'),who=doc.createElement('span');clock.textContent=item.time?bookingClock(item.time):'No time';who.textContent=(client?.name||item.name||'Client')+(item.program===FREE_SESSION?' · '+FREE_SESSION:' #'+item.number);preview.replaceChildren(clock,who);cell.append(preview);}
-   const view=doc.createElement('button');view.type='button';view.className='calendar-view-day';view.textContent=items.length>4?'+'+(items.length-4)+' more':items.length?'View day':'Open';view.dataset.mobileLabel=items.length?String(items.length)+(items.length===1?' class':' classes'):'Open';view.setAttribute('aria-label','View appointments and slots on '+date);view.onclick=()=>{if(isUnlocked())showDay(date,agenda,items);};cell.append(view);cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',date+' · '+items.length+' session'+(items.length===1?'':'s'));cell.onclick=event=>{if(!event.target.closest('button'))view.click();};cell.onkeydown=event=>{if(event.target===cell&&['Enter',' '].includes(event.key)){event.preventDefault();view.click();}};if(items.length>4){const count=doc.createElement('span');count.className='calendar-count';count.textContent='+'+(items.length-4)+' more';cell.append(count);}if(dayDialog.open&&dayDialog.dataset.date===date)showDay(date,agenda,items);
+   const view=doc.createElement('button');view.type='button';view.className='calendar-view-day';view.textContent=items.length>4?'+'+(items.length-4)+' more':items.length?'View day':'Open';view.dataset.mobileLabel=items.length?String(items.length)+(items.length===1?' class':' classes'):'Open';view.setAttribute('aria-label','View appointments and slots on '+date);view.onclick=()=>{if(isUnlocked())showDay(date,agenda,items);};cell.append(view);cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',date+' · '+items.length+' session'+(items.length===1?'':'s'));cell.onclick=event=>{if(!event.target.closest('button'))view.click();};cell.onkeydown=event=>{if(event.target===cell&&['Enter',' '].includes(event.key)){event.preventDefault();view.click();}};if(items.length>4){const count=doc.createElement('span');count.className='calendar-count';count.textContent='+'+(items.length-4)+' more';cell.append(count);}if(requestedDay===date||(dayDialog.open&&dayDialog.dataset.date===date))showDay(date,agenda,items);
    add.onclick=()=>{if(!isUnlocked()||blocked)return;selected=date;form.elements.date.value=date;form.elements.time.value='';timeManuallyEdited=false;populateClients();prefillUsualTime(true);render();dayDialog.close();openPopup(root.querySelector('#calendar-session-dialog'));chooser.focus();};grid.append(cell);
   }
  }
@@ -215,12 +226,13 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   read:async()=>{if(clientSheetConnected())return loadSheetSessions();if(ownerConnected())return{...await request('admin/classes',{role:'admin'}),private:true};const local=localSessions();return{classes:local.records,local:true,invalid:local.invalid};},
   apply:response=>{
    if(!Array.isArray(response.classes))throw Error('The calendar response was incomplete. Please try again.');
-   sessions=response.classes.filter(item=>!removedPortalClientIds(win.localStorage).has(item.clientId));
+   const removed=removedPortalClientIds(win.localStorage);
+   sessions=response.classes.filter(item=>!removed.has(item.clientId));
    if(!response.local&&!response.private){blockedDates=new Set(response.blockedDates||[]);availabilityReady=response.calendarAvailabilityReady===true;sessionDurationReady=response.sessionDurationReady===true;sessionEditingReady=response.sessionEditingReady===true;}
    storageReadable=!response.invalid;hasSharedData=!response.local;sessionError=false;resetRetry();
    if(!root.querySelector('#calendar-session-dialog').open)populateClients();render();
    doc.dispatchEvent(new win.CustomEvent('instructor-calendar-sync',{detail:true}));
-   status.textContent=response.local?(response.invalid?'Saved browser sessions could not all be read. Connect your sheet to view shared appointments.':'Calendar is on this device only. Connect the Clients sheet to sync appointments.'):slotErrors.size?'Sessions updated. Available times will retry automatically.':'Calendar is up to date. Open a day to manage your sessions.';
+   if(!dashboardMode||response.local)status.textContent=response.local?(response.invalid?'Saved browser sessions could not all be read. Connect your sheet to view shared appointments.':'Calendar is on this device only. Connect the Clients sheet to sync appointments.'):slotErrors.size?'Sessions updated. Available times will retry automatically.':'Calendar is up to date. Open a day to manage your sessions.';
   },
   onError:error=>{sessionError=true;status.textContent='Calendar could not sync. '+error.message+' It will retry automatically.';if(!hasSharedData){sessions=localSessions().records;storageReadable=false;render();}doc.dispatchEvent(new win.CustomEvent('instructor-calendar-sync',{detail:false}));scheduleRetry();}
  });
@@ -232,10 +244,10 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  }
  async function load(options={}){
   const settings=typeof options==='boolean'?{background:options}:options;
-  if(!isUnlocked()||(calendarPanel&&!calendarPanel.open&&!settings.forTotals))return false;
+  if(!isUnlocked()||(!dashboardMode&&calendarPanel&&!calendarPanel.open&&!settings.forTotals))return false;
   if(availabilitySaving||form.dataset.saving||(settings.background&&root.querySelector('#calendar-session-dialog').open)){needsSync=true;return false;}
   needsSync=false;if(!root.querySelector('#calendar-session-dialog').open)populateClients();render();
-  if(calendarPanel?.open&&clientSheetConnected())void fetchVisibleSlots({force:settings.force===true});
+  if((dashboardMode?dayDialog.open:calendarPanel?.open)&&clientSheetConnected())void fetchVisibleSlots({force:settings.force===true});
   const success=await sessionLoader.refresh({force:settings.force===true});
   if(success&&!settings.background&&calendarPanel?.open)await migrateBrowserSessions();return success;
  }
@@ -245,7 +257,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  doc.addEventListener('client-sheet-configured',()=>{hasSharedData=false;legacyMigrated=false;invalidateCalendar();});
  root.querySelector('#calendar-session-dialog').addEventListener('close',()=>{if(needsSync)win.setTimeout(()=>{if(isUnlocked())void load({background:true,forTotals:true,force:true});},0);});
  doc.addEventListener('portal-sign-out',()=>dayDialog.close());
- const poll=()=>{if(isUnlocked()&&!doc.hidden&&calendarPanel?.open&&(clientSheetConnected()||ownerConnected()))void load({background:true,forTotals:true});};
+ const poll=()=>{if(isUnlocked()&&!doc.hidden&&(dashboardMode||calendarPanel?.open)&&(clientSheetConnected()||ownerConnected()))void load({background:true,forTotals:true});};
  let pollTimer=win.setInterval(poll,30000);
  win.addEventListener('focus',poll);win.addEventListener('online',()=>{if(isUnlocked()&&!doc.hidden)void load({background:true,forTotals:true,force:true});});
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)poll();});doc.addEventListener('speak-boldly-app-resume',poll);
@@ -275,7 +287,8 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    if(clientSheetConnected()){
     const response=await saveSheetSession(record,undefined,{importPast:isPast,allowOverlap:true});
     if(!isUnlocked())return;
-    sessions=response.classes.filter(item=>!removedPortalClientIds(doc.defaultView.localStorage).has(item.clientId));selected=record.date;month=record.date.slice(0,7);form.reset();updateType();form.elements.date.value=selected;render();
+    const removed=removedPortalClientIds(doc.defaultView.localStorage);
+    sessions=response.classes.filter(item=>!removed.has(item.clientId));selected=record.date;month=record.date.slice(0,7);form.reset();updateType();form.elements.date.value=selected;render();
     if(sendOnSave){
      const saved=sessions.find(item=>item.clientId===record.clientId&&item.program===record.program&&item.number===record.number&&item.date===record.date&&item.time===record.time&&item.reminderStatus!=='cancelled');
      const savedLabel=grantFreeSession?'Free session saved.':'First session of the new round saved.';
@@ -302,6 +315,12 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   root.querySelector('#calendar-session-dialog')?.close();
  };
  updateType();
- return{load,getSessions:()=>sessions.map(item=>({...item})),refreshClients:populateClients,refresh(background=false){if(clientSheetConnected()||ownerConnected())return load({background,forTotals:true});populateClients();render();return Promise.resolve(true);},lock(){confirmationState.clear();loadEpoch++;sessionLoader.clear();for(const loader of slotLoaders.values())loader.clear();slotLoaders.clear();slotErrors.clear();win.clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;needsSync=false;hasSharedData=false;legacyMigrated=false;sessionError=false;sessions=[];blockedDates.clear();sharedSlots={};slotRevisions={};availabilityReady=false;sessionDurationReady=false;availabilitySaving=false;grid.replaceChildren();heading.textContent='';form.reset();updateType();status.textContent='';const dialog=root.querySelector('#calendar-session-dialog');if(dialog?.open)dialog.close();}};
+ function openDay(date){
+  if(!isUnlocked()||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+  selected=date;month=date.slice(0,7);calendarView='day';viewSelect.value='day';
+  render(date);void fetchVisibleSlots();
+  if(!legacyMigrated)void migrateBrowserSessions();
+ }
+ return{load,openDay,getSessions:()=>sessions.map(item=>({...item})),refreshClients:populateClients,refresh(background=false){if(clientSheetConnected()||ownerConnected())return load({background,forTotals:true});populateClients();render();return Promise.resolve(true);},lock(){confirmationState.clear();loadEpoch++;sessionLoader.clear();for(const loader of slotLoaders.values())loader.clear();slotLoaders.clear();slotErrors.clear();win.clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;needsSync=false;hasSharedData=false;legacyMigrated=false;sessionError=false;sessions=[];blockedDates.clear();sharedSlots={};slotRevisions={};availabilityReady=false;sessionDurationReady=false;availabilitySaving=false;grid.replaceChildren();heading.textContent='';form.reset();updateType();status.textContent='';const dialog=root.querySelector('#calendar-session-dialog');if(dialog?.open)dialog.close();}};
 }
 
