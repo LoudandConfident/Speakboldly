@@ -79,6 +79,7 @@ export function initializeTongueTwisters(doc){
   if(media&&playingRate===rate){stop();return;}
   stop();
   const asset=new URL('./audio/twister-daily-voices/'+accent+'/'+entry.id+'-'+mode+'.mp3',import.meta.url);
+  asset.searchParams.set('v','natural-voice-1');
   const track=new win.Audio(asset.href);
   track.playbackRate=rate;media=track;playingRate=rate;
   (rate===1?listen:slow).textContent='Stop';stage.dataset.playing='true';
