@@ -1,0 +1,29 @@
+html body #students-portal #portal-content .learning-space-destinations #portal-tab-tongue-twisters.learning-space-card{background:#ffe6d9!important;color:#40224d!important;border-color:#c082a3!important}
+html body #students-portal #portal-tab-tongue-twisters .learning-space-card-title{color:#40224d!important}
+html body #students-portal #portal-tab-tongue-twisters>[data-card-glyph]{color:#552a67!important;overflow:visible}
+#students-portal #portal-tongue-twisters:not([hidden]){display:block!important}
+#portal-tongue-twisters{--twister-ink:#341e48;--twister-muted:#624c72;--twister-paper:#fff7ed;--twister-line:#ccb1ce;max-width:880px;margin:0 auto;color:var(--twister-ink)}
+html body #students-portal.learning-section-open:has(#portal-tongue-twisters:not([hidden])) #student-folder-title{display:none!important}
+html body #students-portal.learning-section-open #portal-content #portal-tongue-twisters>h3:first-child{display:block!important;padding:0!important;font-size:clamp(1.65rem,5vw,2.9rem)!important;font-weight:750!important;line-height:1.12!important;color:var(--twister-ink)!important;margin:0 0 15px!important}
+.twister-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.twister-filters label{display:grid;gap:5px;flex:1 1 140px;font-weight:650;font-size:.9rem}
+.twister-filters select{min-height:44px;padding:8px 12px;border:1px solid var(--twister-line);border-radius:11px;background:#fff;color:inherit;font:inherit}
+.twister-stage{position:relative;padding:clamp(18px,4vw,35px);border:2px solid #8a548f;border-radius:28px 28px 28px 9px;background:linear-gradient(150deg,#ffe5d4,var(--twister-paper) 65%,#eee3ff);box-shadow:0 5px 0 #d9b4d8}
+.twister-sound{width:fit-content;margin:0 0 13px;padding:4px 10px;border-radius:100px;background:#fff8;color:#5e366c;font-weight:750;font-size:.85rem}
+html body #students-portal #portal-content #portal-tongue-twisters .twister-stage .twister-line{font-size:clamp(1.4rem,4.3vw,2.75rem)!important;font-weight:780;line-height:1.25!important;margin:0 0 20px;color:var(--twister-ink);text-wrap:pretty}
+.twister-playback,.twister-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#portal-tongue-twisters .twister-button{min-height:44px;padding:8px 15px;border:1px solid #8b639c;border-radius:999px;background:#fff;color:var(--twister-ink);font:inherit;font-weight:700;cursor:pointer}
+#portal-tongue-twisters .twister-primary{background:#643784;color:#fff}
+#portal-tongue-twisters .twister-button:hover:not(:disabled){box-shadow:0 2px 0 #8b639c}
+#portal-tongue-twisters :is(button,select):focus-visible{outline:2px solid #643784;outline-offset:2px}
+.twister-instruction,.twister-status{font-size:.9rem;color:var(--twister-muted);margin:13px 0 0}
+.twister-status:empty{display:none}
+.twister-nav{margin:20px 0 13px}
+.twister-nav p{margin:0 3px;font-size:.88rem;font-variant-numeric:tabular-nums}
+.twister-nav button:last-child{margin-inline-start:auto}
+.twister-collection{border:1px solid var(--twister-line);border-radius:14px;background:#fff}
+.twister-collection summary{padding:12px 14px;font-weight:700;cursor:pointer}
+.twister-collection ul{padding:0 10px 10px;margin:0;list-style:none}
+.twister-list-button{width:100%;padding:9px 7px;border:0;border-top:1px solid #eee1ee;background:transparent;color:inherit;text-align:start;font:inherit;cursor:pointer}
+.twister-list-button:hover,.twister-list-button[aria-current=true]{background:#f7edf8}
+@media(max-width:440px){.twister-nav button:last-child{margin-inline-start:0}}

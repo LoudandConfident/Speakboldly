@@ -10,6 +10,7 @@ import {renderSiteFooter} from '../site-footer.js';
 import {DOCUMENT_BRAND} from '../document-branding.js';
 import {coursePaths} from '../public-seo-routes.js';
 import {courseBookingUrl} from '../student-start.js';
+import {tongueTwisters} from '../tongue-twister-lines.js';
 import {LEARNING_HUB_ROUTES,learningHubPanel} from '../learning-hub-routes.js';
 import {idioms} from '../daily-idiom.js';
 import {dailyQuotes,quoteDetails,quoteForDate,dailyPractice,motivationCopyUrl} from '../home-gallery.js';
@@ -103,6 +104,12 @@ page('/learn/daily-challenges/',{title:'Free Daily English Speaking & Listening 
 // Each dashboard card has a real entry URL for direct visits and sharing.
 for(const [id,route]of Object.entries(LEARNING_HUB_ROUTES)){
  if(id==='mission')continue; // The existing daily challenge URL already has its public fallback.
+ if(id==='tongue-twisters'){
+  const samples=tongueTwisters.filter(entry=>entry.level==='Warm-up').filter((_,index)=>index%3===0).slice(0,3);
+  const body='<p>'+e(route.description)+'</p><h2>Try three warm-ups</h2>'+samples.map(entry=>'<p>'+e(entry.line)+'</p><audio controls preload="none" aria-label="'+e(entry.line)+'" src="/audio/tongue-twisters/'+e(entry.id)+'.mp3"></audio>').join('');
+  page(route.path,{title:route.title,heading:route.title,parent:'/learn/',eyebrow:'Learning Hub',description:route.description,body});
+  continue;
+ }
  page(route.path,{title:route.title,heading:route.title,parent:'/learn/',eyebrow:'Learning Hub',description:route.description,noindex:Boolean(route.noindex),body:'<p class="lead">'+e(route.description)+'</p><p>Open this page with JavaScript enabled to use '+e(route.title)+'. Your usual student access requirements still apply.</p>'});
 }
 // Keep motivation scheduling and the owner's frozen daily selection untouched.

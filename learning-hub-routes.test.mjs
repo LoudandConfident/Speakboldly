@@ -6,7 +6,7 @@ import {publicTabTarget} from './public-tab-addresses.js';
 
 test('learning pages open the intended panel and legacy library/listening URLs reach Student Zone',()=>{
  const paths=Object.values(LEARNING_HUB_ROUTES).map(route=>route.path);
- assert.equal(paths.length,10);assert.equal(new Set(paths).size,10);
+ assert.equal(paths.length,11);assert.equal(new Set(paths).size,11);
  for(const [id,route]of Object.entries(LEARNING_HUB_ROUTES)){
   const panel=['material','listening','student-zone'].includes(id)?'material':id;assert.equal(learningHubPanel(route.path),panel);
   const hash='#students-portal/student/'+id;

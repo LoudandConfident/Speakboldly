@@ -1,7 +1,7 @@
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=book-listening-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
-import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=oral-writing-split-1';
+import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=tongue-twisters-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,PRACTICE_ACCESS_KEY} from './practice-zone.js?v=single-practice-folder-1';
@@ -39,13 +39,14 @@ export function initializeStudentAssessment(doc) {
  const monthly=deferredController(()=>import('./monthly-learning.js?v=weekly-films-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
  const studio=deferredController(()=>import('./studio-preview.js?v=back-controls-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
+ const twisters=deferredController(()=>import('./tongue-twisters.js?v=1').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
  const loadingNotice=createLoadingNotice(doc,root.querySelector('#client-portal'),'hub-loading-status'),pendingCatalog=new Map();
  initializePractice(doc);
 
- const tabs=[...root.querySelectorAll('[data-portal-tab]')].filter(el=>['exercises','material','exams','contact','calendar','practice','listening','monthly','mission','studio','accent'].includes(el.dataset.portalTab));
- const sectionControllers={calendar:booking,monthly,contact,studio};
+ const tabs=[...root.querySelectorAll('[data-portal-tab]')].filter(el=>['exercises','material','exams','contact','calendar','practice','listening','monthly','mission','studio','accent','tongue-twisters'].includes(el.dataset.portalTab));
+ const sectionControllers={calendar:booking,monthly,contact,studio,'tongue-twisters':twisters};
  let selectedSection=null,activeLearningSection=null,documentRequest=0,openingCard=null;
  let learningLevel=null,learningPasscode='',examPasscode='',latestItems=[];
  let exercisesUnlocked=false;
@@ -67,7 +68,7 @@ export function initializeStudentAssessment(doc) {
  function call(action,data={}){if(action!=='studentPortalAccess')return performCall(action,data);const signature=JSON.stringify([token,hubGrantPayload(),data]);if(pendingCatalog.has(signature))return pendingCatalog.get(signature);const promise=performCall(action,data).finally(()=>{if(pendingCatalog.get(signature)===promise)pendingCatalog.delete(signature);});pendingCatalog.set(signature,promise);return promise;}
  const collect=form=>{const answers=form.dataset.examVersion==='2'?{examVersion:2,A:{},B:{},C:{},D:{},E:'',F:{}}:{A:{},B:{},C:{},D:'',E:''};for(const [name,value]of new doc.defaultView.FormData(form)){const [section,number]=name.split('.');if(number)answers[section][number]=(section==='A'||(answers.examVersion===2&&section==='C'))?Number(value):value;else answers[section]=value;}return answers;};
  function remember(level){try{doc.defaultView.sessionStorage.setItem(SESSION_KEY,JSON.stringify({token,student,level}));}catch{}}
- function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;openingCard=null;delete root.dataset.learningPending;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active','learning-section-open');}
+ function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;openingCard=null;delete root.dataset.learningPending;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;twisters.lock();studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active','learning-section-open');}
  const hubBack=root.querySelector('[data-learning-back]');if(hubBack)root.querySelector('.learning-space-heading')?.prepend(hubBack);const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
  function prepareLearningEntry(){
   const win=doc.defaultView,section=learningCardFromHash(win.location.hash);
@@ -87,7 +88,7 @@ export function initializeStudentAssessment(doc) {
   win.history.pushState(fromDashboard?{learningFromDashboard:id}:null,'',next);
   win.dispatchEvent(new win.HashChangeEvent('hashchange',{oldURL:previous,newURL:win.location.href}));
  }
- function publicSectionSelected(){return tabs.some(tab=>['contact','calendar','monthly','mission','studio','accent'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');}
+ function publicSectionSelected(){return tabs.some(tab=>['contact','calendar','monthly','mission','studio','accent','tongue-twisters'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');}
  function select(id,{address=true}={}){
   if(!id&&openingCard){
    openingCard=null;
@@ -101,7 +102,7 @@ export function initializeStudentAssessment(doc) {
    documentRequest++;
    if(!id&&!busy)activeLearningSection=null;
   }
-  const sectionTitle={mission:'A little English. A bolder you.',monthly:'English beyond the lesson.',studio:'Your voice. Room to play.',contact:'Let’s work through it together.',calendar:'Make time for your next step.',material:studentZone.title,exams:'Show how far you’ve come.',exercises:'Small practice. Real progress.',practice:'Small practice. Real progress.',listening:'Tune in to something new.',accent:'Make yourself heard.'};root.querySelector('#student-folder-title').textContent=sectionTitle[id]||'Choose your space.';if(id==='contact'){const previous=tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.dataset.portalTab;if(previous!=='contact')root.dataset.contactReturnPanel=previous||'';}retryFiles.hidden=true;if(['contact','calendar','monthly','mission','studio','accent'].includes(id))status.textContent='';root.classList.toggle('learning-section-open',Boolean(id));if(id!=='mission')doc.dispatchEvent(new doc.defaultView.Event('daily-mission-pause'));closeLearningDocument(doc);crumbs.replaceChildren();crumbs.hidden=!id;if(id){const home=text('button','Learning Hub');home.type='button';home.onclick=()=>select(null);crumbs.append(home,text('span',' → '+({exercises:'Practice Zone',material:'SB Student Zone',exams:'Put it to the test',practice:'Practice Zone',listening:'Listening Lab',calendar:'Session Calendar',contact:'Ask your coach',monthly:'Culture Corner',mission:'Daily Challenge',studio:'SB Studio',accent:'Accent'}[id]||id)+(learningLevel&&!['calendar','contact','monthly','mission','studio','accent','exercises','practice','exams'].includes(id)?' → Level '+learningLevel:'')));}const firstTab=root.querySelector('.hub-card-group .learning-space-card:not(:disabled)')||tabs[0];tabs.forEach(tab=>{const active=tab.dataset.portalTab===id;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active||(!id&&tab===firstTab)?0:-1;});root.querySelectorAll('[data-portal-panel]').forEach(p=>p.hidden=p.dataset.portalPanel!==id);const back=root.querySelector('[data-learning-back]');if(back)back.hidden=!id;if(id)doc.defaultView.scrollTo({top:0,behavior:'instant'});if(address)writeLearningAddress(id);}
+  const sectionTitle={'tongue-twisters':'Tongue Twister Pop!',mission:'A little English. A bolder you.',monthly:'English beyond the lesson.',studio:'Your voice. Room to play.',contact:'Let’s work through it together.',calendar:'Make time for your next step.',material:studentZone.title,exams:'Show how far you’ve come.',exercises:'Small practice. Real progress.',practice:'Small practice. Real progress.',listening:'Tune in to something new.',accent:'Make yourself heard.'};root.querySelector('#student-folder-title').textContent=sectionTitle[id]||'Choose your space.';if(id==='contact'){const previous=tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.dataset.portalTab;if(previous!=='contact')root.dataset.contactReturnPanel=previous||'';}retryFiles.hidden=true;if(['contact','calendar','monthly','mission','studio','accent','tongue-twisters'].includes(id))status.textContent='';root.classList.toggle('learning-section-open',Boolean(id));if(id!=='mission')doc.dispatchEvent(new doc.defaultView.Event('daily-mission-pause'));closeLearningDocument(doc);crumbs.replaceChildren();crumbs.hidden=!id;if(id){const home=text('button','Learning Hub');home.type='button';home.onclick=()=>select(null);crumbs.append(home,text('span',' → '+({'tongue-twisters':'Tongue Twister Pop!',exercises:'Practice Zone',material:'SB Student Zone',exams:'Put it to the test',practice:'Practice Zone',listening:'Listening Lab',calendar:'Session Calendar',contact:'Ask your coach',monthly:'Culture Corner',mission:'Daily Challenge',studio:'SB Studio',accent:'Accent'}[id]||id)+(learningLevel&&!['calendar','contact','monthly','mission','studio','accent','tongue-twisters','exercises','practice','exams'].includes(id)?' → Level '+learningLevel:'')));}const firstTab=root.querySelector('.hub-card-group .learning-space-card:not(:disabled)')||tabs[0];tabs.forEach(tab=>{const active=tab.dataset.portalTab===id;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active||(!id&&tab===firstTab)?0:-1;});root.querySelectorAll('[data-portal-panel]').forEach(p=>p.hidden=p.dataset.portalPanel!==id);const back=root.querySelector('[data-learning-back]');if(back)back.hidden=!id;if(id)doc.defaultView.scrollTo({top:0,behavior:'instant'});if(address)writeLearningAddress(id);}
  doc.addEventListener('student-contact-sent-return',()=>{
   const previous=root.dataset.contactReturnPanel;
   if(previous)openRequestedStudentCard(previous);
@@ -161,7 +162,7 @@ export function initializeStudentAssessment(doc) {
   const finish=loadingNotice.start('Loading '+tab.querySelector('.learning-space-card-title').textContent+'…');
   try{
    if(busy&&id==='exams'){select(id);return;}
-   if(busy&&!['contact','calendar','monthly','mission','studio','accent'].includes(id)){
+   if(busy&&!['contact','calendar','monthly','mission','studio','accent','tongue-twisters'].includes(id)){
     status.textContent='Finish your current examination before opening another section.';return;
    }
    if(['mission','monthly'].includes(id)&&(!await enterHubLevel(doc,id)||!current()))return;
