@@ -1,4 +1,4 @@
-import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=tongue-twisters-1';
+import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 export const PUBLIC_TAB_ROUTES={
  home:{path:'/',title:'Speak Boldly | English Language Coaching'},
  vision:{path:'/vision/',title:'Our Vision | Speak Boldly'},

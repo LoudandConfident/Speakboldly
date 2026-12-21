@@ -24,7 +24,7 @@ export function initializeLearningCardGroups(doc){
    const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('aria-hidden','true');icon.innerHTML='<path d="M5 7V5a3 3 0 0 1 6 0v2m-7 0h8v7H4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';badge.prepend(icon);
   }
  }
- const order=['mission','monthly','studio','tongue-twisters','material','exercises','exams','calendar','contact'];let queued=false;
+ const order=['tongue-twisters','mission','monthly','studio','material','exercises','exams','calendar','contact'];let queued=false;
  function category(card){return footerTabs.has(card.dataset.portalTab)?'footer':'dashboard';}
  function update(){queued=false;const cards=[...grid.querySelectorAll('.learning-space-card')].sort((a,b)=>order.indexOf(a.id.replace('portal-tab-',''))-order.indexOf(b.id.replace('portal-tab-','')));for(const[key,{section,list}]of lists){const nodes=cards.filter(c=>category(c)===key);nodes.forEach((node,index)=>{if(list.children[index]!==node)list.insertBefore(node,list.children[index]||null);});if(section.hidden!==!nodes.length)section.hidden=!nodes.length;}}
  const later=()=>{if(!queued){queued=true;doc.defaultView.requestAnimationFrame(update);}};update();new doc.defaultView.MutationObserver(later).observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:['class','disabled','hidden']});

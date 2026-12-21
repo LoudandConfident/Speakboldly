@@ -1,6 +1,6 @@
 // Each dashboard destination has a real page on the static host.
 export const LEARNING_HUB_ROUTES = Object.freeze({
- 'tongue-twisters':{path:'/learn/tongue-twisters/',title:'Tongue Twister Pop!',description:'Try 72 English tongue twisters with audio. Practise at normal or slower speed and choose the sound you want to work on.'},
+ 'tongue-twisters':{path:'/learn/tongue-twisters/',title:'Tongue Twister Pop!',description:'A new illustrated English tongue twister each day. Choose Easy or Hard and hear it in American or British English.'},
  mission:{path:'/learn/daily-challenges/',title:'Daily Challenge',description:'Read, listen and practise with a fresh English challenge for your level.'},
  monthly:{path:'/learn/culture-corner/',title:'Culture Corner',description:'Explore English through reading, listening, novels and films.'},
  studio:{path:'/learn/sb-studio/',title:'SB Studio',description:'A preview of independent voice and conversation practice. Stay Tuned.',noindex:true},
