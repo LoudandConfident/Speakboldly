@@ -56,7 +56,8 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
  status.setAttribute('role','status');
  form.append(label,actions);
  const feedback=el('p',null,'studio-activity-feedback');feedback.setAttribute('role','status');
- const useCoach=button('Start AI roleplay on this device');
+ const coachLabel='Start AI roleplay on this device';
+ const useCoach=button(coachLabel);
  useCoach.hidden=!scenario||!win.navigator.gpu||!createEngine;
  root.append(el('h3',scenario?.title||'Roleplay Room'),intro,settings,restart,useCoach,log,help,form,status,feedback);
  settings.hidden=Boolean(scenario);
@@ -153,19 +154,26 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
   engine?.interrupt();
   if(engine)void engine.dispose().catch(()=>{});
   engine=null;
-  useCoach.disabled=false;send.disabled=false;
+  useCoach.textContent=coachLabel;send.disabled=false;
   stopMedia();
  }
  useCoach.onclick=async()=>{
+  if(engine){resetConversation();return;}
+  if(controller){
+   stop();
+   status.textContent='AI setup cancelled. You can continue the guided conversation.';
+   return;
+  }
   stop();
   const ticket=generation;
   controller=new win.AbortController();
-  useCoach.disabled=true;send.disabled=true;
+  useCoach.textContent='Cancel AI setup';send.disabled=true;
   status.textContent='Loading the AI coach. The first download may take several minutes. Guided practice is available if this device cannot run the model.';
   try{
    const ready=await createEngine(message=>{if(ticket===generation)status.textContent=message;},controller.signal);
    if(ticket!==generation){void ready.dispose().catch(()=>{});return;}
    engine=ready;
+   useCoach.textContent='Restart in guided mode';
    modelTurns=0;
    modelMessages=[
     {role:'system',content:[
@@ -181,8 +189,8 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
    log.replaceChildren();bubble(modelMessages[1].content);
    form.hidden=false;help.hidden=true;
    status.textContent='On-device conversation is ready.';
-  }catch(error){if(ticket===generation){status.textContent=error.message||'On-device conversation is unavailable. Continue with the guided scenario.';useCoach.disabled=false;}}
-  finally{if(ticket===generation)send.disabled=false;}
+  }catch(error){if(ticket===generation){status.textContent=error.message||'On-device conversation is unavailable. Continue with the guided scenario.';useCoach.textContent=coachLabel;}}
+  finally{if(ticket===generation){controller=null;send.disabled=false;}}
  };
  function resetConversation(){
   stop();

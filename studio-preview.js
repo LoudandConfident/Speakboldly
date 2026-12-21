@@ -1,6 +1,6 @@
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=studio-room-guide-1';
+import {createRoomActivities} from './studio-room-activities.js?v=studio-coach-controls-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
  voice:['Practise pronunciation','Listen to a model, repeat it, and play back your recording.','Start listening'],
