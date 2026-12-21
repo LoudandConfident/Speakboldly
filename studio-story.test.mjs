@@ -30,7 +30,7 @@ test('story and shorter drafts stay independent, retain originals and reject sta
 test('editing gets room for a complete passage, roleplay retains its short replies, and truncated edits are rejected',async()=>{
  let options;const engine={chat:{completions:{async create(input){options=input;return(async function*(){yield{choices:[{delta:{content:'A lion '}}]};yield{choices:[{delta:{content:'was sleeping.'},finish_reason:'stop'}]};})();}}}};
  assert.equal(await generateStudioReply(engine,[{role:'user',content:'A lion were sleep.'}],undefined,{editing:true}),'A lion was sleeping.');assert.equal(options.max_tokens,512);assert.equal(options.temperature,0.1);
- await generateStudioReply(engine,[]);assert.equal(options.max_tokens,90);assert.equal(options.temperature,0.65);
+ await generateStudioReply(engine,[]);assert.equal(options.max_tokens,160);assert.equal(options.temperature,0.35);
  const truncated={chat:{completions:{async create(){return(async function*(){yield{choices:[{delta:{content:'The unfinished'},finish_reason:'length'}]};})();}}}};
  await assert.rejects(generateStudioReply(truncated,[],undefined,{editing:true}),/stopped early/);
 });

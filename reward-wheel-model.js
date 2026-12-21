@@ -1,9 +1,13 @@
+import {courses} from './courses.js?v=program-prices-corrected-1';
+
+const generalEnglishFee=courses.find(course=>course.id==='general-8').price;
+const egp=amount=>new Intl.NumberFormat('en-EG').format(amount)+' EGP';
 export const WHEEL_VERSION='wheel-v3-128';
 export const WHEEL_PRIZES = [
- {id:'next-level',title:'Enroll in your current level and get 10% off the following one',short:'10% OFF\nfollowing level',description:'Enroll in your current General English level and get 10% off the following level: 4,050 EGP instead of 4,500 EGP. Reserve this offer within 48 hours; the discount applies when you reach the following level. Your coach confirms enrolment and eligibility. Offers cannot be combined.',percent:10,scope:'following',enrolledOnly:false},
- {id:'current-level',title:'7% off your current level',short:'7% OFF\ncurrent level',description:'For enrolled General English learners: take 7% off your current level—4,185 EGP instead of 4,500 EGP. Reserve this offer within 48 hours. Your coach confirms eligibility and the final price. Offers cannot be combined.',percent:7,scope:'current',enrolledOnly:true},
+ {id:'next-level',title:'Enroll in your current level and get 10% off the following one',short:'10% OFF\nfollowing level',description:`Enroll in your current General English level and get 10% off the following level: ${egp(generalEnglishFee*.9)} instead of ${egp(generalEnglishFee)}. Reserve this offer within 48 hours; the discount applies when you reach the following level. Your coach confirms enrolment and eligibility. Offers cannot be combined.`,percent:10,scope:'following',enrolledOnly:false},
+ {id:'current-level',title:'7% off your current level',short:'7% OFF\ncurrent level',description:`For enrolled General English learners: take 7% off your current level. Pay ${egp(generalEnglishFee*.93)} instead of ${egp(generalEnglishFee)}. Reserve this offer within 48 hours. Your coach confirms eligibility and the final price. Offers cannot be combined.`,percent:7,scope:'current',enrolledOnly:true},
  {id:'friend',title:'Bring a friend · 3,500 EGP each',short:'BRING A\nFRIEND\n3,500 each',description:'For enrolled learners: bring a friend who joins General English. You both pay 3,500 EGP for one level each, once both bookings and payments are confirmed. Reserve this offer within 48 hours. Your coach checks eligibility. Offers cannot be combined.',priceEach:3500,participants:2,enrolledOnly:true},
- {id:'three-levels',title:'Three levels for 10,000 EGP',short:'3 LEVELS\n10,000 EGP',description:'Book three General English levels for 10,000 EGP instead of 13,500 EGP. Reserve this offer within 48 hours. Offers cannot be combined.',total:10000,enrolledOnly:false},
+ {id:'three-levels',title:'Three levels for 10,000 EGP',short:'3 LEVELS\n10,000 EGP',description:`Book three General English levels for 10,000 EGP instead of ${egp(generalEnglishFee*3)}. Reserve this offer within 48 hours. Offers cannot be combined.`,total:10000,enrolledOnly:false},
  {id:'next-time',title:'Good luck next time!',short:'GOOD LUCK\nnext time',description:'No offer this time. Your next spin opens in two months.',enrolledOnly:false,noReward:true}
 ];
 // Keep the original sector identities and storage key for earlier saved spins.

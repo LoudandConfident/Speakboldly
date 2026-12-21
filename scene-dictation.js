@@ -1,5 +1,5 @@
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {dictationScenes} from './scene-dictation-scenes.js';
+import {dictationScenes} from './scene-dictation-scenes.js?v=friends-clips-1';
 
 export function youtubeClipId(value){
  try{
@@ -37,72 +37,13 @@ export function createSceneDictation(doc){
  const sceneSelect=el('select');
  dictationScenes.forEach(({title},index)=>sceneSelect.append(new win.Option(title,String(index))));
  sceneLabel.append(sceneSelect);
- const sceneVideo=el('video',null,'scene-dictation-clip');
- sceneVideo.controls=true;
- sceneVideo.preload='metadata';
- sceneVideo.playsInline=true;
- const sceneForm=el('form',null,'scene-dictation-exercise');
- const sceneAnswerLabel=el('label','Type the line you hear');
- const sceneAnswer=el('textarea');
- sceneAnswer.rows=3;
- sceneAnswer.maxLength=600;
- sceneAnswer.required=true;
- sceneAnswer.spellcheck=false;
- sceneAnswerLabel.append(sceneAnswer);
- const sceneCheck=el('button','Check my answer','button light small');
- sceneCheck.type='submit';
- const sceneFeedback=el('div');
- sceneFeedback.setAttribute('role','status');
- const lineNav=el('div',null,'scene-dictation-line-nav');
- const previous=el('button','Previous line','button light small');
- const next=el('button','Next line','button light small');
- previous.type=next.type='button';
- const replay=el('button','Replay this line','button light small');
- replay.type='button';
- const position=el('span');
- position.setAttribute('role','status');
- lineNav.append(previous,position,next,replay);
- sceneForm.append(sceneAnswerLabel,sceneCheck,sceneFeedback);
- sample.append(el('summary','Ready-to-play scenes'),
-  el('p','Choose a scene, watch one line at a time, and type what you hear. Replay the clip whenever you need to. The animated dialogue uses synthetic voices.'),
-  sceneLabel,lineNav,sceneVideo,sceneForm);
- let line=0;
- const selectedScene=()=>dictationScenes[Number(sceneSelect.value)];
- function showLine(){
-  const scene=selectedScene();
-  sceneVideo.pause();
-  sceneVideo.src=new URL('./video/scene-dictation/'+scene.slug+'-'+(line+1)+'.mp4',import.meta.url).href;
-  sceneVideo.setAttribute('aria-label',scene.title+', line '+(line+1));
-  position.textContent='Line '+(line+1)+' of '+scene.lines.length;
-  previous.disabled=line===0;
-  next.disabled=line===scene.lines.length-1;
-  sceneForm.reset();
-  sceneFeedback.replaceChildren();
- }
- sceneVideo.addEventListener('error',()=>{sceneFeedback.textContent='The clip could not load. Try reopening the scene.';});
- sceneSelect.onchange=()=>{line=0;showLine();};
- previous.onclick=()=>{line--;showLine();};
- next.onclick=()=>{line++;showLine();};
- replay.onclick=async()=>{
-  sceneVideo.currentTime=0;
-  try{await sceneVideo.play();}
-  catch(error){if(error.name!=='AbortError')sceneFeedback.textContent='The clip could not play. Try using the video controls.';}
- };
-
- sceneAnswer.oninput=()=>sceneFeedback.replaceChildren();
- sceneForm.onsubmit=event=>{
-  event.preventDefault();
-  const transcript=selectedScene().lines[line];
-  reportAnswer(sceneAnswer.value,transcript,sceneFeedback,'the scene');
-  const reveal=el('details');
-  reveal.append(el('summary','Read the transcript'),el('p',transcript));
-  sceneFeedback.append(reveal);
- };
- sample.addEventListener('toggle',()=>{
-  if(!sample.open){sceneVideo.pause();return;}
-  custom.open=false;
-  if(!sceneVideo.hasAttribute('src'))showLine();
- });
+ const scenePrompt=el('p');
+ const openScene=el('button','Load scene','button light small');
+ openScene.type='button';
+ const sampleBody=el('div');
+ sample.append(el('summary','Watch Friends scenes'),
+  el('p','Choose a clip from the show. Replay a short line and type what you hear. Turn on captions afterwards to check it.'),
+  sceneLabel,scenePrompt,openScene,sampleBody);
 
  const custom=el('details',null,'scene-dictation-mode');
  const source=el('form',null,'scene-dictation-source');
@@ -126,6 +67,7 @@ export function createSceneDictation(doc){
  const sourceStatus=el('p');
  sourceStatus.setAttribute('role','status');
 
+ const customBody=el('div');
  const exercise=el('form',null,'scene-dictation-exercise');
  exercise.hidden=true;
  const answerLabel=el('label','Type one line you hear');
@@ -152,8 +94,8 @@ export function createSceneDictation(doc){
  exercise.append(answerLabel,referenceTools,check,feedback);
  custom.append(el('summary','Use your own clip'),
   el('p','Load a YouTube video or choose a clip from this device. Replay a short line, type it, then compare it with the captions. Files stay on this device.'),
-  source,fileLabel,sourceStatus,player,exercise);
- root.append(el('summary','Scene dictation'),el('p','Replay a line, type what you hear, and notice which words you missed.'),sample,custom);
+  source,fileLabel,sourceStatus,customBody);
+ root.append(el('summary','Friends scene dictation'),el('p','Replay a line, type what you hear, and notice which words you missed.'),sample,custom);
 
  let objectUrl;
  function clearPlayer(){
@@ -172,28 +114,45 @@ export function createSceneDictation(doc){
   feedback.replaceChildren();
   sourceStatus.replaceChildren();
  }
- function mount(media){
-  sample.open=false;
-  sceneVideo.pause();
+ function mount(media,container){
+  container.append(player,exercise);
   player.prepend(media);
   player.hidden=exercise.hidden=false;
  }
+ function mountYouTube(id,title,container){
+  const frame=el('iframe');
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?rel=0';
+  frame.title=title;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.allowFullscreen=true;
+  mount(frame,container);
+  const fallback=el('a','Watch on YouTube');
+  fallback.href='https://www.youtube.com/watch?v='+id;
+  fallback.target='_blank';
+  fallback.rel='noopener';
+  player.append(fallback);
+ }
+ function describeScene(){
+  const scene=dictationScenes[Number(sceneSelect.value)];
+  scenePrompt.textContent=scene.prompt;
+ }
+ sceneSelect.onchange=()=>{
+  clearPlayer();
+  describeScene();
+ };
+ describeScene();
+ openScene.onclick=()=>{
+  const scene=dictationScenes[Number(sceneSelect.value)];
+  clearPlayer();
+  mountYouTube(scene.videoId,scene.title+' · '+scene.publisher,sampleBody);
+ };
  source.onsubmit=event=>{
   event.preventDefault();
   const id=youtubeClipId(url.value);
   if(!id){sourceStatus.textContent='Enter a YouTube watch, Shorts, or youtu.be link.';return;}
   clearPlayer();
   file.value='';
-  const frame=el('iframe');
-  frame.src='https://www.youtube-nocookie.com/embed/'+id;
-  frame.title='Your YouTube practice clip';
-  frame.allowFullscreen=true;
-  mount(frame);
-  const fallback=el('a','Open on YouTube if playback is unavailable');
-  fallback.href='https://www.youtube.com/watch?v='+id;
-  fallback.target='_blank';
-  fallback.rel='noopener';
-  player.append(fallback);
+  mountYouTube(id,'Your YouTube practice clip',customBody);
  };
  file.onchange=()=>{
   const selected=file.files[0];
@@ -212,7 +171,7 @@ export function createSceneDictation(doc){
    sourceStatus.textContent='This file could not play. Try another video or an MP4 file.';
   });
   video.src=objectUrl;
-  mount(video);
+  mount(video,customBody);
  };
  answer.oninput=reference.oninput=()=>feedback.replaceChildren();
  function reportAnswer(response,expected,target,source){
@@ -236,24 +195,24 @@ export function createSceneDictation(doc){
  };
 
  function stop(){
-  sceneVideo.pause();
-  if(sceneVideo.hasAttribute('src')){
-   sceneVideo.removeAttribute('src');
-   sceneVideo.load();
-  }
   sceneSelect.selectedIndex=0;
-  line=0;
-  sceneForm.reset();
-  sceneFeedback.replaceChildren();
+  describeScene();
   sample.open=custom.open=root.open=false;
   clearPlayer();
   source.reset();
   file.value='';
  }
- root.addEventListener('toggle',()=>{if(!root.open)stop();});
+ root.addEventListener('toggle',()=>{
+  if(root.open){if(!custom.open)sample.open=true;}
+  else stop();
+ });
+ sample.addEventListener('toggle',()=>{
+  if(sample.open)custom.open=false;
+  else if(sampleBody.contains(player))clearPlayer();
+ });
  custom.addEventListener('toggle',()=>{
-  if(custom.open)return;
-  clearPlayer();
+  if(custom.open){sample.open=false;return;}
+  if(customBody.contains(player))clearPlayer();
   source.reset();
   file.value='';
  });

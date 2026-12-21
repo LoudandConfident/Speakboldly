@@ -159,40 +159,28 @@ html body #students-portal #portal-studio .story-room-heading h3{font:600 26px/1
  .story-scene-art{max-height:210px}
 }
 
-/* The Studio opens on three distinct, floating room shapes. */
-html body #portal-studio .studio-floating-rooms {max-width:1032px;padding-block:10px 25px}
-html body #portal-studio .studio-floating-rooms .studio-room-grid {
- grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,36px);align-items:start;
+.studio-room-guide{max-width:1000px;padding:8px 0 20px}
+.studio-room-guide-heading{text-align:center;margin:0 0 22px;color:#203e32;font:650 clamp(21px,3vw,32px)/1.2 Rubik,Arial,sans-serif}
+html body #portal-studio .studio-room-guide .studio-room-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+html body #portal-studio .studio-room-guide .studio-room-card{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:126px 1fr;
+ align-items:start;gap:12px;width:100%;min-width:0;min-height:0;height:100%;padding:16px;border-radius:20px;
+ border:1px solid #bbc7ad;background:#edf2dd;color:#203e32;text-align:left
 }
-html body #portal-studio .studio-floating-rooms .studio-room-card {
- --shape-paper:#dce9bd;--shape-edge:#a3b486;--shape-ink:#28442d;--shape-shadow:#375a3332;--tilt:-3deg;
- display:flex;position:relative;isolation:isolate;flex-direction:column;justify-content:center;align-items:center;
- gap:9px;text-align:center;aspect-ratio:1.12;min-height:0;padding:11% 11% 13%;
- border:1px solid var(--shape-edge);border-radius:20px 44px 22px 20px;
- background:var(--shape-paper)!important;
- color:var(--shape-ink);box-shadow:0 15px 18px -10px var(--shape-shadow)!important;
- transform:rotate(var(--tilt));animation:studio-room-float 6s ease-in-out infinite;
+html body #portal-studio .studio-room-guide .studio-room-card-roleplay{background:#fae8d5;border-color:#dbc3aa}
+html body #portal-studio .studio-room-guide .studio-room-card-story{background:#e6edf7;border-color:#c0cddd}
+html body #portal-studio .studio-room-guide .studio-room-art{
+ grid-row:auto;grid-column:auto;width:100%;height:126px;object-fit:contain;object-position:center;margin:0
 }
-html body #portal-studio .studio-floating-rooms .studio-room-card-roleplay {
- --shape-paper:#f4ddc2;--shape-edge:#caab8e;--shape-ink:#55362c;--shape-shadow:#974c3f32;--tilt:3deg;
- border-radius:44px 20px 20px 22px;margin-top:27px;animation-delay:-2s;
+.studio-room-guide-copy{display:grid;grid-template-rows:auto auto 1fr auto;gap:7px;align-self:stretch;min-width:0}
+html body #portal-studio .studio-room-guide .studio-room-title{
+ padding:0;min-height:0;font:650 clamp(17px,2vw,24px)/1.15 Rubik,Arial,sans-serif;color:inherit
 }
-html body #portal-studio .studio-floating-rooms .studio-room-card-story {
- --shape-paper:#dce5ef;--shape-edge:#a8b7c9;--shape-ink:#2f4256;--shape-shadow:#493e8332;--tilt:-2deg;
- border-radius:20px 22px 44px 20px;margin-top:8px;animation-delay:-4s;
+.studio-room-purpose{font-size:.87rem;font-weight:610;line-height:1.38}
+.studio-room-description{font-size:.88rem;line-height:1.45}
+html body #portal-studio .studio-room-guide .studio-room-action{display:block;margin-top:5px;font-size:.85rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:670px){
+ html body #portal-studio .studio-room-guide .studio-room-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ html body #portal-studio .studio-room-guide .studio-room-card{grid-template-columns:74px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:13px}
+ html body #portal-studio .studio-room-guide .studio-room-art{height:94px}
 }
-html body #portal-studio .studio-floating-rooms .studio-room-card:hover {animation-play-state:paused;filter:saturate(1.15);translate:0 -5px}
-html body #portal-studio .studio-floating-rooms .studio-room-art {
- display:block;width:100%;height:67%;object-fit:contain;object-position:center bottom;
-}
-html body #portal-studio .studio-floating-rooms .studio-room-title {
- padding:0;min-height:0;font:750 clamp(17px,2.15vw,28px)/1 Georgia,serif!important;color:inherit;letter-spacing:-.035em;
-}
-@keyframes studio-room-float {0%,100%{transform:translateY(0) rotate(var(--tilt))}50%{transform:translateY(-8px) rotate(var(--tilt))}}
-@media(max-width:630px){
- html body #portal-studio .studio-floating-rooms .studio-room-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 15px;max-width:420px;margin-inline:auto}
- html body #portal-studio .studio-floating-rooms .studio-room-card {aspect-ratio:1.04;gap:6px;padding:9% 7% 12%;border-radius:16px 30px 18px 16px}
- html body #portal-studio .studio-floating-rooms .studio-room-card-roleplay {margin-top:19px;border-radius:30px 16px 16px 18px}
- html body #portal-studio .studio-floating-rooms .studio-room-card-story {grid-column:1/-1;width:calc((100% - 15px)/2);justify-self:center;margin-top:0;border-radius:16px 18px 30px 16px}
-}
-@media(prefers-reduced-motion:reduce){html body #portal-studio .studio-floating-rooms .studio-room-card {animation:none}}

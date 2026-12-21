@@ -1,7 +1,12 @@
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=monthly-studio-1';
+import {createRoomActivities} from './studio-room-activities.js?v=studio-room-guide-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
+const roomPurpose={
+ voice:['Practise pronunciation','Listen to a model, repeat it, and play back your recording.','Start listening'],
+ roleplay:['Handle a real conversation','Pick a situation, answer as yourself, and practise the next turn.','Choose a situation'],
+ story:['Retell a story in English','Follow this month’s illustrated story, then record or write a short summary.','Open the story']
+};
 const roomArt={
  voice:'voice-lab-illustration.webp',
  roleplay:'roleplay-room-illustration.webp',
@@ -60,21 +65,24 @@ export function initializeStudioPreview(doc){
  }
  function build(){
   built=true;root.removeAttribute('data-stay-tuned');root.classList.add('studio-open');root.replaceChildren();
-  home=el('div',null,'studio-room-home studio-floating-rooms');const grid=el('div',null,'studio-room-grid');
+  home=el('div',null,'studio-room-home studio-room-guide');const grid=el('div',null,'studio-room-grid');
   for(const [key,title] of Object.entries(roomTitles)){
    const card=el('button',null,'studio-room-card studio-room-card-'+key);
    card.type='button';
    card.dataset.studioRoomChoice=key;
-   card.setAttribute('aria-label',title);
    const art=el('img',null,'studio-room-art');
    art.alt='';
    art.src=new URL('./images/studio/'+roomArt[key],import.meta.url).href;
-   card.append(art,el('strong',title,'studio-room-title'));
+   const [purpose,description,action]=roomPurpose[key];
+   const copy=el('span',null,'studio-room-guide-copy');
+   copy.append(el('strong',title,'studio-room-title'),el('span',purpose,'studio-room-purpose'),
+    el('span',description,'studio-room-description'),el('span',action+' →','studio-room-action'));
+   card.append(art,copy);
    card.onclick=()=>history.visit(key);
    cards.set(key,card);
    grid.append(card);
   }
-  home.append(grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW;back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
+  home.append(el('h3','What do you want to practise?','studio-room-guide-heading'),grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW;back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
   root.append(roomNav,home,frame);
  }
  new win.MutationObserver(()=>{if(root.hidden){closeActive();restoreTitle();}}).observe(root,{attributes:true,attributeFilter:['hidden']});

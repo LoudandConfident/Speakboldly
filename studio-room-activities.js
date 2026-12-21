@@ -1,4 +1,4 @@
-import {createStudioConversation} from './studio-conversation.js?v=learning-activities-1';
+import {createStudioConversation} from './studio-conversation.js?v=studio-coach-1';
 import {roleplayScenarios} from './studio-activities-data.js';
 import {studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
 import {createShadowingFlow} from './studio-shadowing-flow.js';
