@@ -1,55 +1,47 @@
 .scene-dictation{
- margin:0 0 24px;
- padding:clamp(16px,3vw,28px);
- border:1px solid #c6d5c2;
+ margin:0 0 14px;
+ padding:clamp(16px,3vw,26px);
+ border:1px solid #ccd6e9;
  border-radius:18px;
- background:#edf2e7;
- color:#193c32;
+ background:#edf1fc;
+ color:#253960;
 }
-.scene-dictation summary{cursor:pointer;font-weight:700}
-.scene-dictation>summary{font:600 clamp(22px,3vw,30px)/1.25 Georgia,serif}
-.scene-dictation-mode{
- margin-top:10px;
- padding:12px 14px;
- border:1px solid #c6d5c2;
- border-radius:12px;
- background:#fffdf7;
+.scene-dictation-schedule{font-size:.84rem;margin:0 0 13px}
+.scene-dictation-controls{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:end;
+ gap:10px;
 }
+.scene-dictation-prompt{max-width:66ch;margin:14px 0 0}
 .scene-dictation label{display:grid;gap:5px;min-width:0;font-weight:600}
-.scene-dictation input,.scene-dictation textarea,.scene-dictation select{
+.scene-dictation :is(textarea,select){
  box-sizing:border-box;
  width:100%;
  min-width:0;
- padding:8px 10px;
- border:1px solid #829b88;
- border-radius:7px;
+ padding:10px;
+ border:1px solid #9baac9;
+ border-radius:9px;
  background:#fff;
  color:inherit;
  font:inherit;
 }
 .scene-dictation textarea{resize:vertical}
-.scene-dictation-source{
- display:grid;
- grid-template-columns:minmax(0,1fr) auto;
- align-items:end;
- gap:8px;
- margin-bottom:12px;
-}
-.scene-dictation-player video,.scene-dictation-player iframe,.scene-dictation-clip{
+.scene-dictation-player iframe{
  display:block;
- width:min(100%,560px);
+ width:min(100%,700px);
  aspect-ratio:16/9;
- margin:12px 0 8px;
+ margin-top:17px;
  border:0;
- border-radius:8px;
+ border-radius:12px;
  background:#172b23;
 }
-.scene-dictation-exercise{display:grid;gap:8px;margin-top:14px}
+.scene-dictation-exercise{display:grid;gap:10px;margin-top:15px;max-width:700px}
 .scene-dictation-exercise button{justify-self:start}
-.scene-dictation-line-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-.scene-dictation-reference label{margin-top:7px}
-.scene-dictation [hidden]{display:none!important}
-@media(max-width:430px){
- .scene-dictation-source{grid-template-columns:minmax(0,1fr)}
- .scene-dictation-source button{justify-self:start}
+.scene-dictation-reference summary{cursor:pointer;font-weight:620}
+.scene-dictation-reference label{margin-top:8px}
+.scene-dictation-feedback:empty,.scene-dictation [hidden]{display:none!important}
+@media(max-width:530px){
+ .scene-dictation-controls{grid-template-columns:minmax(0,1fr)}
+ .scene-dictation-controls button{justify-self:start}
 }

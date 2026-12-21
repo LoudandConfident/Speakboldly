@@ -59,7 +59,13 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
  const coachLabel='Start AI roleplay on this device';
  const useCoach=button(coachLabel);
  useCoach.hidden=!scenario||!win.navigator.gpu||!createEngine;
- root.append(el('h3',scenario?.title||'Roleplay Room'),intro,settings,restart,useCoach,log,help,form,status,feedback);
+ const header=el('header',null,'studio-exercise-header');
+ header.append(el('h3',scenario?.title||'Roleplay Room'));
+ if(scenario)header.append(el('p',scenario.objective,'studio-exercise-goal'));
+ const tools=el('details',null,'studio-session-tools');
+ const toolsRow=el('div',null,'studio-button-row');toolsRow.append(restart,useCoach);
+ tools.append(el('summary','Instructions & settings'),intro,settings,toolsRow);
+ root.append(header,tools,log,help,form,status,feedback);
  settings.hidden=Boolean(scenario);
 
  const Recognition=win.SpeechRecognition||win.webkitSpeechRecognition;

@@ -14,3 +14,26 @@ test('twelve different pages include BBC first, mixed sources, and an original b
  assert.equal(monthlyLearningPage(new Date('2028-01-15T10:00:00Z')).url,monthlyLearningPage(new Date('2026-10-15T10:00:00Z')).url);
  assert.notEqual(monthlyLearningPage(new Date('2027-09-15T10:00:00Z')).url,monthlyLearningPage(new Date('2027-10-15T10:00:00Z')).url);
 });
+
+test('four official Friends scenes change every two Cairo weeks',async()=>{
+ const {friendsSceneRotation}=await import('./scene-dictation-scenes.js');
+ const first=friendsSceneRotation(new Date('2026-12-21T00:00:00Z'));
+ const last=friendsSceneRotation(new Date('2027-01-03T21:59:59Z'));
+ const next=friendsSceneRotation(new Date('2027-01-03T22:00:00Z'));
+ assert.equal(first.scenes.length,4);
+ assert.deepEqual(last.scenes,first.scenes);
+ assert.equal(first.nextDate.toISOString(),'2027-01-04T00:00:00.000Z');
+ assert.equal(next.scenes.length,4);
+ assert(!next.scenes.some(scene=>first.scenes.some(old=>old.videoId===scene.videoId)));
+ const all=new Set();
+ for(let period=0;period<8;period++){
+  const date=new Date(Date.UTC(2026,11,21+period*14));
+  const {scenes}=friendsSceneRotation(date);
+  assert.equal(scenes.length,4);
+  for(const scene of scenes){
+   assert.match(scene.videoId,/^[A-Za-z0-9_-]{11}$/);
+   all.add(scene.videoId);
+  }
+ }
+ assert.equal(all.size,32);
+});

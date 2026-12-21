@@ -44,14 +44,19 @@ export function createMonthlyStory(doc){
  controls.append(label,sound);
  const content=el('section',null,'studio-story-installment');
  const nav=el('nav',null,'studio-flow-nav');nav.setAttribute('aria-label','Story episodes');
- root.append(head,controls,music,musicStatus,nav,content);
+ const header=el('header',null,'studio-exercise-header');
+ const settings=el('details',null,'studio-session-tools');
+ settings.append(el('summary','Difficulty & soundtrack'),controls,music,musicStatus);
+ header.append(head,settings);
+ root.append(header,nav,content);
  let state=null,week=0,panel=0,recorder=null,resetAnnouncement='',previousScene=null;
+ const drafts=new Map();
  const stopResponse=()=>{recorder?.stop();recorder=null;};
  function render(){
   stopResponse();
   const {month,story,unlocked}=state;
   previousScene=null;
-  controls.hidden=!story;
+  settings.hidden=!story;
   content.replaceChildren();
   nav.replaceChildren();
   if(!story){content.append(el('h3','A new story is being prepared'),el('p','Check back for the next monthly story.'));return;}
@@ -90,19 +95,26 @@ export function createMonthlyStory(doc){
     }
     const work=el('section',null,'studio-story-summary');
     const prompt=el('label','Write your summary'),answer=el('textarea');
-    answer.rows=5;answer.maxLength=2400;prompt.append(answer);
+    const draftKey=month+':'+week;
+    answer.value=drafts.get(draftKey)||'';
+    answer.rows=5;answer.maxLength=2400;
+    answer.oninput=()=>drafts.set(draftKey,answer.value);
+    prompt.append(answer);
     const result=el('p',resetAnnouncement,'studio-feedback-status');result.setAttribute('role','status');
     resetAnnouncement='';
     recorder=createStudioRecorder(doc,{labels:['your story summary'],duration:mode.value==='easy'?60:180,
-     beforeRecord:()=>music.pause(),onTranscript:text=>{answer.value=text;},onRecord:()=>{result.textContent='Your spoken summary is ready to play.';}});
+     beforeRecord:()=>music.pause(),onTranscript:text=>{answer.value=text;drafts.set(draftKey,text);},onRecord:()=>{result.textContent='Your spoken summary is ready to play.';}});
     work.append(el('h4','Tell the story so far'),brief);
     if(mode.value==='hard'){
      const phrases=el('details');phrases.append(el('summary','Optional vocabulary'),el('p',language));work.append(phrases);
     }
-    work.append(prompt,button('Review my written summary',()=>{
+    const writing=el('section',null,'studio-writing-zone');
+    writing.append(prompt,button('Review my written summary',()=>{
      if(!answer.value.trim()){result.textContent='Write a few sentences first, or record your summary below.';answer.focus();return;}
      result.textContent='Read your summary once more. Keep the events in order and make the final moment clear.';
-    }),recorder.root,result);
+    }),result);
+    const recording=el('section',null,'studio-recording-zone');recording.append(el('h5','Say your summary aloud'),recorder.root);
+    work.append(writing,recording);
     stage.append(ending,work);
     navigation.append(button('Replay the scenes',()=>{resetAnnouncement='';panel=0;showPanel();}));
    }
@@ -119,7 +131,7 @@ export function createMonthlyStory(doc){
   render();
  }
  mode.onchange=()=>{panel=0;render();};
- function stop(){music.pause();stopResponse();content.replaceChildren();}
+ function stop(){music.pause();stopResponse();drafts.clear();content.replaceChildren();}
  win.addEventListener('pagehide',stop);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)music.pause();});
  open();

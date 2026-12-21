@@ -1,11 +1,12 @@
+import {learningIntro} from './learning-editorial.js';
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=dashboard-stories-1';
+import {createRoomActivities} from './studio-room-activities.js?v=room-layout-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
- voice:['Practise pronunciation','Listen to a model, repeat it, and play back your recording.','Start listening'],
- roleplay:['Handle a real conversation','Pick a situation, answer as yourself, and practise the next turn.','Choose a situation'],
- story:['Retell a story in English','Follow this month’s illustrated story, then record or write a short summary.','Open the story']
+ voice:['Listen to a model, repeat it, and play back your recording.','Start listening'],
+ roleplay:['Pick a situation, answer as yourself, and practise the next turn.','Choose a situation'],
+ story:['Follow this month’s illustrated story, then record or write a short summary.','Open the story']
 };
 const roomArt={
  voice:'voice-lab-illustration.webp',
@@ -74,16 +75,15 @@ export function initializeStudioPreview(doc){
    const art=el('img',null,'studio-room-art');
    art.alt='';
    art.src=new URL('./images/studio/'+roomArt[key],import.meta.url).href;
-   const [purpose,description,action]=roomPurpose[key];
+   const [description,action]=roomPurpose[key];
    const copy=el('span',null,'studio-room-guide-copy');
-   copy.append(el('strong',title,'studio-room-title'),el('span',purpose,'studio-room-purpose'),
-    el('span',description,'studio-room-description'),el('span',action+' →','studio-room-action'));
+   copy.append(el('strong',title,'studio-room-title'),el('span',description,'studio-room-description'),el('span',action+' →','studio-room-action'));
    card.append(art,copy);
    card.onclick=()=>history.visit(key);
    cards.set(key,card);
    grid.append(card);
   }
-  home.append(el('h3','What do you want to practise?','studio-room-guide-heading'),grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW;back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
+  home.append(learningIntro(doc,{title:'SB Studio',description:'Choose a room and practise speaking at your own pace.',art:'studio'}),grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW;back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
   root.append(roomNav,home,frame);
  }
  new win.MutationObserver(()=>{if(root.hidden){closeActive();restoreTitle();}}).observe(root,{attributes:true,attributeFilter:['hidden']});

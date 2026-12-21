@@ -52,14 +52,18 @@ export function createShadowingFlow(doc){
  for(const [value,label]of [['en-GB','British English'],['en-US','American English']])accent.append(new win.Option(label,value));
  for(const [value,label]of [['easy','Easy'],['hard','Hard']])mode.append(new win.Option(label,value));
  accentLabel.append(accent);difficultyLabel.append(mode);settings.append(accentLabel,difficultyLabel);
- const heading=el('h2','Shadowing Studio'),counter=el('p',null,'studio-flow-counter');
+ const heading=el('h2','Voice Lab'),counter=el('p',null,'studio-flow-counter');
  const page=el('section',null,'studio-flow-page'),nav=el('nav',null,'studio-flow-nav');
  nav.setAttribute('aria-label','Shadowing activity steps');
  const previous=button('Previous step',()=>go(step-1)),next=button('Next step',()=>go(step+1));
  const audio=createStudioAudio(doc),status=el('p',null,'studio-feedback-status');
  status.setAttribute('role','status');
  nav.append(previous,next);
- root.append(heading,settings,counter,page,nav,status);
+ const header=el('header',null,'studio-exercise-header');
+ const options=el('details',null,'studio-session-tools');
+ options.append(el('summary','Accent & difficulty'),settings);
+ header.append(heading,options,counter);
+ root.append(header,page,nav,status);
  let step=0,recorder=null,transcript='',recorded=false,recordingPanel=null,reviewClip=null;
  const titles=['Listen to the model','Phonetics','Connected speech','Speak and match','Review what you said'];
  const lesson=()=>shadowingLessons[mode.value];
@@ -101,17 +105,17 @@ export function createShadowingFlow(doc){
  function render(){
   audio.stop();
   reviewClip?.pause();reviewClip=null;
-  counter.textContent='Page '+(step+1)+' of 5';
+  counter.textContent='Step '+(step+1)+' of 5';
   status.textContent='';
   const title=el('h3',titles[step]);title.tabIndex=-1;
   page.replaceChildren(title);
   previous.hidden=step===0;
   next.textContent=step===4?'Start again':step===3?'Review my recording':'Next step';
   if(step===0){
-   page.append(el('p','Listen once for meaning. Play the model again or practise one line at a time.'),
-    button('Play the full model',()=>read(lesson().lines.join(' '))),button('Listen slowly',()=>read(lesson().lines.join(' '),.8)),
-    button('Stop audio',audio.stop));
-   const list=el('ol');
+   const playback=el('div',null,'studio-button-row');
+   playback.append(button('Play the full model',()=>read(lesson().lines.join(' '))),button('Listen slowly',()=>read(lesson().lines.join(' '),.8)),button('Stop audio',audio.stop));
+   page.append(el('p','Listen once. Then play each line and repeat it aloud.'),playback);
+   const list=el('ol',null,'studio-model-lines');
    lesson().lines.forEach((line,index)=>{const item=el('li');item.append(el('span',line),button('Play line '+(index+1),()=>read(line)));list.append(item);});
    page.append(list);
   }else if(step===1){

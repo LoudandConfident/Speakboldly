@@ -1,0 +1,303 @@
+html body #students-portal :is(.daily-step-layout,.culture-editorial,#portal-studio),
+html body #students-portal :is(.daily-step-layout,.culture-editorial,#portal-studio) *{
+ font-family:Rubik,Arial,sans-serif!important;
+}
+html body #students-portal.learning-section-open #portal-content:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) .learning-space-heading{
+ max-width:1030px;margin:0 auto 10px!important;padding:0!important;
+}
+html body #students-portal #portal-content:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) .learning-space-heading>:is(h3,p,.section-seasonal-decoration),
+html body #students-portal #portal-content:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) .learning-breadcrumbs{
+ display:none!important;
+}
+html body #students-portal #portal-content :is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden]){
+ box-sizing:border-box;width:100%!important;max-width:1030px!important;margin:0 auto!important;padding:0 0 24px!important;
+ border:0!important;background:none!important;box-shadow:none!important;color:#243c32;
+}
+html body #students-portal #portal-content :is(.daily-step-layout,.culture-editorial):not([hidden]){
+ display:block!important;
+}
+html body #students-portal #portal-content :is(.daily-step-layout,.culture-editorial,#portal-studio) [hidden]{display:none!important}
+
+.learning-editorial-intro{
+ --intro-bg:#deeee8;--intro-fg:#244638;
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) clamp(94px,22vw,162px);
+ align-items:center;gap:clamp(14px,3vw,28px);padding:clamp(15px,3.3vw,36px);
+ min-height:clamp(118px,18vw,184px);border-radius:24px;background:var(--intro-bg);color:var(--intro-fg);
+ margin:0 0 clamp(15px,2.8vw,27px);
+}
+.daily-step-layout .learning-editorial-intro{--intro-bg:#49324e;--intro-fg:#fffaf0;border-start-end-radius:44px}
+.culture-editorial .learning-editorial-intro{--intro-bg:#e4e9fd;--intro-fg:#273c75;border-start-end-radius:44px}
+html body #students-portal #portal-content .learning-editorial-intro h2{
+ font-size:clamp(25px,5vw,51px)!important;font-weight:650!important;letter-spacing:-.05em!important;
+ line-height:1.05!important;text-align:left!important;margin:0 0 8px!important;color:inherit!important;
+}
+html body #students-portal #portal-content .learning-editorial-intro p{
+ font-size:clamp(13px,2vw,17px)!important;line-height:1.45!important;text-align:left!important;
+ color:inherit!important;margin:0!important;max-width:45ch;
+}
+.learning-editorial-art{
+ display:block;width:100%;aspect-ratio:1;
+ background:url('/images/student-dashboard/inside-illustrations.webp') var(--inner-position,0 0) / 300% 200% no-repeat;
+ border-radius:50%;mix-blend-mode:multiply;
+}
+[data-inner-art=daily]{mix-blend-mode:normal}
+[data-inner-art=studio]{--inner-position:50% 0}
+[data-inner-art=culture]{--inner-position:100% 0}
+[data-inner-art=radio]{--inner-position:0 100%}
+[data-inner-art=novel]{--inner-position:50% 100%}
+[data-inner-art=screen]{--inner-position:100% 100%}
+#portal-studio .learning-editorial-intro .learning-editorial-art{animation:inner-headphones 4.8s ease-in-out infinite;transform-origin:center}
+@keyframes inner-headphones{0%,100%{transform:rotate(-3deg)}45%{transform:translateY(-4px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){#portal-studio .learning-editorial-intro .learning-editorial-art{animation:none}}
+
+.daily-step-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px;align-items:flex-start}
+.daily-step-settings,.culture-editorial-fold{border:1px solid #d4dbd0;border-radius:14px;background:#fffdf7}
+.daily-step-settings{max-width:100%}
+.daily-step-settings summary,.culture-editorial-fold summary{padding:10px 13px;font-size:.86rem;font-weight:600;cursor:pointer}
+html body #students-portal #daily-mission.daily-step-layout .daily-reading-controls{
+ display:flex!important;flex-wrap:wrap!important;gap:10px!important;padding:0 12px 12px!important;
+ margin:0!important;background:transparent!important;border:0!important;min-width:0!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .daily-reading-controls label{display:grid;gap:5px;font-size:.83rem}
+html body #students-portal #daily-mission.daily-step-layout .learning-calendar{max-width:min(100%,620px);margin:0!important;padding:12px!important}
+html body #students-portal #daily-mission.daily-step-layout :is(.daily-challenge-main,.daily-content){
+ display:block!important;width:100%!important;min-width:0!important;background:transparent!important;
+ margin:0!important;padding:0!important;box-shadow:none!important;border:0!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .mission-practices{
+ display:block!important;width:100%!important;margin:0!important;padding:0!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .daily-task-heading{
+ margin:0 0 8px!important;text-align:left!important;padding:0!important;
+ border:0!important;background:transparent!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .daily-task-heading h4{
+ font-size:clamp(20px,3.4vw,35px)!important;line-height:1.15!important;margin:0!important;text-align:left!important;
+}
+.daily-step-meter{display:flex;align-items:center;gap:12px;margin:0 0 15px}
+.daily-step-count{font-size:.83rem;font-weight:600;white-space:nowrap;margin:0;color:#533858}
+.daily-step-progress{width:min(100%,180px);height:.56rem;accent-color:#674373}
+html body #students-portal #daily-mission.daily-step-layout .mission-practices>.mission-practice:not([hidden]){
+ box-sizing:border-box;display:block!important;width:100%!important;min-height:160px;
+ max-width:none!important;margin:0!important;padding:clamp(15px,3vw,26px)!important;
+ border:1px solid #dacee0!important;border-radius:18px!important;background:#fffdf8!important;
+ box-shadow:none!important;color:#243c32!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .challenge-step-heading{
+ display:block!important;width:auto!important;padding:0!important;margin:0 0 12px!important;
+ background:none!important;border:0!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .challenge-step-heading h4{
+ font-size:clamp(22px,3.8vw,32px)!important;color:#49324e!important;line-height:1.15!important;
+ margin:0!important;text-align:left!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .mission-practice p{
+ font-size:clamp(14px,2vw,16px)!important;line-height:1.6!important;
+ max-width:64ch;text-align:left!important;
+}
+html body #students-portal #daily-mission.daily-step-layout .daily-reading-paragraphs{max-width:64ch}
+html body #students-portal #daily-mission.daily-step-layout .daily-challenge-idiom{margin:16px 0 0!important;max-width:64ch}
+.daily-step-nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:14px}
+.daily-step-nav>button:last-child{margin-inline-start:auto}
+html body #students-portal #daily-mission.daily-step-layout .daily-step-nav>button{
+ width:auto!important;min-height:42px;font-size:.9rem!important;
+}
+.daily-mission-status:empty,.culture-status:empty{display:none!important}
+
+html body #students-portal #portal-monthly.culture-editorial .culture-page{margin:0!important;padding:0!important;background:none!important;border:0!important}
+html body #students-portal #portal-monthly.culture-editorial .culture-editorial-choices{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+}
+html body #students-portal #portal-monthly.culture-editorial .culture-editorial-card{
+ display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:12px;
+ border:1px solid #ccd6e9;background:#edf1fc;color:#253960;border-radius:18px;text-align:left;
+ padding:15px;font-size:.88rem;min-height:140px;
+}
+.culture-editorial-card-copy{display:grid;gap:7px}
+.culture-editorial-card-copy strong{font-size:clamp(16px,2.1vw,23px);letter-spacing:-.03em;line-height:1.13}
+.culture-editorial-action,.studio-room-action{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.culture-editorial-fold{margin:12px 0;padding:3px 12px}
+.culture-editorial-fold>summary{padding-inline:4px}
+html body #students-portal #portal-monthly.culture-editorial :is(.culture-status,.culture-coach-action){
+ text-align:left!important;max-width:680px;margin:15px 0 0!important;
+}
+html body #students-portal #portal-monthly.culture-editorial .culture-coach-action>p{margin-block:0!important}
+html body #students-portal #portal-monthly.culture-editorial .culture-editorial-home~.culture-status:not(:empty){
+ font-size:.82rem;
+}
+html body #students-portal #portal-monthly.culture-editorial .culture-book-choices{margin:14px 0!important}
+html body #students-portal #portal-monthly.culture-editorial .culture-page:has(.novel-reader:not([hidden]))>.culture-editorial-fold{display:none}
+html body #students-portal #portal-monthly.culture-editorial .scene-dictation{margin:0 0 14px!important}
+html body #students-portal #portal-monthly.culture-editorial :is(.culture-film-grid,.culture-adaptation){
+ margin-block:10px!important;
+}
+html body #students-portal #portal-monthly.culture-editorial .culture-film-poster{
+ max-width:150px!important;max-height:190px!important;object-fit:contain;
+}
+
+html body #students-portal #portal-studio .studio-room-home.studio-room-guide{max-width:none;margin:0!important;padding:0!important}
+html body #students-portal #portal-studio .studio-room-guide .studio-room-grid{gap:14px}
+html body #students-portal #portal-studio .studio-room-guide .studio-room-card{
+ grid-template-columns:clamp(74px,10vw,102px) minmax(0,1fr);grid-template-rows:auto;
+ min-height:145px;padding:15px;align-items:center;
+}
+html body #students-portal #portal-studio .studio-room-guide .studio-room-card>img{
+ width:100%;max-height:102px;height:auto;object-fit:contain;
+}
+html body #students-portal #portal-studio .studio-room-guide-copy{align-self:center;grid-template-rows:auto}
+html body #students-portal #portal-studio .studio-room-frame{max-width:900px}
+html body #students-portal #portal-studio :is(.studio-flow-page,.studio-activity-body,.studio-story-installment){
+ text-align:left;
+}
+@media(max-width:780px){
+ html body #students-portal #portal-monthly.culture-editorial .culture-editorial-choices,
+ html body #students-portal #portal-studio .studio-room-guide .studio-room-grid{grid-template-columns:minmax(0,1fr)}
+ html body #students-portal #portal-monthly.culture-editorial .culture-editorial-card{min-height:105px}
+ html body #students-portal #portal-studio .studio-room-guide .studio-room-card{min-height:112px}
+}
+.daily-step-help{margin-top:14px;font-size:.85rem}
+.daily-step-help summary{font-weight:600;color:#503358;cursor:pointer}
+.daily-step-help p{margin:8px 0 0}
+html body #students-portal #portal-studio.studio-open{position:relative!important}
+html body #students-portal #portal-studio[data-studio-room=home]>.section-guide{
+ position:absolute!important;inset:0 0 auto auto!important;
+ translate:0 -54px;
+}
+html body #students-portal #portal-studio[data-studio-room]:not([data-studio-room=home])>.section-guide{
+ position:absolute!important;inset:4px 0 auto auto!important;
+}
+html body #students-portal #portal-content .studio-activities-roleplay>h3{
+ color:#23483c;font-size:clamp(27px,4.6vw,44px)!important;line-height:1.12!important;margin:0 0 6px!important;
+}
+.studio-activity-toolbar{margin:12px 0 18px}
+.studio-activity-toolbar label{display:flex;align-items:center;gap:9px;font-size:.9rem;font-weight:570}
+.studio-activity-toolbar select,.studio-linked-settings select{
+ padding:6px 11px;border:1px solid #b7cabd;border-radius:9px;background:#fffdfa;color:#243c32;
+}
+.studio-activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.studio-activity-card{
+ display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:13px;
+ width:100%;padding:12px;border:1px solid #c3d4c8;border-radius:17px;text-align:left;
+ background:#edf3ed;color:#25463c;cursor:pointer;
+}
+.studio-activity-card>img{display:block;width:84px;height:86px;object-fit:cover;border-radius:11px}
+.studio-activity-card>div{display:grid;gap:5px;font-size:.85rem;line-height:1.4}
+.studio-activity-card strong{font-size:1.04rem;font-weight:650}
+.studio-activity-card small{font-size:.74rem;color:#476559}
+.studio-more-scenarios{margin-top:14px;border:1px solid #cfdacf;border-radius:16px;background:#fffdf8;padding:12px}
+.studio-more-scenarios summary{cursor:pointer;font-weight:600;font-size:.88rem}
+.studio-more-scenarios .studio-activity-grid{margin-top:12px}
+html body #students-portal #portal-studio .studio-linked-flow{
+ border:0;box-shadow:none;background:none;min-width:0;
+}
+html body #students-portal #portal-studio .studio-linked-flow>h2{font-size:clamp(25px,4.5vw,42px)!important;line-height:1.16!important}
+html body #students-portal #portal-studio .studio-flow-page{
+ border:1px solid #c3d4c8;border-radius:18px;background:#fffdf8;padding:clamp(14px,3vw,23px);
+}
+html body #students-portal #portal-studio .studio-cinematic-stage figure>img{
+ max-height:350px;max-width:100%;width:auto;object-fit:contain;margin:0 auto;display:block;
+}
+html body #students-portal:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) #page-down-arrow{display:none!important}
+html body #students-portal #portal-monthly.culture-editorial .scene-dictation{
+ background:#edf1fc;border-color:#ccd6e9;
+}
+@media(max-width:620px){
+ .studio-activity-grid{grid-template-columns:minmax(0,1fr)}
+}
+body:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) .section-guide-popup,
+body:has(:is(.daily-step-layout,.culture-editorial,#portal-studio):not([hidden])) .section-guide-popup *{
+ font-family:Rubik,Arial,sans-serif!important;
+}
+
+html body #students-portal #daily-mission.daily-step-layout .challenge-step-heading{
+ display:flex!important;align-items:flex-start;justify-content:space-between;gap:9px;position:relative;
+}
+html body #students-portal #daily-mission.daily-step-layout .daily-step-help{margin:0;position:static;flex:none}
+.daily-step-help summary{
+ list-style:none;box-sizing:border-box;padding:5px 10px;border:1px solid #dacee0;border-radius:999px;
+ background:#f6edf7;font-size:.8rem;white-space:nowrap;
+}
+.daily-step-help summary::-webkit-details-marker{display:none}
+html body #students-portal #daily-mission.daily-step-layout .daily-step-help p{
+ position:absolute;top:calc(100% + 7px);right:0;z-index:2;max-width:min(35ch,100%);
+ box-sizing:border-box;padding:12px;margin:0!important;border:1px solid #dacee0;border-radius:13px;
+ color:#49324e;background:#fffafc;box-shadow:0 7px 22px #37213924;
+}
+
+html body #students-portal #portal-monthly.culture-editorial{position:relative!important}
+html body #students-portal #portal-monthly.culture-editorial>.culture-corner-punchline{
+ position:absolute!important;inset:-54px 0 auto auto!important;
+ min-height:42px!important;width:auto!important;height:auto!important;border-radius:999px!important;
+ padding:8px 15px!important;margin:0!important;font-size:.84rem!important;
+ border:1px solid #cbd6ee!important;background:#edf1fc!important;color:#273c75!important;
+ transform:none!important;
+}
+
+html body #students-portal #portal-studio .studio-exercise-header{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 15px;padding:15px 17px;
+ border:1px solid #c5d8cc;border-radius:17px;background:#e5f0e8;color:#25483a;
+}
+html body #students-portal #portal-studio .studio-exercise-header :is(h2,h3){
+ font-size:clamp(22px,4.5vw,34px)!important;line-height:1.13!important;margin:0!important;text-align:left!important;
+}
+html body #students-portal #portal-studio .studio-exercise-header p{
+ margin:0!important;text-align:left!important;line-height:1.45!important;
+}
+.studio-session-tools{width:fit-content;max-width:100%;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+.studio-session-tools summary{width:fit-content;border-radius:10px;padding:6px 9px;background:#fffdf8;cursor:pointer;font-size:.85rem;font-weight:560}
+.studio-session-tools[open]>summary{margin-bottom:8px}
+html body #students-portal #portal-studio .studio-session-tools .studio-activity-instructions{
+ margin:8px 0!important;padding:0 0 0 20px!important;font-size:.85rem!important;
+}
+html body #students-portal #portal-studio .studio-session-tools .studio-linked-settings{
+ display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px 14px;margin:8px 0;
+}
+html body #students-portal #portal-studio .studio-session-tools label{
+ display:grid;min-width:0;align-items:start;gap:4px;font-size:.84rem;
+}
+html body #students-portal #portal-studio :is(.studio-button-row,.studio-flow-nav,.studio-reply-actions){
+ display:flex!important;position:static!important;align-items:flex-start;flex-wrap:wrap!important;gap:8px;
+ margin-block:10px!important;
+}
+html body #students-portal #portal-studio :is(.studio-button-row,.studio-flow-nav,.studio-reply-actions)>button{
+ position:static!important;white-space:normal;max-width:100%;min-width:0!important;min-height:42px;
+ margin:0!important;border-radius:10px;line-height:1.25;
+}
+html body #students-portal #portal-studio .studio-conversation form{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;gap:0!important;
+ margin-top:12px!important;
+}
+html body #students-portal #portal-studio :is(.studio-conversation form,.studio-flow-page,.studio-writing-zone) label{
+ display:grid!important;gap:6px;width:100%;min-width:0;
+}
+html body #students-portal #portal-studio :is(.studio-conversation form,.studio-flow-page,.studio-writing-zone) textarea{
+ display:block!important;box-sizing:border-box;position:static!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;min-height:105px!important;
+ height:auto!important;max-height:none!important;margin:0!important;padding:10px 12px!important;
+ border:1px solid #a9bfb1!important;border-radius:11px!important;background:#fffdf8!important;
+ font-size:16px!important;line-height:1.45!important;resize:vertical;
+}
+html body #students-portal #portal-studio .studio-conversation-log{
+ height:auto!important;max-height:min(42dvh,340px);min-height:98px;overflow:auto;margin:0 0 10px;
+ border:1px solid #d1dfd3;border-radius:15px;padding:13px;background:#fbfcf8;
+}
+html body #students-portal #portal-studio .studio-conversation-line{min-width:0;overflow-wrap:anywhere}
+.studio-model-lines{display:grid;gap:0;padding-left:23px;margin:13px 0 0}
+.studio-model-lines li{padding:8px 0;border-top:1px solid #e0e9df}
+.studio-model-lines li>span{display:block;margin-bottom:6px;line-height:1.45}
+html body #students-portal #portal-studio .studio-flow-example{
+ margin:10px 0;padding:13px;border:1px solid #d1dfd3;border-radius:12px;background:#fbfcf8;
+}
+html body #students-portal #portal-studio .studio-flow-example button{margin:5px 6px 0 0!important}
+html body #students-portal #portal-studio .studio-story-installment{display:grid;gap:8px}
+html body #students-portal #portal-studio .studio-story-installment :is(h3,h4){margin:0!important;text-align:left!important}
+html body #students-portal #portal-studio .studio-story-summary{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:12px;text-align:left;
+}
+html body #students-portal #portal-studio :is(.studio-writing-zone,.studio-recording-zone){
+ display:grid;align-items:start;min-width:0;gap:8px;padding:14px;
+ border:1px solid #c5d8cc;border-radius:14px;background:#fffdf8;
+}
+html body #students-portal #portal-studio :is(.studio-writing-zone,.studio-recording-zone)>button{justify-self:start;margin:0!important}
+html body #students-portal #portal-studio .studio-recording-zone h5{font-size:1rem;margin:0}
+html body #students-portal #portal-studio :is(.studio-input-status,.studio-feedback-status,.studio-activity-feedback):empty{display:none}
