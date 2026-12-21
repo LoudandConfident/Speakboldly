@@ -1,0 +1,169 @@
+@font-face{font-family:Rubik;src:url('/fonts/rubik-latin-variable.woff2') format('woff2');font-weight:300 900;font-display:swap}
+html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading{
+ max-width:1100px;margin:0 auto 20px!important;padding:0!important;text-align:left!important;
+}
+html body #students-portal:not(.learning-section-open) #portal-content #student-folder-title{
+ font:650 clamp(31px,6vw,62px)/1.06 Rubik,sans-serif!important;letter-spacing:-.055em!important;
+ width:auto!important;max-width:none!important;text-align:left!important;
+}
+html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading>p{
+ margin:8px 0 0!important;text-align:left!important;max-width:66ch;font:400 clamp(14px,1.6vw,17px)/1.5 Rubik,sans-serif!important;
+}
+#students-portal:not(.learning-section-open) #portal-content .section-seasonal-decoration{display:none}
+body:has(#students-portal:not([hidden]):not(.learning-section-open) #portal-content:not([hidden])) #page-down-arrow{display:none!important}
+.hub-password-popup select{display:block;width:100%;min-width:0}
+
+html body #students-portal #portal-content [data-dashboard-layout]{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto!important;height:auto!important;gap:28px!important;
+ max-width:1100px!important;width:100%!important;margin-inline:auto!important;padding:0!important;
+ font-family:Rubik,sans-serif;color:#203a31;overflow:visible!important;
+}
+html body #students-portal.learning-section-open [data-dashboard-layout]{display:none!important}
+html body #students-portal #portal-content [data-dashboard-layout] .hub-card-group{grid-area:auto!important;min-width:0}
+html body #students-portal #portal-content [data-dashboard-layout] .hub-card-group-list{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none!important;gap:14px!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .hub-card-group-list{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=daily]{
+ display:grid;grid-template-columns:1.65fr 1fr;gap:14px;
+}
+html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=daily] .hub-card-group-list{
+ grid-template-columns:minmax(0,1fr);
+}
+html body #students-portal #portal-content [data-dashboard-layout] .hub-card-group-title{
+ font:620 clamp(19px,2.7vw,29px)/1.14 Rubik,sans-serif!important;letter-spacing:-.035em!important;
+ text-transform:none!important;color:#203a31;margin:0 0 12px!important;
+}
+.hub-dashboard-guide{
+ border-radius:24px;padding:21px 24px;background:#edf0da;display:grid;align-content:center;
+}
+.hub-dashboard-guide p{font:400 .95rem/1.55 Rubik,sans-serif;margin:0}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:nth-child(n){
+ position:relative!important;isolation:isolate;display:grid!important;grid-area:auto!important;
+ grid-template-columns:minmax(0,1fr) minmax(70px,37%)!important;grid-template-rows:auto!important;
+ justify-content:stretch!important;align-content:center!important;align-items:center!important;
+ width:100%!important;min-width:0!important;height:auto!important;max-width:none!important;align-self:stretch!important;
+ min-height:158px!important;max-height:none!important;aspect-ratio:auto!important;
+ gap:10px!important;margin:0!important;padding:18px!important;text-align:left!important;
+ color:var(--card-ink,#203a31)!important;background:var(--card-paper,#edf0da)!important;
+ border:1px solid var(--card-edge,#c9d2bd)!important;border-radius:var(--card-shape,22px)!important;
+ overflow:visible!important;box-shadow:none!important;transform:none!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:not(:disabled):hover{
+ box-shadow:0 5px 0 var(--card-edge,#c9d2bd)!important;transform:translateY(-3px)!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:focus-visible{
+ outline:3px solid #285641!important;outline-offset:3px;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card .hub-card-copy{
+ grid-column:1;grid-row:1;display:grid;gap:7px;min-width:0;align-content:center;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .hub-card-copy>*{grid-area:auto!important;order:0!important}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card .learning-space-card-title,
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card .learning-space-card-description{
+ position:static!important;display:block!important;transform:none!important;
+ width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;
+ color:inherit!important;text-align:left!important;overflow-wrap:anywhere;white-space:normal!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card .learning-space-card-title{
+ font:650 clamp(17px,2.1vw,26px)/1.12 Rubik,sans-serif!important;letter-spacing:-.035em!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card .learning-space-card-description{
+ font:400 .86rem/1.4 Rubik,sans-serif!important;
+}
+.hub-card-action{font:610 .82rem/1.3 Rubik,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.hub-card-action::after{content:"";display:inline-block;vertical-align:.12em;width:.42em;height:.42em;margin-inline-start:.45em;border-block-start:1.5px solid;border-inline-end:1.5px solid;transform:rotate(45deg)}
+.hub-card-kicker{font:650 .75rem/1.2 Rubik,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#f6d29d}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card> :is(.hub-card-art,[data-card-glyph]){
+ position:static!important;grid-area:1 / 2!important;width:100%!important;height:auto!important;max-height:none!important;
+ aspect-ratio:1;margin:0!important;align-self:center;justify-self:center;object-fit:contain;transform:none;
+}
+.hub-card-art{
+ display:block;background:url('/images/student-dashboard/spot-illustrations.webp') var(--art-position,0 0)/300% 200% no-repeat;
+ border-radius:50%;mix-blend-mode:multiply;
+}
+[data-dashboard-art=daily]{mix-blend-mode:normal}
+[data-dashboard-art=studio]{--art-position:50% 0}
+[data-dashboard-art=culture]{--art-position:100% 0}
+[data-dashboard-art=sheets]{--art-position:0 100%}
+[data-dashboard-art=books]{background:url('/images/student-book-covers/everyday-confidence.webp') center/contain no-repeat;border-radius:9px;mix-blend-mode:normal}
+[data-dashboard-art=coach]{--art-position:50% 100%}
+[data-dashboard-art=exam]{--art-position:100% 100%}
+html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-mission{
+ --card-paper:#49324e;--card-edge:#49324e;--card-ink:#fff7eb;--card-shape:25px 42px 25px 25px;
+ min-height:184px!important;grid-template-columns:minmax(0,1fr) clamp(98px,26%,150px)!important;
+}
+html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-mission .learning-space-card-title{font-size:clamp(23px,3.4vw,43px)!important}
+#portal-tab-material{--card-paper:#e4eedc;--card-edge:#bacab1;--card-shape:28px 36px 28px 8px}
+#portal-tab-exercises{--card-paper:#f5ead3;--card-edge:#dbcaab;--card-shape:36px 28px 8px 28px}
+#portal-tab-tongue-twisters{--card-paper:#ffd9ba;--card-ink:#633824;--card-edge:#e6ae91;--card-shape:25px 25px 25px 9px}
+#portal-tab-studio{--card-paper:#dcefe9;--card-ink:#254e45;--card-edge:#a9cfc2;--card-shape:25px 12px 32px 25px}
+#portal-tab-monthly{--card-paper:#e4e9fd;--card-ink:#2e3d75;--card-edge:#bec9eb;--card-shape:12px 36px 26px 26px}
+#portal-tab-contact{--card-paper:#f3e4ee;--card-edge:#dbc3d3;--card-shape:21px 21px 21px 8px}
+#portal-tab-calendar{--card-paper:#e4ecf6;--card-edge:#c2d0e4;--card-shape:20px}
+#portal-tab-exams{--card-paper:#f7e9bb;--card-edge:#e1cc86;--card-shape:22px 22px 8px 22px}
+html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-studio .hub-card-art{animation:studio-mic-sway 3.8s ease-in-out infinite;transform-origin:50% 82%}
+@keyframes studio-mic-sway{0%,100%{transform:rotate(-7deg)}35%{transform:rotate(8deg) translateY(-3px)}65%{transform:rotate(-3deg)}}
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:nth-child(n)::before,
+html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:nth-child(n)::after{display:none!important;content:none!important}
+html body #students-portal #portal-content [data-dashboard-layout] :is(#portal-tab-tongue-twisters,#portal-tab-material,#portal-tab-exercises)::after{
+ content:""!important;display:block!important;position:absolute;left:18px;right:auto;bottom:-10px;top:auto;
+ width:16px;height:13px;background:var(--card-paper);clip-path:polygon(0 0,100% 0,0 100%);pointer-events:none;
+}
+html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-exercises::after{left:auto;right:18px;transform:scaleX(-1)}
+html body #students-portal #portal-content [data-dashboard-layout] .hub-free-badge{display:none!important}
+html body #students-portal #portal-content [data-dashboard-layout] .closed-preview-label{position:static;grid-column:1;grid-row:2;margin:0}
+html body #students-portal.learning-section-open #portal-content .learning-space-heading>[data-learning-back]:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ position:static!important;width:44px!important;height:44px!important;justify-self:start!important;
+ border:1px solid #b8ccb9!important;background:#f9fbf6!important;border-radius:12px!important;
+ color:#193c32!important;transform:none!important;
+}
+html body #students-portal.learning-section-open #portal-content [data-learning-back] svg{width:24px!important;height:24px!important}
+@media(max-width:760px){
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=daily]{grid-template-columns:1fr}
+ html body #students-portal #portal-content [data-dashboard-layout] :is([data-card-group=practice],[data-card-group=class]) .hub-card-group-list{grid-template-columns:minmax(0,1fr)}
+ html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card:nth-child(n){min-height:126px!important;padding:14px!important;grid-template-columns:minmax(0,1fr) minmax(70px,28%)!important}
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .learning-space-card:nth-child(n){grid-template-columns:minmax(0,1fr)!important}
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .learning-space-card .hub-card-art{grid-area:1 / 1!important;width:min(100%,92px)!important;justify-self:start}
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .learning-space-card .hub-card-copy{grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){
+ html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-studio .hub-card-art{animation:none}
+ html body #students-portal #portal-content [data-dashboard-layout] .learning-space-card{transition:none!important}
+}
+html body #portal-studio.studio-open>.studio-room-nav>.button{
+ border:1px solid #b8ccb9!important;background:#f9fbf6!important;border-radius:12px!important;color:#193c32!important;
+}
+#portal-material [data-hub-step-back] svg{width:21px;height:21px;flex:none}
+html body #students-portal #portal-content [data-dashboard-layout] :is(#portal-tab-tongue-twisters,#portal-tab-material,#portal-tab-exercises)::after{
+ inset:auto;inset-block-end:-11px;inset-inline-start:24px;transform:none;rotate:none;border:0;
+}
+html body #students-portal #portal-content [data-dashboard-layout] #portal-tab-exercises::after{
+ inset-inline-start:auto;inset-inline-end:24px;transform:scaleX(-1);
+}
+html body #students-portal #portal-content [data-dashboard-layout] :is(#portal-tab-tongue-twisters,#portal-tab-calendar)>[data-card-glyph]{
+ width:min(100%,78px)!important;height:auto!important;
+}
+@media(max-width:760px){
+ html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;grid-template-rows:auto auto!important;
+  gap:6px!important;align-items:center!important;max-width:none!important;
+ }
+ html body #students-portal:not(.learning-section-open) #portal-content #student-folder-title{
+  grid-area:1 / 2 / 2 / -1!important;min-width:0!important;max-width:none!important;width:100%!important;
+  font-size:clamp(24px,7.3vw,37px)!important;overflow-wrap:normal!important;word-break:normal!important;
+ }
+ html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading>p{
+  grid-area:2 / 1 / 3 / -1!important;width:100%!important;max-width:none!important;
+ }
+ html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading>.dashboard-return{
+  grid-area:1 / 1!important;
+ }
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .learning-space-card:nth-child(n){
+  grid-template-rows:92px minmax(0,1fr)!important;align-items:start!important;
+ }
+ html body #students-portal #portal-content [data-dashboard-layout] [data-card-group=enrolled] .hub-card-copy{align-content:start!important;align-self:start!important}
+}

@@ -45,11 +45,12 @@ export function createMonthlyStory(doc){
  const content=el('section',null,'studio-story-installment');
  const nav=el('nav',null,'studio-flow-nav');nav.setAttribute('aria-label','Story episodes');
  root.append(head,controls,music,musicStatus,nav,content);
- let state=null,week=0,panel=0,recorder=null,resetAnnouncement='';
+ let state=null,week=0,panel=0,recorder=null,resetAnnouncement='',previousScene=null;
  const stopResponse=()=>{recorder?.stop();recorder=null;};
  function render(){
   stopResponse();
   const {month,story,unlocked}=state;
+  previousScene=null;
   controls.hidden=!story;
   content.replaceChildren();
   nav.replaceChildren();
@@ -108,6 +109,7 @@ export function createMonthlyStory(doc){
    stage.querySelector('figcaption, h4')?.setAttribute('tabindex','-1');
    stage.querySelector('figcaption, h4')?.focus({preventScroll:true});
   }
+  previousScene=()=>{if(!panel)return false;panel--;showPanel();return true;};
   showPanel();
  }
  function open(){
@@ -121,5 +123,5 @@ export function createMonthlyStory(doc){
  win.addEventListener('pagehide',stop);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)music.pause();});
  open();
- return {root,open,stop};
+ return {root,open,stop,back:()=>previousScene?.()||false};
 }

@@ -1,8 +1,8 @@
 import {createStudioConversation} from './studio-conversation.js?v=studio-coach-controls-1';
 import {roleplayScenarios} from './studio-activities-data.js';
 import {studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
-import {createShadowingFlow} from './studio-shadowing-flow.js';
-import {createMonthlyStory} from './studio-monthly-story.js';
+import {createShadowingFlow} from './studio-shadowing-flow.js?v=dashboard-stories-1';
+import {createMonthlyStory} from './studio-monthly-story.js?v=dashboard-stories-1';
 
 export function createRoomActivities(doc,room){
  if(room==='voice')return createShadowingFlow(doc);
@@ -33,5 +33,5 @@ export function createRoomActivities(doc,room){
  }
  root.append(el('h3','Roleplay Room'),modes,grid,activity);
  open();
- return {root,open,stop};
+ return {root,open,stop,back(){if(activity.hidden)return false;open();grid.querySelector('button')?.focus();return true;}};
 }

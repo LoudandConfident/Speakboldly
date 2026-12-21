@@ -174,5 +174,5 @@ export function createShadowingFlow(doc){
  win.addEventListener('pagehide',stop);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)audio.stop();});
  reset();
- return {root,open(){mode.value='easy';accent.value='en-GB';reset();},stop};
+ return {root,open(){mode.value='easy';accent.value='en-GB';reset();},stop,back(){if(!step)return false;go(step-1);return true;}};
 }

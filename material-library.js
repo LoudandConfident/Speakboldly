@@ -1,3 +1,4 @@
+import {BACK_ARROW} from './back-control.js';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {loadSeriesStyles} from './student-book-series.js?v=level-photos-1';
 import {learningDocumentPart,learningDocumentLevel,createLearningDocumentCard} from './learning-document-cards.js?v=level-photos-1';
@@ -22,8 +23,9 @@ export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,cho
  const title=el('h4',entry.title+(pickLevel?' · Level '+level:''));
  const goBack=button('',back);
  goBack.className='book-level-switch';
- const arrow=el('span',pickLevel?'↔':'‹');arrow.setAttribute('aria-hidden','true');
- goBack.append(arrow,el('strong',pickLevel?'Switch level':'All library folders'));
+ goBack.dataset.hubStepBack='';
+ goBack.innerHTML=BACK_ARROW;
+ goBack.append(el('strong',pickLevel?'Back to levels':'Back to library folders'));
  heading.append(title,goBack);
  target.append(heading);
  if(!level&&(folder==='general'||levels.length>1)){target.append(el('p','Choose your level.'));const grid=el('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',entry.title+' levels');for(const n of levels){const b=button('Level '+n,()=>chooseLevel(n));b.disabled=false;grid.append(b);}target.append(grid);return;}

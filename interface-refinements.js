@@ -4,7 +4,7 @@ import './monthly-home-theme.js?v=christmas-122';
 import './seasonal-pages.js?v=public-tabs-1';
 import './program-offer.js?v=christmas-gift-1';
 import './beyond-brand.js?v=back-controls-1';
-import './learning-card-groups.js?v=oral-writing-split-1';
+import './learning-card-groups.js?v=dashboard-stories-1';
 import './teaching-refinements.js?v=same-tab-112';
 import {initializeFixedPageHelp} from './fixed-page-help.js?v=studio-help-1';
 import {helpIcon} from './ui-help.js';

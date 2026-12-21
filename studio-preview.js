@@ -1,6 +1,6 @@
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=studio-coach-controls-1';
+import {createRoomActivities} from './studio-room-activities.js?v=dashboard-stories-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
  voice:['Practise pronunciation','Listen to a model, repeat it, and play back your recording.','Start listening'],
@@ -26,6 +26,7 @@ export function initializeStudioPreview(doc){
  }
  function backInStudio(){
   if(!active)return false;
+  if(rooms.get(active)?.back?.())return true;
   if(history.back())return true;
   showHome(true);
   return true;
