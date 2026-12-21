@@ -98,8 +98,8 @@ export const courses = [
     "programKind": "Ongoing coaching",
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
-    "price": 4500,
-    "previousPrice": 5000,
+    "price": 4000,
+    "previousPrice": 4500,
     "priceLabel": "per level",
     "levelCount": 12,
     "chaptersPerLevel": 12,
@@ -234,8 +234,13 @@ export const courses = [
     "title": "Interview preparation workshop",
     "level": "Intermediate and advanced",
     "duration": "2 sessions",
-    "price": 4500,
-    "previousPrice": 5000,
+    "priceOptions": [
+      {
+        "previous": 1000,
+        "amount": 850,
+        "schedule": "2 sessions"
+      }
+    ],
     "category": "Workshops",
     "description": "Prepare to express your experience, strengths and goals clearly in English. Develop focused answers to common interview questions and build confidence through realistic practice and feedback. If you’d like, we’ll also help you upgrade your CV at no extra cost.",
     "topics": [
@@ -261,8 +266,7 @@ export const courses = [
     "title": "E-mail and business writing workshop",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
-    "price": 4500,
-    "previousPrice": 5000,
+    "price": 2000,
     "category": "Workshops",
     "description": "Write clear, professional emails and business messages with confidence. Practice choosing the right tone, organizing your ideas, making requests and following up politely.",
     "topics": [
@@ -287,8 +291,7 @@ export const courses = [
     "title": "Meetings, presentation and public speaking workshop",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
-    "price": 4500,
-    "previousPrice": 5000,
+    "price": 3500,
     "category": "Workshops",
     "description": "Communicate your ideas confidently at work and in front of an audience. Practice contributing to meetings, structuring presentations, handling questions and delivering your message clearly.",
     "topics": [
@@ -316,6 +319,10 @@ export const courses = [
     "programKind": "Curriculum",
     "dimmed": true,
     "comingSoon": true,
+    "publishUpcomingFee": true,
+    "price": 4500,
+    "previousPrice": 5000,
+    "priceLabel": "",
     "art": "speaking",
     "summary": "Build the English you need for day-to-day work, from team conversations to professional writing.",
     "description": "A structured Business English curriculum that develops listening, speaking, reading and writing through realistic workplace situations.",
@@ -548,9 +555,14 @@ for(const course of courses){
 
 const programAmount=new Intl.NumberFormat('en-EG');
 export function programPriceLabels(course){
- if(course.catalogHidden||course.dimmed||course.comingSoon||course.quoteOnly||!Number.isFinite(course.price))return null;
- const current=programAmount.format(course.price)+' EGP '+(course.priceLabel||'for the full workshop');
- const previous=course.previousPrice>course.price?programAmount.format(course.previousPrice)+' EGP':'';
+ if(course.catalogHidden||course.quoteOnly||((course.dimmed||course.comingSoon)&&!course.publishUpcomingFee))return null;
+ const singleOption=course.priceOptions?.length===1?course.priceOptions[0]:null;
+ const amount=course.price??singleOption?.amount;
+ if(!Number.isFinite(amount))return null;
+ const original=course.previousPrice??singleOption?.previous;
+ const suffix=course.priceLabel??'for the full workshop';
+ const current=programAmount.format(amount)+' EGP'+(suffix?' '+suffix:'');
+ const previous=original>amount?programAmount.format(original)+' EGP':'';
  return {current,previous};
 }
 

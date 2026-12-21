@@ -5,7 +5,7 @@ import {bookingProgramLabel} from './booking-program-labels.js';
 import {coursePaths} from './public-seo-routes.js';
 test('one public General English program prices a complete level and states the curriculum',()=>{
  const visible=courses.filter(c=>['general-8','general-4'].includes(c.id)&&matches(c,'All courses',''));
- assert.equal(visible.length,1);const course=visible[0];assert.equal(course.displayTitle,'General English');assert.equal(course.levelCount,12);assert.equal(course.price,4500);assert.equal(course.priceLabel,'per level');assert.equal(course.priceOptions,undefined);
+ assert.equal(visible.length,1);const course=visible[0];assert.equal(course.displayTitle,'General English');assert.equal(course.levelCount,12);assert.equal(course.price,4000);assert.equal(course.priceLabel,'per level');assert.equal(course.priceOptions,undefined);
  assert.equal(course.sessionsPerLevel,course.chaptersPerLevel+course.examSessionsPerLevel);assert.equal(course.sessionsPerLevel,13);
 });
 test('both schedules cover the same level with honest whole-week durations',()=>{

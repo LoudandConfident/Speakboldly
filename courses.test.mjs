@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {courses,matches,compareCatalogCourses} from './courses.js';
+import {courses,matches,compareCatalogCourses,programPriceLabels} from './courses.js';
 test('catalog search respects categories, case and whitespace',()=>{
  const general=courses.find(c=>c.id==='general-8');assert.equal(matches(general,'All courses',' GENERAL '),true);assert.equal(matches(general,'All courses','8 sessions'),false);
  assert.equal(matches(courses[0],'IELTS','general'),false);
@@ -19,7 +19,13 @@ test('General English and the three named workshops are open; other public progr
  const curriculum=listed.find(c=>c.id==='business-english');
  assert(curriculum.dimmed&&curriculum.comingSoon);
  assert(matches(curriculum,'Business English','curriculum'));
- assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(c=>c.price),[4500,4500,4500,4500]);
+ assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(programPriceLabels),[
+  {current:'4,000 EGP per level',previous:'4,500 EGP'},
+  {current:'850 EGP for the full workshop',previous:'1,000 EGP'},
+  {current:'2,000 EGP for the full workshop',previous:''},
+  {current:'3,500 EGP for the full workshop',previous:''}
+ ]);
+ assert.deepEqual(programPriceLabels(curriculum),{current:'4,500 EGP',previous:'5,000 EGP'});
 });
 
 
