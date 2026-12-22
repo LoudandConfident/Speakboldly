@@ -1017,3 +1017,20 @@
  background:#fdfdf9 url('/document-templates/session-whiteboard.svg') repeat 0 0/640px;
 }
 .student-book .book-enrolled-greeting{margin-top:5px;font-size:14px;font-weight:600}
+
+/* Use more of the existing reader space for pages, leaving the reader controls in place. */
+.student-book.book-enrolled .book-layout {box-sizing:border-box;width:100%;max-width:none}
+.student-book.book-enrolled .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {
+ --spread-page-space:calc(100cqh - 18px);
+ max-width:none;
+}
+.student-book.book-enrolled .book-paginated :is(.book-edition-page,.book-activity-page) {
+ width:min(100%,880px);
+}
+.student-book.book-enrolled .book-paginated .book-flow-sheet[data-page-count="1"] :is(.book-chapter-guide,[data-source-page]){
+ max-width:960px;
+}
+@media(max-width:899px){
+ .student-book.book-enrolled .book-preview-shell .book-layout {padding-inline:3px}
+ .student-book.book-enrolled .book-paginated .book-flow-scroll {padding-inline:2px}
+}

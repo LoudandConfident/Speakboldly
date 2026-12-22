@@ -11,7 +11,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=enrolled-greeting-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=folder-reading-size-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -317,7 +317,7 @@ export function initializeStudentAssessment(doc) {
     if(!valid())return;
     book={level:scope.level,companions,load,style};
    }
-   openLearningDocument(doc,{...file,title:learningDocumentTitle(fresh.title),bookWindow,book});
+   openLearningDocument(doc,{...file,title:learningDocumentTitle(fresh.title),bookWindow,book,enrolledReading:['material','listening','exercises'].includes(activeLearningSection)});
    opened=true;
    status.textContent='';
   }catch(error){if(valid())status.textContent=error.message;}
