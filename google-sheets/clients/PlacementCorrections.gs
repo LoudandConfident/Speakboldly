@@ -29,13 +29,8 @@ function sbPlacementCorrectionSubmit(data){
   const name='Placement '+sbExamHash(browserId).slice(0,12);
   const reviewId=sbExamHash(JSON.stringify(corrections.map(item=>item.selected)));
   const message='Corrected placement assessment. Score: '+score+' / 50. Estimated level: '+level+'. Answered: '+answered+' / 50. Correction record: '+reviewId;
-  const sheet=sbExamBook().getSheetByName('Student submissions');
-  const existing=sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,10).getValues().find(row=>String(row[0])===requestId):null;
-  if(existing){
-   if(existing[2]!==name||existing[6]!==message)throw Error('The saved assessment does not match this submission.');
-   if(existing[9]==='sent')return send({ok:true,status:'sent'});
-   throw Error('The assessment is saved. Email delivery is unconfirmed.');
-  }
+  const saved=sbPlacementDeliveryRow_(requestId,name,reviewId,false);
+  if(saved==='sent')return send({ok:true,status:'sent'});
   let paper='',logo='';
   try{
    const images=UrlFetchApp.fetchAll(['session-whiteboard.png','sb-policy-logo.png'].map(name=>({url:root+'document-templates/'+name,muteHttpExceptions:true})));
@@ -44,9 +39,41 @@ function sbPlacementCorrectionSubmit(data){
   const blocks=corrections.map(({q,selected})=>'<section><h2>'+q.number+'. '+escape(q.question)+'</h2><p><strong>'+(
    selected===q.correct?'Correct':selected===null?'Unanswered':'Incorrect')+'</strong> · Answer: '+escape(selected===null?'No answer':q.options[selected])+'<br>Correct answer: '+escape(q.options[q.correct])+'<br>'+escape(q.why)+'</p></section>').join('');
   const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:42pt}body{font:11pt Arial,sans-serif;color:#193c32;'+(paper?'background:#fff url("'+paper+'") repeat;':'')+'}h1{font-size:20pt}h2{font-size:12pt;margin:0 0 5pt}section{break-inside:avoid;page-break-inside:avoid;border-bottom:1px solid #cbd8cc;margin:0 0 8pt}p{line-height:1.45;margin:0 0 8pt}footer{margin-top:15pt;font-size:8pt}</style></head><body>'+(logo?'<img width="44" height="44" src="'+logo+'" alt="Speak Boldly">':'')+'<h1>Corrected Speak Boldly placement assessment</h1><p>Score: '+score+' / 50 · Estimated level: '+escape(level)+' · Answered: '+answered+' / 50</p><p>Anonymous attempt '+escape(requestId)+'</p>'+blocks+'<footer>English Language Coaching<br>© 2026 Speak Boldly. All rights reserved.</footer></body></html>';
-  const pdf=Utilities.newBlob(html,'text/html','placement.html').getAs('application/pdf');
-  const payload={requestId,name,kind:'test',message,
-   attachments:[{name:'Corrected Speak Boldly placement assessment.pdf',mimeType:'application/pdf',base64:Utilities.base64Encode(pdf.getBytes())}]};
-  return sbStudentSubmission(payload,JSON.stringify(payload).length);
+  const pdf=Utilities.newBlob(html,'text/html','placement.html').getAs('application/pdf').setName('Corrected Speak Boldly placement assessment.pdf');
+  if(MailApp.getRemainingDailyQuota()<1)throw Error('Email is temporarily unavailable.');
+  const job=sbPlacementDeliveryRow_(requestId,name,reviewId,true);
+  if(job==='sent')return send({ok:true,status:'sent'});
+  try{
+   MailApp.sendEmail({to:'Submissions@speakboldly.space',subject:'Corrected Speak Boldly placement assessment',body:message,attachments:[pdf],name:'Speak Boldly'});
+  }catch(error){
+   job.sheet.getRange(job.row,5).setValue('delivery_unknown');
+   throw Error('The assessment is saved. Email delivery is unconfirmed.');
+  }
+  job.sheet.getRange(job.row,5).setValue('sent');
+  return send({ok:true,status:'sent'});
  }catch(error){return send({ok:false,error:String(error.message||error)});}
+}
+
+function sbPlacementDeliveryRow_(requestId,name,reviewId,claim){
+ const lock=LockService.getScriptLock();
+ lock.waitLock(20000);
+ try{
+  const book=sbExamBook(),tabName='Placement submissions';
+  let sheet=book.getSheetByName(tabName);
+  const rows=sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,5).getValues():[];
+  const existing=rows.find(row=>row[0]===requestId);
+  if(existing){
+   if(existing[2]!==name||existing[3]!==reviewId)throw Error('The saved assessment does not match this submission.');
+   if(existing[4]==='sent')return 'sent';
+   throw Error('The assessment is saved. Email delivery is unconfirmed.');
+  }
+  if(!claim)return null;
+  const since=Date.now()-86400000,recent=rows.filter(row=>Date.parse(row[1])>since);
+  if(recent.length>=50||recent.filter(row=>row[2]===name).length>=3)throw Error('The daily submission limit has been reached. Try again tomorrow.');
+  if(!sheet){sheet=book.insertSheet(tabName);sheet.appendRow(['Request ID','Created at (UTC)','Anonymous learner','Answer fingerprint','Email status']);sheet.setFrozenRows(1);}
+  const row=sheet.getLastRow()+1;
+  sheet.getRange(row,1,1,5).setValues([[requestId,new Date().toISOString(),name,reviewId,'sending']]);
+  SpreadsheetApp.flush();
+  return {sheet,row};
+ }finally{lock.releaseLock();}
 }
