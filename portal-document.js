@@ -58,7 +58,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     key:page=>layout.pages[page-1]?.dataset.bookPageKey,
     fromKey:key=>layout.pages.findIndex(leaf=>leaf.dataset.bookPageKey===key)+1
    };
-   layout.pages.forEach((leaf,index)=>{if(!leaf.dataset.sourcePage)flow.decorateExtraPage?.(index+1,leaf);});
+   layout.pages.forEach((leaf,index)=>{if(!leaf.dataset.sourcePage||(flow.decorateCover&&leaf===pages[0]))flow.decorateExtraPage?.(index+1,leaf);});
    const requests=new Map();
    async function loadPage(number,visible){
     const leaf=pages[number-1];

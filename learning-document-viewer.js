@@ -1,6 +1,6 @@
 import {publicDocumentUrl} from './public-document-url.js?v=custom-domain';
 import {renderPdf} from './portal-document.js?v=studio-reader-2027';
-import {openStudentBook,studentBookStyle} from './student-book.js?v=chapter-practice-2';
+import {openStudentBook,studentBookStyle} from './student-book.js?v=instructor-learner-books-1';
 export function learningDocumentEmbed(value,base){
  const url=publicDocumentUrl(value,base);if(url.protocol!=='https:'&&!(url.origin===new URL(base).origin&&['localhost','127.0.0.1'].includes(url.hostname)))throw new Error('This document cannot be displayed.');
  if(url.hostname==='drive.google.com'){
@@ -18,10 +18,10 @@ export function learningDocumentEmbed(value,base){
  return {kind:'frame',url:url.href};
 }
 const readingTabs=new Set();
-export {studentBookStyle};
+export {openStudentBook,studentBookStyle};
 export function closeLearningDocument(doc){for(const entry of [...readingTabs])if(entry.owner===doc)entry.close();doc.querySelector('#learning-document-viewer')?.close();}
 export function updateLearningDocumentAccess(doc,items){for(const entry of [...readingTabs])if(entry.owner===doc&&![entry.id,entry.studentBook?null:entry.currentResource?.()].filter(Boolean).every(id=>items.some(item=>item.id===id&&item.enabled)))entry.close();const viewer=doc.querySelector('#learning-document-viewer');if(viewer&&!items.some(item=>item.id===viewer.dataset.documentId&&item.enabled))viewer.close();}
-function learningDocumentSource(doc,item){
+export function learningDocumentSource(doc,item){
  let objectUrl=null,source;
  if(item.inline){const mime=String(item.inline.mimeType||'');if(!/^(application\/pdf|image\/(png|jpeg|webp|gif)|audio\/[\w.+-]+|video\/(mp4|webm))$/.test(mime)||(!(item.inline.blob instanceof Blob)&&typeof item.inline.base64!=='string'))throw Error('This file type cannot be displayed.');const blob=item.inline.blob instanceof Blob?item.inline.blob:new Blob([Uint8Array.from(doc.defaultView.atob(item.inline.base64),c=>c.charCodeAt(0))],{type:mime});if(blob.type!==mime)throw Error('This file type cannot be displayed.');objectUrl=doc.defaultView.URL.createObjectURL(blob);source={kind:mime==='application/pdf'?'pdf':mime.startsWith('image/')?'image':mime.startsWith('audio/')?'audio':'video',url:objectUrl};}else source=learningDocumentEmbed(item.url,doc.baseURI);
  return {source,objectUrl};

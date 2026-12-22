@@ -1,7 +1,6 @@
-import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=level-photos-1';
-import {loadNativeStudentBook} from './student-book-content.js?v=book-listening-1';
-import {renderPdf} from './portal-document.js?v=chapter-spreads-1';
+import {loadNativeStudentBook} from './student-book-content.js?v=chapter-practice-2';
+import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=instructor-learner-books-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';
@@ -22,18 +21,16 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
   if(text)node.textContent=text;
   return node;
  };
- const button=(text,fn,cls)=>{
-  const node=el('button',cls,text);
+ const button=(label,action,cls)=>{
+  const node=el('button',cls,label);
   node.type='button';
-  node.onclick=fn;
+  node.onclick=action;
   return node;
  };
- for(const file of ['student-book.css','instructor-student-books.css']){
-  const sheet=el('link');
-  sheet.rel='stylesheet';
-  sheet.href=new URL('./'+file+'?v=chapter-spreads-1',import.meta.url);
-  doc.head.append(sheet);
- }
+ const sheet=el('link');
+ sheet.rel='stylesheet';
+ sheet.href=new URL('./instructor-student-books.css?v=instructor-learner-books-1',import.meta.url);
+ doc.head.append(sheet);
  let active;
  function close(){active?.close();}
  for(const book of studentBookSeries){
@@ -43,105 +40,129 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
   library.append(tile);
  }
 
- async function open(book){
+ function open(book){
   if(!unlocked()||active)return;
-  const session=new win.AbortController();
-  const {signal}=session;
-  const saved=readBookmarks(win,book.id);
-  const strokes=new Map();
-  let mode='mouse',currentPage=saved.resume,visible=[saved.resume],jump,source,pageMap;
-  const dialog=el('dialog','student-book instructor-book-dialog');
-  const heading=el('h1',null,book.name);
-  heading.id='instructor-book-title';
-  dialog.setAttribute('aria-labelledby',heading.id);
-  const header=el('header','book-header instructor-book-header');
-  const brand=el('div','book-brand');
-  brand.append(el('span','book-brand-logo'),el('span',null,'Speak Boldly'));
-  header.append(brand,heading,button('Close book',close,'button book-back'));
-  const tools=el('nav','instructor-book-tools');
-  tools.setAttribute('aria-label','Presentation tools');
-  const modes=[['mouse','Mouse'],['pointer','Spotlight'],['marker','Highlighter']].map(([value,label])=>{
-   const tool=button(label,()=>setMode(value));
-   tool.dataset.bookTool=value;
-   tools.append(tool);
-   return tool;
-  });
+  const lifetime=new win.AbortController();
+  let load,legacy=false,view='student',mode='mouse';
+  let presentationTools=[],bookmarkButton;
+  const models={
+   student:{page:1,visible:[1],drawn:new Map()},
+   activity:{page:1,visible:[1],drawn:new Map()}
+  };
+  const bookmarkLists=[];
+  const dialog=el('dialog','instructor-book-dialog book-enrolled');
+  dialog.setAttribute('aria-label',book.name);
+  const pointer=el('span','instructor-book-pointer');
+  pointer.hidden=true;
+  const legacyNotes=readBookmarks(win,book.id);
+  const learnerNotes=readBookmarks(win,book.id+':learner');
+  const notesFor=(isLegacy,kind)=>{
+   const useLegacy=isLegacy&&kind==='student';
+   return {id:book.id+(useLegacy?'':':learner'),record:useLegacy?legacyNotes:learnerNotes,prefix:kind==='activity'?'activity:':''};
+  };
+  const titleOf=kind=>kind==='activity'?'Activity Book':'Student Book';
+  const storedKey=(kind,key)=>notesFor(legacy,kind).prefix+key;
+  const readKey=(key,prefix)=>String(key).slice(prefix.length);
+  function resumeKey(isLegacy,kind){
+   const {record,prefix}=notesFor(isLegacy,kind);
+   const saved=String(record.resume);
+   if(!saved.startsWith(prefix)||(!prefix&&saved.startsWith('activity:')))return 'pdf-1';
+   const key=readKey(saved,prefix);
+   return /^\d+$/.test(key)?'pdf-'+key:key;
+  }
+  const locationOf=(model,key)=>/^\d+$/.test(key)?model.mapping?.fromSource(Number(key)):model.mapping?.fromKey(key);
+  function refreshBookmarks(){
+   for(const list of bookmarkLists){
+    list.replaceChildren();
+    const groups=[
+     [false,'student','Student Book'],
+     [false,'activity','Activity Book'],
+     [true,'student','Earlier session edition']
+    ];
+    for(const [isLegacy,kind,label] of groups){
+     const {record,prefix}=notesFor(isLegacy,kind);
+     const entries=Object.entries(record.pages).filter(([key])=>prefix?key.startsWith(prefix):!key.startsWith('activity:'));
+     if(!entries.length)continue;
+     list.append(el('h3',null,label));
+     for(const [stored,note] of entries){
+      const key=readKey(stored,prefix);
+      const page=(legacy===isLegacy||kind==='activity')?locationOf(models[kind],key):null;
+      const sourcePage=key.match(/^(?:pdf-)?(\d+)$/)?.[1];
+      const label=page||sourcePage?'Page '+(page||sourcePage):'Chapter bookmark';
+      const entry=button(label,()=>void jumpTo(isLegacy,kind,key),'instructor-book-bookmark-link');
+      if(note)entry.append(el('small',null,note));
+      list.append(entry);
+     }
+    }
+    list.hidden=!list.childElementCount;
+   }
+   dialog.querySelectorAll('[data-instructor-bookmark]').forEach(ribbon=>{
+    const {kind,page}=ribbon.dataset;
+    const key=models[kind].mapping?.key(Number(page));
+    ribbon.hidden=!key||!Object.hasOwn(notesFor(legacy,kind).record.pages,storedKey(kind,key));
+   });
+  }
+  async function jumpTo(isLegacy,kind,key){
+   if(isLegacy!==legacy||view!==kind){await render(isLegacy,kind,key);return;}
+   const model=models[kind];
+   const page=locationOf(model,key);
+   if(page)model.jump(page);
+  }
   function setMode(value){
    mode=value;
    dialog.dataset.bookMode=value;
-   for(const tool of modes)tool.setAttribute('aria-pressed',String(tool.dataset.bookTool===mode));
+   for(const tool of presentationTools)tool.setAttribute('aria-pressed',String(tool.dataset.bookTool===mode));
    pointer.hidden=true;
   }
-  const pointer=el('span','instructor-book-pointer');
-  pointer.hidden=true;
-  pointer.setAttribute('aria-hidden','true');
-  const clear=button('Clear highlights',()=>{
-   strokes.clear();
-   reader.querySelectorAll('.instructor-book-ink').forEach(layer=>layer.replaceChildren());
-  });
-  const bookmark=button('Bookmark…',()=>openNotes(currentPage));
-  bookmark.disabled=true;
-  tools.append(clear,bookmark);
-  header.append(tools);
-  const layout=el('div','instructor-book-layout');
-  const reader=el('div','instructor-book-reader');
-  const sidebar=el('aside','instructor-book-sidebar');
-  const chapters=el('nav');
-  chapters.setAttribute('aria-label','Book contents');
-  const bookmarks=el('nav');
-  bookmarks.setAttribute('aria-label','Bookmarks');
-  const savedHeading=el('h2',null,'Bookmarks');
-  sidebar.append(savedHeading,bookmarks,el('h2',null,'Contents'),chapters);
-  layout.append(reader,sidebar);
-  const status=el('p','instructor-book-error','Opening Student Book…');
-  status.setAttribute('role','status');
-  reader.append(status);
-  dialog.append(header,layout,pointer);
-  setMode(mode);
-  doc.body.append(dialog);
-  active=dialog;
-  dialog.addEventListener('close',()=>{
-   session.abort();
-   if(source)win.URL.revokeObjectURL(source);
-   dialog.remove();
-   if(active===dialog)active=null;
-  },{once:true});
-  doc.addEventListener('portal-sign-out',close,{signal});
-  dialog.showModal();
-  reader.addEventListener('pointermove',event=>{
-   if(mode!=='pointer'||!event.target.closest('[data-flow-page]')){
-    pointer.hidden=true;
-    return;
-   }
-   pointer.hidden=false;
-   pointer.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
-  },{signal});
-  reader.addEventListener('pointerleave',()=>{pointer.hidden=true;},{signal});
-  dialog.addEventListener('scroll',()=>{pointer.hidden=true;},{capture:true,passive:true,signal});
-  function updateBookmarks(){
-   bookmarks.replaceChildren();
-   const pages=Object.keys(saved.pages).map(Number).sort((a,b)=>a-b);
-   for(const page of pages){
-    const entry=button('Page '+page,()=>jump?.(page),'instructor-book-bookmark-link');
-    if(saved.pages[page])entry.append(el('small',null,saved.pages[page]));
-    bookmarks.append(entry);
-   }
-   savedHeading.hidden=bookmarks.hidden=!pages.length;
-   reader.querySelectorAll('[data-book-ribbon]').forEach(ribbon=>{
-    const page=Number(ribbon.closest('[data-flow-page]').dataset.flowPage);
-    ribbon.hidden=saved.pages[page]===undefined;
-   });
+  function updateBookmarkButton(){
+   if(bookmarkButton)bookmarkButton.disabled=!models[view].mapping;
   }
-  function openNotes(target){
+  function mount({header,shelf,sidebar,heading}){
+   if(legacy){
+    heading.append(el('span','instructor-edition-label','Earlier session edition'));
+    const learner=button('Back to learner edition',()=>void render(false),'book-preview-rail-link');
+    const listBack=button('Back to learner edition',()=>void render(false),'book-contents-link');
+    shelf.append(learner);
+    sidebar.append(listBack);
+   }
+   const toolbar=el('nav','instructor-book-tools');
+   toolbar.setAttribute('aria-label','Presentation tools');
+   presentationTools=[['mouse','Mouse'],['pointer','Spotlight'],['marker','Highlighter']].map(([value,label])=>{
+    const tool=button(label,()=>setMode(value));
+    tool.dataset.bookTool=value;
+    return tool;
+   });
+   const clear=button('Clear highlights',()=>{
+    models.student.drawn.clear();
+    models.activity.drawn.clear();
+    dialog.querySelectorAll('.instructor-book-ink').forEach(layer=>layer.replaceChildren());
+   });
+   bookmarkButton=button('Bookmark…',()=>openNotes(view,models[view].page));
+   toolbar.append(...presentationTools,clear,bookmarkButton);
+   header.append(toolbar);
+   for(const side of [shelf,sidebar]){
+    const list=el('nav','instructor-reader-bookmarks');
+    list.setAttribute('aria-label','Instructor bookmarks');
+    side.append(list);
+    bookmarkLists.push(list);
+   }
+   setMode(mode);
+   updateBookmarkButton();
+   refreshBookmarks();
+  }
+  function openNotes(kind,target){
+   const model=models[kind];
+   if(!model.mapping)return;
+   const {id,record}=notesFor(legacy,kind);
    const editor=el('dialog','instructor-book-note');
    editor.setAttribute('aria-label','Page bookmark');
    const form=el('form');
-   const label=el('label',null,'Page');
-   const pageControl=el('select');
-   pageControl.setAttribute('aria-label','Bookmark page');
-   label.append(pageControl);
-   for(const page of new Set([...visible,target]))pageControl.add(new win.Option('Page '+page,page));
-   pageControl.value=target;
+   const pageLabel=el('label',null,'Page');
+   const pages=el('select');
+   pages.setAttribute('aria-label','Bookmark page');
+   pageLabel.append(pages);
+   for(const page of new Set([...model.visible,target]))if(model.mapping.key(page))pages.add(new win.Option(titleOf(kind)+' · Page '+page,page));
+   pages.value=target;
    const noteLabel=el('label',null,'Bookmark note');
    const note=el('textarea');
    note.maxLength=1000;
@@ -149,65 +170,56 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    note.placeholder='Add a note for your next session';
    noteLabel.append(note);
    const actions=el('div','instructor-note-actions');
-   const error=el('p',null);
+   const error=el('p');
    error.setAttribute('role','alert');
-   function persist(){
-    try{win.localStorage.setItem(storagePrefix+book.id,JSON.stringify({
-     resume:pageMap.key(saved.resume),
-     pages:Object.fromEntries(Object.entries(saved.pages).map(([page,note])=>[pageMap.key(Number(page)),note]))
-    }));}
-    catch{error.textContent='Bookmarks could not be saved in this browser.';return false;}
-    updateBookmarks();
+   const selected=()=>storedKey(kind,model.mapping.key(Number(pages.value)));
+   function persist(remove){
+    const key=selected(),updated={resume:record.resume,pages:{...record.pages}};
+    if(remove){
+     delete updated.pages[key];
+     if(updated.resume===key)updated.resume=Object.keys(updated.pages).at(-1)||1;
+    }else{
+     updated.pages[key]=note.value.trim();
+     updated.resume=key;
+    }
+    try{win.localStorage.setItem(storagePrefix+id,JSON.stringify(updated));}
+    catch{error.textContent='Bookmarks could not be saved in this browser.';return;}
+    Object.assign(record,updated);
+    refreshBookmarks();
     editor.close();
-    return true;
    }
-   const remove=button('Remove',()=>{
-    const page=Number(pageControl.value);
-    const previous={resume:saved.resume,note:saved.pages[page]};
-    delete saved.pages[page];
-    if(saved.resume===page)saved.resume=Number(Object.keys(saved.pages).at(-1))||1;
-    if(!persist()){saved.resume=previous.resume;saved.pages[page]=previous.note;}
-   });
+   const remove=button('Remove',()=>persist(true));
    const save=el('button',null,'Save bookmark');
    save.type='submit';
    actions.append(button('Cancel',()=>editor.close()),remove,save);
    function fill(){
-    note.value=saved.pages[pageControl.value]||'';
-    remove.hidden=saved.pages[pageControl.value]===undefined;
+    note.value=record.pages[selected()]||'';
+    remove.hidden=!Object.hasOwn(record.pages,selected());
    }
+   pages.onchange=fill;
    fill();
-   pageControl.onchange=fill;
-   form.onsubmit=event=>{
-    event.preventDefault();
-    const page=Number(pageControl.value);
-    const previous={resume:saved.resume,note:saved.pages[page]};
-    saved.resume=page;
-    saved.pages[page]=note.value.trim();
-    if(!persist()){
-     saved.resume=previous.resume;
-     if(previous.note===undefined)delete saved.pages[page];
-     else saved.pages[page]=previous.note;
-    }
-   };
-   form.append(el('h2',null,'Bookmark'),label,noteLabel,error,actions);
+   form.onsubmit=event=>{event.preventDefault();persist(false);};
+   form.append(el('h2',null,'Bookmark'),pageLabel,noteLabel,error,actions);
    editor.append(form);
    editor.addEventListener('close',()=>editor.remove(),{once:true});
    dialog.append(editor);
    editor.showModal();
    note.focus();
   }
-  function installPage(number,leaf){
+  function installPage(kind,number,leaf){
+   const model=models[kind];
    const ink=doc.createElementNS(svgNS,'svg');
    ink.setAttribute('viewBox','0 0 1000 1000');
    ink.setAttribute('preserveAspectRatio','none');
    ink.setAttribute('class','instructor-book-ink');
    ink.setAttribute('aria-hidden','true');
-   const ribbon=button('✦',()=>openNotes(number),'instructor-book-ribbon');
-   ribbon.dataset.bookRibbon='';
+   const ribbon=button('✦',()=>openNotes(kind,number),'instructor-book-ribbon');
+   Object.assign(ribbon.dataset,{instructorBookmark:'',kind,page:number});
    ribbon.setAttribute('aria-label','Edit bookmark for page '+number);
-   ribbon.hidden=saved.pages[number]===undefined;
+   ribbon.hidden=true;
    leaf.append(ink,ribbon);
-   const pageStrokes=()=>strokes.get(number)||[];
+   const editionPage=(legacy?'session:':'learner:')+leaf.dataset.bookPageKey;
+   const pageStrokes=()=>model.drawn.get(editionPage)||[];
    function paint(stroke){
     const mark=doc.createElementNS(svgNS,'polyline');
     mark.setAttribute('points',stroke.join(' '));
@@ -230,7 +242,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
     drawing=[];
     extend(event);
     drawing.push(drawing[0]);
-    strokes.set(number,[...pageStrokes(),drawing]);
+    model.drawn.set(editionPage,[...pageStrokes(),drawing]);
     mark=paint(drawing);
    };
    ink.onpointermove=event=>{
@@ -239,46 +251,80 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
     mark.setAttribute('points',drawing.join(' '));
    };
    ink.onlostpointercapture=()=>{drawing=null;};
+   if(model.mapping)refreshBookmarks();
   }
-  updateBookmarks();
-  try{
-   const item=await loadNativeStudentBook(win,async version=>{
-    const result=await authorize(version);
-    if(!result.available)throw Error('This Student Book is unavailable.');
-    return result;
-   },()=>dialog.open&&!signal.aborted&&unlocked(),{series:book});
-   if(!item)return;
-   source=win.URL.createObjectURL(item.inline.blob);
-   const cover=createSeriesCover(doc,book);
-   installPage(1,cover);
-
-   status.remove();
-   await renderPdf(doc,reader,source,{
-    signal,initialPage:typeof saved.resume==='number'?saved.resume:1,flow:{
-     cover,level:book.level,paginate:true,spreadGuide:true,initialKey:typeof saved.resume==='string'?saved.resume:null,
-     layout:createEditionLayout(doc,book.level,item.book.lessons,{visuals:true}),decorateExtraPage:installPage
-    },
-    decoratePage:(_page,leaf)=>installPage(Number(leaf.dataset.flowPage),leaf),
-    onPageChange:(page,pages)=>{currentPage=page;visible=pages;},
-    onNavigation:(sections,goTo,_texts,_restore,mapping)=>{
-     pageMap=mapping;
-     jump=goTo;
-     const displayPage=key=>/^\d+$/.test(key)?mapping.fromSource(Number(key)):mapping.fromKey(key);
-     saved.resume=displayPage(saved.resume)||1;
-     saved.pages=Object.fromEntries(Object.entries(saved.pages)
-      .map(([page,note])=>[displayPage(page),note]).filter(([page])=>page));
-     updateBookmarks();
-     bookmark.disabled=false;
-     for(const entry of sections){
-      chapters.append(button(entry.title,()=>goTo(entry.page),'instructor-book-chapter'));
+  function releaseSource(url){if(url)win.URL.revokeObjectURL(url);}
+  async function render(isLegacy=false,kind='student',target){
+   load?.abort();
+   load=new win.AbortController();
+   const {signal}=load;
+   const valid=()=>dialog.open&&!signal.aborted&&unlocked();
+   legacy=isLegacy;
+   view=kind;
+   for(const model of Object.values(models))Object.assign(model,{page:1,visible:[1],mapping:null,jump:null});
+   bookmarkLists.length=0;
+   const status=el('p','instructor-book-error','Opening '+titleOf(kind)+'…');
+   status.setAttribute('role','status');
+   const closeLoading=button('Close book',close,'instructor-book-loading-close');
+   dialog.replaceChildren(closeLoading,status,pointer);
+   try{
+    const [item,style]=await Promise.all([
+     loadNativeStudentBook(win,async version=>{
+      const result=await authorize(version);
+      if(!result.available)throw Error('This Student Book is unavailable.');
+      return result;
+     },valid,{series:book,openActivity:kind==='activity',languageAndCulture:!isLegacy}),
+     studentBookStyle(win)
+    ]);
+    if(!item||!valid())return;
+    const url=win.URL.createObjectURL(item.inline.blob);
+    signal.addEventListener('abort',()=>releaseSource(url),{once:true});
+    status.remove();
+    closeLoading.remove();
+    item.book.style=style;
+    openStudentBook(doc,item,{kind:'pdf',url},{
+     host:dialog,back:close,signal,releaseSource,
+     makeSource:file=>learningDocumentSource(doc,file),
+     presentation:{
+      mount,decoratePage:installPage,
+      initialKey:sourceKind=>sourceKind===kind&&target?(/^\d+$/.test(target)?'pdf-'+target:target):resumeKey(isLegacy,sourceKind),
+      onView(sourceKind){view=sourceKind;updateBookmarkButton();},
+      onNavigation(sourceKind,jump,mapping){
+       Object.assign(models[sourceKind],{jump,mapping});
+       refreshBookmarks();
+       updateBookmarkButton();
+      },
+      onPageChange(sourceKind,page,visible){Object.assign(models[sourceKind],{page,visible});}
      }
+    });
+   }catch(error){
+    if(valid()){
+     status.textContent=error.message;
+     if(!status.isConnected)dialog.append(closeLoading,status);
     }
-   });
-  }catch(error){
-   if(signal.aborted)return;
-   status.textContent=error.message;
-   if(!status.isConnected)reader.append(status);
+   }
   }
+  doc.body.append(dialog);
+  active=dialog;
+  dialog.addEventListener('close',()=>{
+   lifetime.abort();
+   load?.abort();
+   dialog.remove();
+   if(active===dialog)active=null;
+  },{once:true});
+  doc.addEventListener('portal-sign-out',close,{signal:lifetime.signal});
+  dialog.addEventListener('pointermove',event=>{
+   if(mode!=='pointer'||!event.target.closest('[data-flow-page]')){
+    pointer.hidden=true;
+    return;
+   }
+   pointer.hidden=false;
+   pointer.style.transform='translate('+event.clientX+'px,'+event.clientY+'px)';
+  },{signal:lifetime.signal});
+  dialog.addEventListener('pointerleave',()=>{pointer.hidden=true;},{signal:lifetime.signal});
+  dialog.addEventListener('scroll',()=>{pointer.hidden=true;},{capture:true,passive:true,signal:lifetime.signal});
+  dialog.showModal();
+  void render();
  }
  return {close};
 }

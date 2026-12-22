@@ -1069,7 +1069,7 @@
 .book-lesson-page h4 {font-size:1em;margin-top:.25em}
 .book-lesson-page .book-edition-kicker {color:var(--reader-deep);background:var(--reader-pale);font-size:.78em}
 .book-lesson-page :is(.book-lesson-words,.book-lesson-dialogue) {padding:0;display:grid;gap:.33em}
-.book-lesson-words div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr);gap:0 .5em}
+.book-lesson-words div {display:grid;grid-template-columns:fit-content(42%) minmax(0,1fr);gap:0 .5em}
 .book-lesson-words dt {font-weight:700}
 .book-lesson-example {grid-column:2;color:#365449}
 .book-lesson-dialogue {list-style:none}

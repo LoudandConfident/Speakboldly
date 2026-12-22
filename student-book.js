@@ -3,7 +3,7 @@ import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coa
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=chapter-practice-2';
+import {renderPdf} from './portal-document.js?v=instructor-learner-books-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-practice-2',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=instructor-learner-books-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -50,7 +50,7 @@ export function studentBookStyle(win){
  return styleRequest;
 }
 
-export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,signal}){
+export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,signal,host=doc.body,presentation}){
  const el=(tag,text,cls)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
@@ -64,12 +64,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  };
  const readerStyle=el('style',item.book.style);
  if(item.book.style?.includes('.sb-series-cover'))readerStyle.dataset.seriesCoverStyle='level-photos-1';
- doc.head.append(readerStyle);
- doc.body.classList.add('student-book','book-paginated-reader');
+ (host===doc.body?doc.head:host).append(readerStyle);
+ host.classList.add('student-book','book-paginated-reader');
  void loadReaderFont(doc);
  const preview=Boolean(item.book.series);
  const shell=el('div',null,'book-shell'+(preview?' book-preview-shell':''));
- if(preview){doc.body.classList.add('book-preview');doc.body.dataset.readerLevel=item.book.series.id;}
+ if(preview){host.classList.add('book-preview');host.dataset.readerLevel=item.book.series.id;}
 
  const header=el('header',null,'book-header');
  const brand=el('div',null,'book-brand');
@@ -85,7 +85,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const bookType=el('p',level?'Student Book · Level '+level:'Student Book');
  if(preview)heading.append(el('span','Level '+level+' · '+item.book.series.band,'book-preview-level'));
  heading.append(bookType,el('h1',item.title));
- if(item.book.greeting){doc.body.classList.add('book-enrolled');heading.append(el('p',item.book.greeting,'book-enrolled-greeting'));}
+ if(item.book.greeting){host.classList.add('book-enrolled');heading.append(el('p',item.book.greeting,'book-enrolled-greeting'));}
  const exit=button('←','book-back');
  exit.append(el('span',' Library','book-back-label'));
  exit.setAttribute('aria-label','Back to library');
@@ -185,7 +185,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  dialog.append(dialogHeader,tools);
  main.append(pageArea,sidebar);
  shell.append(header,main);
- doc.body.append(shell,dialog);
+ host.append(shell,dialog);
 
  const resources=item.book.companions.map(entry=>({
   ...entry,name:entry.label||learningDocumentTitle(entry.sourceName||entry.title),
@@ -231,7 +231,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    interactiveWorkbook.show();
   };
   nav.append(interactiveLink);
-  doc.body.append(practiceDialog);
+  host.append(practiceDialog);
  }
  function createPdfWorkbook(){
   const workbookShell=el('section',null,'book-activity-reader');
@@ -254,10 +254,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     objectUrl=url;
     loading.remove();
     void renderPdf(doc,workbookShell,pdf.url,{
-     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,cover:createSeriesCover(doc,item.book.series,true)},
-     decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read,null,true),
-     onNavigation:(entries,navigate,_texts,reopen)=>{
+     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,cover:createSeriesCover(doc,item.book.series,true),
+      initialKey:presentation?.initialKey('activity'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('activity',page,leaf)},
+     decoratePage:(page,leaf,read)=>{decorateListening(page,leaf,read,null,true);presentation?.decoratePage('activity',Number(leaf.dataset.flowPage),leaf);},
+     onNavigation:(entries,navigate,_texts,reopen,mapping)=>{
       restore=reopen;
+      presentation?.onNavigation('activity',navigate,mapping);
       for(const {title,page} of entries){
        const row=el('li');
        const link=button(title,'book-chapter-link');
@@ -268,7 +270,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
       }
       highlight(1);
      },
-     onPageChange:page=>{stopInlineAudio();highlight(page);}
+     onPageChange:(page,pages)=>{stopInlineAudio();highlight(page);presentation?.onPageChange('activity',page,pages);}
     });
    }catch{
     if(enabled())loading.textContent='The Activity Book could not load. Reopen it to try again.';
@@ -296,7 +298,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   activityLink.textContent=open?'Student Book':'Activity Book';
   for(const controls of [viewButtons,railButtons])controls.forEach((control,index)=>control.setAttribute('aria-pressed',String(index===Number(open))));
   bookType.textContent=(open?'Activity Book':'Student Book')+(level?' · Level '+level:'');
-  doc.title=item.title+(open?' Activity Book':' Student Book')+' | Speak Boldly';
+  if(host===doc.body)doc.title=item.title+(open?' Activity Book':' Student Book')+' | Speak Boldly';
+  presentation?.onView(open?'activity':'student');
   if(open)workbook.show();
   else if(restoreStudent)restoreStudent();
   else doc.defaultView.scrollTo(0,0);
@@ -337,6 +340,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   header.append(primary);
   main.prepend(shelf);
  }
+ presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
  if(workbook){
   activityLink.removeAttribute('aria-haspopup');
   chapters.append(workbook.chapters);
@@ -643,12 +647,14 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
    signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+    initialKey:presentation?.initialKey('student'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('student',page,leaf),
     layout:item.book.lessonEdition?null:createEditionLayout(doc,level,item.book.lessons,{visuals:true,
      makeAudio:(name,transcript,track,accent)=>audioControl(name,null,()=>transcript,track,accent)
     })},initialPage:item.book.initialPage,
-   decoratePage:decorateListening,
+   decoratePage:(page,leaf,read)=>{decorateListening(page,leaf,read);presentation?.decoratePage('student',Number(leaf.dataset.flowPage),leaf);},
    onNavigation:(entries,navigate,texts,restore,mapping)=>{
     pageMap=mapping;
+    presentation?.onNavigation('student',navigate,mapping);
     visiblePages=visiblePages.map(mapping.toSource).filter(Boolean);
     restoreStudent=restore;
     goToPage=page=>navigate(mapping.fromSource(page));
@@ -672,6 +678,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     visiblePages=pageMap?pages.map(pageMap.toSource).filter(Boolean):pages;
     lastPage=page;
     highlightChapter(page);
+    presentation?.onPageChange('student',page,pages);
    }
   });
  }else{
