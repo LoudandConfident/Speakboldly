@@ -16,7 +16,7 @@ const levelFourChapters = [
 function chapterPhoto(title,number){
  const themes=[
   [/food|dining|restaurant|café/i,'dining'],[/shop|money|market/i,'shopping'],
-  [/getting around|travel|transport|journey/i,'travel'],[/health|medical|wellbeing/i,'health'],
+  [/getting around|travel|transport|journey|commut|new place|moving|life changes/i,'travel'],[/health|medical|wellbeing/i,'health'],
   [/news|report|headline|information|sources/i,'level-four-3'],
   [/work|career|job|plans/i,'level-four-0'],[/place|public space|access/i,'level-four-1'],
   [/people|social|meeting|friends/i,'0']
@@ -66,7 +66,10 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText}){
    guide.append(kicker,heading,picture,plan);
    pages.push(guide);
    if(!chapter)hydrate.set(pages.length,async()=>{
-    const texts=await Promise.all([0,1,2].map(offset=>readText(sourcePage+offset)));
+    const next=layout.sections[index+1];
+    const limit=next?.sourcePage??next?.page??Infinity;
+    const offsets=(activity?[0,1]:[0,1,2,3,5]).filter(offset=>sourcePage+offset<limit);
+    const texts=await Promise.all(offsets.map(offset=>readText(sourcePage+offset).catch(()=>'')));
     const details=chapterDetails(texts,title,activity);
     for(const [index,detail] of details.entries())if(detail)values[index].textContent=detail;
    });
@@ -76,24 +79,31 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText}){
  return {sections:chapters,pages,hydrate};
 }
 
-function chapterDetails([opening,speaking,source],title,activity){
- const lines=opening.split('\n').map(line=>line.trim()).filter(line=>line&&!/\b[AS]\d{2}\s*\/\s*[A-Z]$/i.test(line));
+function chapterDetails(texts,title,activity){
+ const [opening]=texts;
+ const lines=opening.split('\n').map(line=>line.trim()).filter(Boolean);
  const titleIndex=lines.findIndex(line=>line.toLowerCase()===title.toLowerCase());
- const subtitle=titleIndex<0?'':lines[titleIndex+1]||'';
- const prompt=(activity?opening:speaking).match(/(?:Speak|Partner work)\s*\/[^\n]+\n\s*([\s\S]+?)(?=\n\s*(?:Rehearse, switch, report|[AS]\d{2}\s*\/|OPEN WRITING)|\n\s*\n|$)/i)?.[1].replace(/\s+/g,' ').trim();
+ const pageLabel=lines.findIndex((line,index)=>index>titleIndex&&/\b[AS]\d{2}\s*\/\s*[A-Z]$/i.test(line));
+ const subtitle=pageLabel>=0?lines[pageLabel+1]||'':lines[titleIndex+1]||'';
+ const prompt=texts.map(text=>text.match(/(?:Speak|Partner work)\s*\/[^\n]+\n\s*([\s\S]+?)(?=\n\s*(?:Rehearse, switch, report|[AS]\d{2}\s*\/|OPEN WRITING)|\n\s*\n|$)/i)?.[1]).find(Boolean)?.replace(/\s+/g,' ').trim();
  const goal=prompt?.length<=170?prompt:prompt?.match(/^.{1,150}?[.!?](?=\s|$)/)?.[0];
- const grammar=[opening,speaking,source].map(text=>{
+ const grammar=texts.map(text=>{
   const label=text.match(/^\s*Grammar:\s*([^\n]+)/im)?.[1];
   if(label)return label.trim();
+  const lesson=text.match(/LANGUAGE FOCUS\s*[•·]\s*GRAMMAR\s*\n\s*CHAPTER\s+\d+\s*\n([^\n]+)\n([^\n]*)/i);
+  if(lesson)return [lesson[1],/^[a-z]/.test(lesson[2].trim())?lesson[2]:''].join(' ').trim();
   return text.match(/GRAMMAR IN THIS CHAPTER\s*\n((?:\s*•[^\n]+\n?)+)/i)?.[1]
    .split('•').map(line=>line.trim()).filter(Boolean).join(' · ');
  }).find(Boolean);
- return [subtitle.length<=80&&!/^\d/.test(subtitle)?subtitle:'',goal,grammar?.length<=100?grammar:''];
+ return [subtitle.length<=80&&!/^\d/.test(subtitle)?subtitle:'',goal,grammar?.length<=100?grammar:activity?'Review the chapter vocabulary and practise the sentence patterns.':''];
 }
 
 export function bookPageStep(text){
  const opening=String(text||'').slice(0,900);
  if(/\bSESSION\s*[•·]\s*OPENING AND READING\b/i.test(opening))return 'Open the lesson and read';
+ if(/\bLANGUAGE FOCUS\s*[•·]\s*VOCABULARY\b/i.test(opening))return 'Learn the words, then try them';
+ if(/\bLANGUAGE FOCUS\s*[•·]\s*GRAMMAR\b/i.test(opening))return 'Study the grammar and practise';
+ if(/\bACTION PRACTICE\s*[•·]\s*ICEBREAKER OR GAME\b/i.test(opening))return 'Game time';
  if(/\bSESSION\s*[•·]\s*LISTENING AND SPEAKING\b/i.test(opening))return 'Listen, then speak';
  if(/\b(?:SESSION\s*[•·]\s*WRITING AND REVIEW|WRITE AND REVIEW)\b/i.test(opening))return 'Write, then review';
  if(/\b(?:COURSE GUIDE|YOUR SESSION MAP)\b/i.test(opening))return 'Use the course guide';

@@ -121,7 +121,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  });
 
  function regroup(){
-  const single=singleOverride??(paginate?!spreadGuide:!paged&&mobile.matches);
+  const single=singleOverride??(paginate?(!spreadGuide||mobile.matches):!paged&&mobile.matches);
   const mode=tools.querySelector('.book-preview-view-toggle');
   if(mode){
    mode.textContent=single?'Two pages':'One page';
@@ -181,7 +181,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
    if(!bookStep)return null;
    const side=shown.length>1?(index===0?'Left · ':'Right · '):'';
    const word=el('span',side||null);
-   if(editionPage==='game')word.append(el('span','Game time','book-game-bookmark'),' '+bookStep);
+   if(editionPage==='game'||bookStep==='Game time'){
+    word.append(el('span','Game time','book-game-bookmark'));
+    if(bookStep!=='Game time')word.append(' '+bookStep);
+   }
    else word.append(bookStep);
    return word;
   }).filter(Boolean);
@@ -237,7 +240,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   else goTo(current);
  }
  if(!paged)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
- if(!paginate)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
+ if(!paginate||spreadGuide)mobile.addEventListener('change',()=>{if(singleOverride===undefined){regroup();restore();}},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();
  setZoom(0,{scroll:false});

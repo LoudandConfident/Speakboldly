@@ -1,6 +1,6 @@
 import {BACK_ARROW} from './back-control.js';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=coaching-audio-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=student-book-pair-1';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
@@ -11,7 +11,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=coaching-audio-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=student-book-pair-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -138,22 +138,20 @@ export function initializeStudentAssessment(doc) {
  async function findStudentBook(){
   const series=studentBookForLevel(learningLevel);
   if(activeLearningSection!=='material'||libraryFolder!=='general'||!series||!hasHubGrant('material:'+series.level))return null;
-  try{
-   const result=await call('studentBookAccess',{book:studentBookVersion(series),checkOnly:true});
-   return result.available===true?series:null;
-  }catch{return null;}
+  const result=await call('studentBookAccess',{book:studentBookVersion(series),checkOnly:true});
+  return {series,available:result.available===true};
  }
  async function reloadFiles(silent=false){const endLoading=silent?()=>{}:loadingNotice.start('Loading your files…');const current=epoch,request=++catalogRequest;catalogInFlight++;retryFiles.hidden=true;if(!publicSectionSelected())status.textContent='Loading files…';try{
- const series=await findStudentBook();
+ const nativeBook=await findStudentBook();
  if(current!==epoch||request!==catalogRequest)return;
- if(series){
-  const books=studentBookCards(series);
+ if(nativeBook?.available){
+  const books=studentBookCards(nativeBook.series);
   updateLearningDocumentAccess(doc,books);
   renderFiles(books);
   status.textContent='';
   return;
  }
- const response=await call('studentPortalAccess');if(current!==epoch||request!==catalogRequest)return;updatePasswordMetadata(response);updateLearningDocumentAccess(doc,response.items);renderFiles(response.items);if(!busy)showAssessment(response.items);if(!publicSectionSelected())status.textContent='';return response;}catch(error){if(current===epoch&&request===catalogRequest)fileLoadError(error);throw error;}finally{catalogInFlight--;endLoading();}}
+ const response=await call('studentPortalAccess');if(current!==epoch||request!==catalogRequest)return;updatePasswordMetadata(response);updateLearningDocumentAccess(doc,response.items);renderFiles(response.items);if(!busy)showAssessment(response.items);if(!publicSectionSelected())status.textContent=nativeBook?'The interactive books for Level '+nativeBook.series.level+' are currently unavailable. Any shared files are shown below.':'';return response;}catch(error){if(current===epoch&&request===catalogRequest)fileLoadError(error);throw error;}finally{catalogInFlight--;endLoading();}}
  retryFiles.onclick=async()=>{retryFiles.disabled=true;try{await reloadFiles();}catch{}finally{retryFiles.disabled=false;}};
  function updatePasswordMetadata(response){passwordMetadata=null;}
  tabs.forEach(tab=>tab.onclick=async()=>{
@@ -281,7 +279,7 @@ export function initializeStudentAssessment(doc) {
     const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
     const [native,style]=await Promise.all([
      loadNativeStudentBook(win,authorizeStudentBook,available,{
-      series:item.series,openActivity:item.openActivity,languageAndCulture:!item.openActivity
+      series:item.series,openActivity:item.openActivity,languageAndCulture:true
      }),
      documentViewer.studentBookStyle(win)
     ]);

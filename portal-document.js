@@ -1,6 +1,6 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-spreads-1';
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=student-book-pair-1';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=chapter-spreads-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=student-book-pair-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');

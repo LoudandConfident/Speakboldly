@@ -835,10 +835,13 @@
 .book-paginated .book-edition-page h3 {font-size:clamp(1.5rem,3.7vw,2.4rem)}
 .book-paginated .book-edition-words {gap:5px 10px;padding:8px;border-radius:7px;background:var(--wash)}
 .book-chapter-photo {
- height:clamp(65px,17cqh,128px);
  flex:none;
  border-radius:7px;
  background:var(--wash) center / cover no-repeat;
+}
+.book-edition-page .book-chapter-photo {
+ width:100%;
+ aspect-ratio:16 / 9;
 }
 .book-chapter-photo[data-photo="0"] {background-image:url("/images/student-book-chapter-0.webp")}
 .book-chapter-photo[data-photo="1"] {background-image:url("/images/student-book-chapter-1.webp")}
@@ -881,7 +884,6 @@
  border-radius:4px;
 }
 @media (max-height:620px) {
- .book-paginated .book-chapter-photo:not(.book-chapter-thumbnail) {height:48px}
  .book-paginated .book-edition-page {gap:6px;line-height:1.3}
  .book-paginated .book-edition-page h3 {font-size:1.3rem}
  .book-paginated .book-chapter-thumbnail {height:17px;width:27px}
@@ -936,6 +938,7 @@
 .book-edition-page .book-game-bookmark {transform:rotate(-3deg);transform-origin:left center}
 .book-chapter-guide {
  display:grid;
+ grid-template-columns:minmax(0,1fr);
  align-content:start;
  gap:clamp(6px,2cqw,15px);
  width:min(100%,700px);
@@ -953,13 +956,13 @@
 .book-chapter-guide img {
  display:block;
  width:100%;
- height:clamp(58px,41cqh,330px);
+ height:auto;
+ aspect-ratio:16 / 9;
  object-fit:cover;
  border-radius:5px;
 }
 .book-paginated .book-flow-sheet[data-page-count="1"] .book-chapter-guide {max-width:560px}
 @media (max-width:620px) {
- .book-paginated[data-single-page=false] .book-chapter-guide img {height:clamp(58px,26cqh,180px)}
  .book-paginated[data-single-page=false] :is(.book-edition-page,.book-activity-page) {padding:9px;line-height:1.3}
  .book-paginated[data-single-page=false] .book-edition-page h3 {font-size:1rem}
  .book-page-steps {gap:2px 8px}
@@ -993,8 +996,17 @@
 }
 
 .student-book .book-paginated :is(.book-chapter-guide,.book-edition-page,.book-activity-page) {
+ box-sizing:border-box;
+ min-width:0;
+ overflow-wrap:anywhere;
  font-size:clamp(.9rem,1.8cqw,1.05rem);
 }
+.student-book :is(.book-answer-field,.book-exercise-prompt) :is(input,textarea) {
+ box-sizing:border-box;
+ min-width:0;
+ max-width:100%;
+}
+.book-edition-words :is(dt,dd),.book-chapter-guide dl>div {min-width:0}
 .student-book .book-paginated :is(.book-chapter-guide,.book-edition-page,.book-activity-page) h3 {
  font-size:clamp(1.08rem,3.05cqw,2rem);
 }
@@ -1007,7 +1019,6 @@
  }
 }
 @media (max-width:620px) and (max-height:650px) {
- .book-paginated[data-single-page=false] .book-chapter-guide img {height:55px}
  .book-paginated[data-single-page=false] .book-chapter-guide h3 {font-size:.95rem}
  .book-paginated[data-single-page=false] .book-chapter-guide {padding:6px;gap:4px}
  .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {max-width:none}

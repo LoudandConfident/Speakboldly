@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
+import {loadNativeStudentBook,studentBookForLevel,studentBookVersion} from './student-book-content.js';
 
 const source=readFileSync(new URL('./google-sheets/clients/StudentBookAccess.gs',import.meta.url),'utf8');
 const first=Buffer.alloc(32,1).toString('base64');
@@ -59,4 +60,41 @@ test('the final level uses its own enrollment grant and key',()=>{
  const hubGrants={'material:12':'material:12-verified'};
  assert.equal(request({book,hubGrants,checkOnly:true}).contentKey,undefined);
  assert.equal(request({book,hubGrants}).contentKey,twelfth);
+});
+
+test('both shelf cards open the illustrated Student Book and its recorded Activity Book at every level',async()=>{
+ const raw=Buffer.alloc(32,7);
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+ const encoder=new TextEncoder();
+ const assetContents={
+  'language-and-culture-book':'illustrated student pages',
+  'language-and-culture-manifest':JSON.stringify({sections:{},companions:[],listeningPages:{student:{9:[{track:'student-track'}]}},recordings:{'student-track':{'en-GB':'student-recording'}}}),
+  'language-and-culture-chapter-edition':'[]',
+  'session-manifest':JSON.stringify({activityPdf:true,listeningPages:{student:{5:[{track:'session-track'}]},activity:{4:[{track:'activity-track'}]}},recordings:{'activity-track':{'en-GB':'activity-recording'}}}),
+  'session-activity':'activity pages',
+  'activity-recording':'recorded activity audio'
+ };
+ const win={atob,crypto,Blob,async fetch(url){
+  const [,version,asset]=url.pathname.match(/\/([^/]+)\/([^/]+)\.enc$/);
+  assert.ok(Object.hasOwn(assetContents,asset),asset);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(version+'/'+asset)},key,encoder.encode(assetContents[asset]));
+  return new Response(new Blob([iv,bytes]));
+ }};
+ for(let level=1;level<=12;level++){
+  const series=studentBookForLevel(level);
+  const authorize=async version=>{
+   assert.equal(version,studentBookVersion(series));
+   return {contentKey:raw.toString('base64')};
+  };
+  for(const openActivity of [false,true]){
+   const result=await loadNativeStudentBook(win,authorize,()=>true,{series,openActivity,languageAndCulture:true});
+   assert.equal(result.book.openActivity,openActivity);
+   assert.equal(await result.inline.blob.text(),'illustrated student pages');
+   assert.deepEqual(result.book.listeningPages.student,{9:[{track:'student-track'}]});
+   assert.deepEqual(result.book.listeningPages.activity,{4:[{track:'activity-track'}]});
+   assert.equal(await (await result.book.loadActivity(()=>true)).inline.blob.text(),'activity pages');
+   assert.equal(await (await result.book.readRecording('activity-track','en-GB',()=>true)).inline.blob.text(),'recorded activity audio');
+  }
+ }
 });
