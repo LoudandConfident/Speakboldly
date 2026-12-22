@@ -1,4 +1,4 @@
-import {createStudioAudio,createStudioRecorder,studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
+import {createStudioAudio,createStudioRecorder,studioElements} from './studio-activity-tools.js?v=coaching-audio-1';
 import {compareStudioWords} from './studio-word-comparison.js';
 
 export const shadowingLessons={
@@ -67,20 +67,22 @@ export function createShadowingFlow(doc){
  let step=0,recorder=null,transcript='',recorded=false,recordingPanel=null,reviewClip=null;
  const titles=['Listen to the model','Phonetics','Connected speech','Speak and match','Review what you said'];
  const lesson=()=>shadowingLessons[mode.value];
- const read=(text,rate=1)=>audio.play(text,{language:accent.value,rate,status});
+ const playModel=(track,rate=1)=>audio.play('',{rate,status,src:new URL(
+  './audio/studio/listening/'+mode.value+'-'+track+'-'+(accent.value==='en-US'?'us':'gb')+'.mp3',import.meta.url
+ ).href});
  function phonetics(target,rows=lesson().sounds){
-  for(const [word,ipa,instructions,phrase]of rows){
+  for(const [index,[word,ipa,instructions]]of rows.entries()){
    const card=el('article',null,'studio-flow-example');
    card.append(el('h4',word),el('p',ipa,'studio-ipa-label'),el('p',instructions),
-    button('Hear '+word,()=>read(word,.86)),button('Hear it in context',()=>read(phrase,.9)));
+    button('Hear '+word,()=>playModel('word-'+index)),button('Hear it in context',()=>playModel('phrase-'+index)));
    target.append(card);
   }
  }
  function rhythm(target){
-  for(const [type,phrase,advice]of lesson().connected){
+  for(const [index,[type,phrase,advice]]of lesson().connected.entries()){
    const card=el('article',null,'studio-flow-example');
    card.append(el('h4',type),el('p',phrase),el('p',advice),
-    button('Hear the example',()=>read(phrase.replaceAll('_',' ').replaceAll('|',', '),.9)));
+    button('Hear the example',()=>playModel('rhythm-'+index)));
    target.append(card);
   }
  }
@@ -113,11 +115,14 @@ export function createShadowingFlow(doc){
   next.textContent=step===4?'Start again':step===3?'Review my recording':'Next step';
   if(step===0){
    const playback=el('div',null,'studio-button-row');
-   playback.append(button('Play the full model',()=>read(lesson().lines.join(' '))),button('Listen slowly',()=>read(lesson().lines.join(' '),.8)),button('Stop audio',audio.stop));
+   playback.append(button('Play the full model',()=>playModel('model')),button('Stop audio',audio.stop));
    page.append(el('p','Listen once. Then play each line and repeat it aloud.'),playback);
+   const linePractice=el('details',null,'studio-line-practice');
+   linePractice.append(el('summary','Practise line by line'),button('Listen slowly',()=>playModel('model',.8)));
    const list=el('ol',null,'studio-model-lines');
-   lesson().lines.forEach((line,index)=>{const item=el('li');item.append(el('span',line),button('Play line '+(index+1),()=>read(line)));list.append(item);});
-   page.append(list);
+   lesson().lines.forEach((line,index)=>{const item=el('li');item.append(el('span',line),button('Play line '+(index+1),()=>playModel('line-'+index)));list.append(item);});
+   linePractice.append(list);
+   page.append(linePractice);
   }else if(step===1){
    page.append(el('p','Listen to the target sound, then copy it in the sentence you just heard. IPA examples are British unless an American difference is noted.'));
    phonetics(page);
@@ -135,30 +140,44 @@ export function createShadowingFlow(doc){
    field.oninput=()=>{transcript=field.value;};
    label.append(field);
    const observations=el('div',null,'studio-linked-review');
+   observations.setAttribute('aria-live','polite');
    const refresh=()=>{
     observations.replaceChildren();
     if(!field.value.trim())return;
     const heard=field.value.trim();
     const comparison=compareStudioWords(reference,heard);
-    const missing=lesson().sounds.filter(([word])=>!comparison.words.some(entry=>entry.word.toLowerCase()===word&&entry.heard));
-    observations.append(el('p',missing.length?'Practise these model words again: '+missing.map(([word])=>word).join(', ')+'.':'The browser heard each selected model word. Compare both recordings for sound and rhythm.'));
+    let firstDifference;
+    const line=lesson().lines.find(candidate=>{
+     const count=(candidate.match(/[\p{L}\p{N}]+(?:[’'][\p{L}]+)*/gu)||[]).length;
+     const words=comparison.words.splice(0,count);
+     firstDifference=words.find(entry=>!entry.heard)?.word;
+     return firstDifference;
+    });
+    const sound=lesson().sounds.find(([word])=>word.toLowerCase()===firstDifference?.toLowerCase());
+    if(!line){
+     observations.append(el('p','Your transcript includes the model wording. Listen back for stress and rhythm.'));
+     return;
+    }
+    observations.append(el('h4','One line to try again'),el('p',line),
+     el('p','Check “'+firstDifference+'” against your recording. The transcription can miss words.'));
+    if(sound)observations.append(el('p',sound[2]));
+    observations.append(button('Play this line',()=>{reviewClip?.pause();playModel('line-'+lesson().lines.indexOf(line));}));
    };
-   page.append(summary,button('Play my recording',()=>{
-    audio.stop();
-    const clip=reviewClip;
-    if(!clip){status.textContent='Record a response on the previous page first.';return;}
-    const seconds=clip.currentTime;void clip.play().catch(()=>{status.textContent='This browser could not play the recording.';});
-    if(seconds===clip.duration)clip.currentTime=0;
-   }),label,button('Hear my words',()=>{
+   page.append(summary,label,button('Check my transcript',()=>{
     if(!field.value.trim()){status.textContent='Add your transcript first.';field.focus();return;}
-    reviewClip?.pause();read(field.value,.95);refresh();
-   }),button('Play the model again',()=>{reviewClip?.pause();read(reference);}),
-   button('Stop audio',()=>{audio.stop();reviewClip?.pause();}),observations);
+    status.textContent='';refresh();
+   }),observations);
    const guidance=el('details');guidance.append(el('summary','Review the sounds and connected speech'));
+   guidance.append(button('Play the model again',()=>{reviewClip?.pause();playModel('model');}));
    phonetics(guidance);rhythm(guidance);page.append(guidance);
    if(recorded&&recordingPanel){
     const clip=recordingPanel.querySelector('audio');
-    if(clip?.src){reviewClip=clip.cloneNode();reviewClip.hidden=false;page.insertBefore(reviewClip,label);}
+    if(clip?.src){
+     reviewClip=clip.cloneNode();
+     reviewClip.hidden=false;
+     reviewClip.onplay=audio.stop;
+     page.insertBefore(reviewClip,label);
+    }
    }
    refresh();
   }

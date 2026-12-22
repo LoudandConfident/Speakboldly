@@ -210,3 +210,21 @@ html body #students-portal #portal-studio .studio-voice-lab textarea {
 .studio-conversation .studio-reply-help:not([open]) .studio-response-choices {display:none}
 .studio-conversation .studio-reply-help[hidden] {display:none!important}
 .studio-conversation .studio-ai-status:empty {display:none}
+.studio-line-practice{
+ margin-top:12px;
+ padding:10px 12px;
+ border:1px solid #ccd9cf;
+ border-radius:10px;
+}
+.studio-line-practice summary{cursor:pointer;font-weight:620}
+.studio-line-practice[open] summary{margin-bottom:10px}
+.studio-shadowing-flow .studio-linked-review:empty,
+.studio-conversation .studio-activity-feedback:empty{display:none}
+@media (max-width:680px){
+ #portal-studio .studio-flow-page{padding:12px}
+ #portal-studio .studio-model-lines li{display:grid;justify-items:start;gap:5px;padding-block:8px}
+ #portal-studio .studio-conversation .studio-conversation-log{min-height:130px;max-height:200px;margin-block:8px}
+ #portal-studio .studio-conversation-line{max-width:100%}
+ #portal-studio .studio-conversation .studio-reply-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ #portal-studio .studio-conversation .studio-reply-actions button{min-width:0;margin:0}
+}

@@ -327,3 +327,16 @@ html body .learning-document-viewer.enrolled-reading .learning-document-viewer-b
 #assessment[data-view] #placement-form {
  background:#fff url('/document-templates/session-whiteboard.png') repeat 0 0/640px;
 }
+.practice-listening{
+ padding:12px 15px;
+ margin:0 0 16px;
+ border:1px solid #cbd8cc;
+ border-radius:12px;
+ background:#fffdf6;
+}
+.practice-listening summary{cursor:pointer;font-weight:650}
+.practice-listening audio{display:block;width:min(100%,420px);margin:10px 0 12px}
+@media(max-width:600px){
+ #students-portal #portal-exercises .learning-document-grid{grid-template-columns:minmax(0,1fr)}
+ .practice-listening{padding:10px 12px;margin-bottom:12px}
+}

@@ -1,7 +1,7 @@
-import {createStudioConversation} from './studio-conversation.js?v=room-layout-1';
-import {roleplayScenarios} from './studio-activities-data.js';
+import {createStudioConversation} from './studio-conversation.js?v=coaching-audio-1';
+import {roleplayScenarios} from './studio-activities-data.js?v=coaching-audio-1';
 import {studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
-import {createShadowingFlow} from './studio-shadowing-flow.js?v=room-layout-1';
+import {createShadowingFlow} from './studio-shadowing-flow.js?v=coaching-audio-1';
 import {createMonthlyStory} from './studio-monthly-story.js?v=room-layout-1';
 
 export function createRoomActivities(doc,room){

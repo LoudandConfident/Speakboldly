@@ -1034,3 +1034,4 @@
  .student-book.book-enrolled .book-preview-shell .book-layout {padding-inline:3px}
  .student-book.book-enrolled .book-paginated .book-flow-scroll {padding-inline:2px}
 }
+.book-accent-control [role="status"]:empty{display:none}

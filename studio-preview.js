@@ -1,7 +1,7 @@
 import {learningIntro} from './learning-editorial.js';
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=room-layout-1';
+import {createRoomActivities} from './studio-room-activities.js?v=coaching-audio-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
  voice:['Listen to a model, repeat it, and play back your recording.','Start listening'],

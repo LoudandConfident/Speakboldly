@@ -1,5 +1,5 @@
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
-import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=book-world-1';
+import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coaching-audio-1';
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=chapter-spreads-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=folder-reading-size-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=coaching-audio-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -362,7 +362,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   control.setAttribute('aria-label','Listen to '+control.dataset.title);
  }
  function audioControl(label,entry,read,track=entry?.id,onlyAccent){
-  return bookAccentControl(doc,{label,legacy:Boolean(entry?.asset),onlyAccent,
+  return bookAccentControl(doc,{label,legacy:Boolean(entry?.asset),onlyAccent,recorded:item.book.recordedAccents?.(track),
    play:(control,accent)=>toggleInlineAudio(control,entry,read,track,accent),stop:stopInlineAudio
   });
  }
@@ -379,10 +379,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     const icon=el('span',null,'book-recorded-icon');
     icon.setAttribute('aria-hidden','true');
     play.append(icon,el('span','Listen','book-recorded-start'),el('span','Stop','book-recorded-stop'));
+    const accent=item.book.recordedAccents?.(track)?.[0]||'en-US';
     play.onclick=async()=>{
      if(play.dataset.playing==='true'){stopInlineAudio();return;}
      status.textContent='';
-     await toggleInlineAudio(play,null,null,track,'en-US');
+     await toggleInlineAudio(play,null,null,track,accent);
      if(play.isConnected&&play.dataset.failed==='true')status.textContent='Audio could not play. Select Listen to retry.';
     };
     bar.append(el('span',label,'book-recorded-title'),play,status);
@@ -450,6 +451,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     media.addEventListener('error',failed,{once:true});
     await media.play();
    }else{
+    if(accent==='legacy'||item.book.recordedAccents?.(track)?.includes(accent)){failed();return false;}
     const speech=await bookAccentSpeech(win,await read?.(),accent);
     if(!valid())return false;
     if(!speech){failed();return false;}

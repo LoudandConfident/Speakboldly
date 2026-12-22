@@ -1,6 +1,6 @@
 import {readyAccentVoice} from './english-accents.js';
 
-export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent}){
+export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent,recorded=[]}){
  const wrap=doc.createElement('span');
  wrap.className='book-accent-control';
  const button=doc.createElement('button');
@@ -18,23 +18,29 @@ export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent})
  menu.setAttribute('aria-label','Voice for '+label);
  const status=doc.createElement('p');
  status.setAttribute('role','status');
- const accents=[['en-US','Play US English'],['en-GB','Play UK English']];
- for(const [code,text] of [...accents.filter(([code])=>!onlyAccent||code===onlyAccent),...(legacy?[['legacy','Play existing practice audio']]:[])]){
+ const accents=[['en-US','US English'],['en-GB','UK English']].filter(([code])=>!onlyAccent||code===onlyAccent);
+ const recordings=accents.filter(([code])=>recorded.includes(code)).map(([code,text])=>[code,'Play '+text]);
+ if(legacy)recordings.push(['legacy','Play track']);
+ const choices=recordings.length?recordings:accents.map(([code,text])=>[code,'Device read-aloud · '+text]);
+ const start=async(code)=>{
+  status.textContent='';
+  try{
+   if(!await play(button,code)){status.textContent='Audio could not play. Try again.';return;}
+   if(menu.matches(':popover-open'))menu.hidePopover();
+  }catch{status.textContent='Audio could not play. Try again.';}
+ };
+ for(const [code,text] of choices){
   const choice=doc.createElement('button');
   choice.type='button';
   choice.textContent=text;
-  choice.onclick=async()=>{
-   status.textContent='';
-   try{
-    if(!await play(button,code)){status.textContent=code==='legacy'?'Practice audio is unavailable.':'This voice is unavailable for this track.';return;}
-    menu.hidePopover();
-   }catch{status.textContent='Audio could not play. Try again.';}
-  };
+  choice.onclick=()=>start(code);
   menu.append(choice);
  }
  menu.append(status);
+ if(recordings.length===1)wrap.append(status);
  button.onclick=()=>{
   if(button.dataset.playing==='true'){stop();return;}
+  if(recordings.length===1){void start(recordings[0][0]);return;}
   if(menu.matches(':popover-open')){menu.hidePopover();return;}
   status.textContent='';
   const box=button.getBoundingClientRect();
@@ -50,7 +56,8 @@ export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent})
   menu.style.left=left+'px';
   menu.showPopover();
  };
- wrap.append(button,menu);
+ wrap.prepend(button);
+ wrap.append(menu);
  return wrap;
 }
 

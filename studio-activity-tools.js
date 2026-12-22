@@ -18,6 +18,7 @@ export function createStudioAudio(doc){
   const ticket=generation;
   if(src){
    audio=new win.Audio(src);
+   audio.playbackRate=rate;
    audio.onended=()=>{if(ticket===generation)onEnd?.();};
    try{await audio.play();}catch{if(ticket===generation&&status)status.textContent='This pronunciation sample could not play.';}
    return;

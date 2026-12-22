@@ -55,24 +55,66 @@ export function scenariosAt(level){
  const index=studioLevels.indexOf(level);
  return roleplayScenarios.filter(item=>studioLevels.indexOf(item.min)<=index&&studioLevels.indexOf(item.max)>=index);
 }
+const scenarioClarifications={
+ 'At the café':[[/\boat milk\b/i,'Yes, we have oat milk.'],[/\b(?:size|sizes)\b/i,'We have small, medium and large.']],
+ 'At the airport':[[/\b(?:which|what) gate\b/i,'Your flight is at Gate 12.'],[/\b(?:when|what time).+board/i,'Boarding closes at 10:20.']],
+ 'At the hotel':[[/\b(?:wi-fi|wifi|internet)\b/i,'The Wi-Fi details are on your key card.'],[/\b(?:when|what time).+breakfast/i,'Breakfast starts at seven.']],
+ 'Job interview':[[/\b(?:how long|when).+(?:decide|hear back)\b/i,'We’ll contact candidates after the interviews next week.']],
+ 'Business meeting':[[/\b(?:who|can you).+(?:review|check)\b/i,'I can review the draft on Friday.']],
+ 'Negotiation':[[/\b(?:split|pay).+(?:payment|installments|instalments)\b/i,'A deposit now and the balance on delivery could work.'],[/\b(?:how soon|when).+deliver\b/i,'The lower price is available for delivery next month.']],
+ 'Shopping':[[/\b(?:how long|when|what).+return\b/i,'You can return it within 30 days with the receipt.'],[/\b(?:where).+(?:change|try)\b/i,'The fitting rooms are at the back.']],
+ 'Making a complaint':[[/\b(?:how long|when).+(?:refund|replacement)\b/i,'I can confirm the timing once we agree on the solution.']],
+ 'A difficult conversation':[[/\b(?:can|could|would).+talk.+(?:later|tomorrow)\b/i,'Yes, we can come back to it tomorrow.']],
+ 'Giving a presentation':[[/\b(?:how long|how much time).+(?:have|speak)\b/i,'You have five minutes for the main points.']],
+ 'Everyday conversation':[[/\b(?:how).+(?:your day|you been)\b/i,'Pretty good, thanks. I went to the market this morning.']]
+};
+
+const naturalPhrasing=[
+ [/\bI am agree\b/i,'I agree','Use “agree” as the main verb.'],
+ [/\bI['’]m agree\b/i,'I agree','Use “agree” as the main verb.'],
+ [/\bCould you to\b/i,'Could you','Use the base verb after “could”.'],
+ [/\bI look forward to hear\b(?!ing)/i,'I look forward to hearing','Use the -ing form after “look forward to”.'],
+ [/\bI would like (go|see|visit|buy|ask|try|book)\b/i,(_,verb)=>'I would like to '+verb,'Use “would like to” before an action.']
+];
+
+export function studioPhrasingTip(text){
+ for(const [pattern,replacement,reason] of naturalPhrasing){
+  const match=text.match(pattern);
+  if(match)return {original:match[0],suggestion:match[0].replace(pattern,replacement),reason};
+ }
+ return null;
+}
+
 export function createScenarioConversation(scene,{advanced=false}={}){
- let index=0,requests=0;
+ let index=0,clarifications=0,tip=null,practiceLine='';
  const closing='Thanks for talking that through.';
  const question=()=>scene.turns[index]?.[0]||closing;
  return {
   role:scene.role,question,
   get suggestions(){return scene.turns[index]?[scene.turns[index][1]]:[];},
   get complete(){return index===scene.turns.length;},
-  get feedback(){return 'You completed all '+scene.turns.length+' conversation steps and practised this objective: '+scene.objective+
-   (requests?' Review the turns where the other person asked you to clarify.':' Try the conversation again with different wording.');},
+  get feedback(){
+   const summary='You completed all '+scene.turns.length+' conversation steps.';
+   if(tip)return summary+' Try “'+tip.suggestion+'” in place of “'+tip.original+'”. '+tip.reason;
+   return summary+' Try another round with “'+(practiceLine||scene.turns.at(-1)[1])+'”';
+  },
   reply(text){
    if(index>=scene.turns.length)return closing;
+   const asked=/^(?:could|can|would|may|what|when|where|how|is|do|does|are)\b/i.test(text)||/\?/.test(text);
+   const answer=asked?scenarioClarifications[scene.title]?.find(([pattern])=>pattern.test(text))?.[1]:'';
+   if(answer)return answer+' '+question();
    if(!scene.turns[index][2].test(text)){
-    requests++;
-    return 'Could you clarify that for me? '+question();
+    clarifications++;
+    return clarifications===1?'Could you clarify that for me? '+question():'Try starting with “'+scene.turns[index][1]+'” and change it to fit what you mean.';
    }
+   if(clarifications)practiceLine=scene.turns[index][1];
+   clarifications=0;
+   tip??=studioPhrasingTip(text);
    index++;
-   return (advanced&&index<scene.turns.length?'Thanks for explaining. ':'')+question();
+   const café=scene.title==='At the café';
+   const drink=café&&index===1?text.match(/\b(?:coffee|tea|juice|espresso|latte|cappuccino|hot chocolate|water)\b/i)?.[0]:'';
+   const size=café&&index===2?text.match(/\b(?:small|medium|large|regular|single|double)\b/i)?.[0]:'';
+   return (drink?drink[0].toUpperCase()+drink.slice(1)+', of course. ':size?'A '+size.toLowerCase()+', got it. ':advanced&&index<scene.turns.length?'Thanks for explaining. ':'')+question();
   }
  };
 }

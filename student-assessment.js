@@ -1,17 +1,17 @@
 import {BACK_ARROW} from './back-control.js';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=book-listening-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=coaching-audio-1';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
-import {renderPracticeZone,PRACTICE_ACCESS_KEY} from './practice-zone.js?v=single-practice-folder-1';
+import {renderPracticeZone,PRACTICE_ACCESS_KEY} from './practice-zone.js?v=coaching-audio-1';
 import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=dashboard-stories-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant,enrolledGreeting} from './hub-level-access.js?v=registered-folder-email-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=folder-reading-size-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=coaching-audio-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -38,7 +38,7 @@ export function initializeStudentAssessment(doc) {
  const mission=deferredController(()=>import('./daily-mission.js?v=inside-pages-2').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
  const monthly=deferredController(()=>import('./monthly-learning.js?v=inside-pages-2').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
- const studio=deferredController(()=>import('./studio-preview.js?v=inside-pages-2').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
+ const studio=deferredController(()=>import('./studio-preview.js?v=coaching-audio-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
  const twisters=deferredController(()=>import('./tongue-twisters.js?v=natural-voice-2').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
@@ -97,6 +97,7 @@ export function initializeStudentAssessment(doc) {
    loadingNotice.clear();
   }
   if(selectedSection!==id){
+   if(selectedSection==='exercises')root.querySelector('.practice-listening audio')?.pause();
    sectionControllers[selectedSection]?.lock();
    selectedSection=id;
    documentRequest++;
@@ -327,6 +328,7 @@ export function initializeStudentAssessment(doc) {
  function matchingFiles(id,level,items){return items.filter(item=>(learningDocumentLevel(item)===level||(id==='exercises'&&!learningDocumentLevel(item)))&&(learningDocumentCategory(item)===id||(id==='material'&&learningDocumentCategory(item)==='listening')));}
  let libraryFolder=null;
  function showFolderTitle(target,id){
+  target.querySelector('.practice-listening audio')?.pause();
   target.replaceChildren(text('h3',sectionNames[id]));
   const folderKey=id==='exercises'?PRACTICE_ACCESS_KEY:libraryFolder&&libraryFolder!=='general'?'library:'+libraryFolder:learningLevel?'material:'+learningLevel:'';
   const greeting=folderKey&&enrolledGreeting(folderKey);
