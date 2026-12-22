@@ -181,9 +181,9 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
    if(!bookStep)return null;
    const side=shown.length>1?(index===0?'Left · ':'Right · '):'';
    const word=el('span',side||null);
-   if(editionPage==='game'||bookStep==='Game time'){
+   if(editionPage==='game'||bookStep.startsWith('Game time')){
     word.append(el('span','Game time','book-game-bookmark'));
-    if(bookStep!=='Game time')word.append(' '+bookStep);
+    word.append(' · Optional enrichment');
    }
    else word.append(bookStep);
    return word;

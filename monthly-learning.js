@@ -127,7 +127,7 @@ export function initializeMonthlyLearning(doc){
    return details;
   };
   const landing=text('section','');landing.className='culture-editorial-home';
-  landing.append(learningIntro(doc,{title:'Culture Corner',description:'Get a feel for real English in a scene, a book, or a short reading.',art:'culture'}));
+  landing.append(learningIntro(doc,{title:'Culture Corner',description:'Optional enrichment outside your course syllabus. Explore real English through scenes, books, and short readings.',art:'culture'}));
   const choices=text('div','');choices.className='culture-editorial-choices';
   for(const [id,title,description,action,art] of [
    [3,'Practise with Friends','Pick a scene and listen for one line.','Choose a scene','screen'],

@@ -65,7 +65,7 @@
  background:transparent;
  color:var(--book-ink);
  text-align:left;
- font:550 13px/1.3 system-ui,sans-serif;
+ font:550 13px/1.3 var(--book-type);
 }
 .book-contents-nav button:hover,.book-chapter-link[aria-current="location"] {background:#e1edcf;border-color:#c4d9ad}
 .book-contents-nav .book-contents-link {margin-top:5px;background:#edf2e6}
@@ -124,7 +124,7 @@
  border-radius:10px;
  background:#edf2e6;
  color:var(--book-ink);
- font:600 13px/1.45 system-ui,sans-serif;
+ font:600 13px/1.45 var(--book-type);
  cursor:pointer;
 }
 .student-book .document-page-controls {margin:0;gap:6px;font-size:13px}
@@ -164,7 +164,7 @@
 .book-tools [hidden] {display:none!important}
 .book-tools > .book-tool {margin:12px 0 0}
 .book-resource-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.student-book .book-resource {width:100%;padding:9px 10px;text-align:left;border-radius:8px;overflow-wrap:anywhere;font:500 13px/1.4 system-ui,sans-serif}
+.student-book .book-resource {width:100%;padding:9px 10px;text-align:left;border-radius:8px;overflow-wrap:anywhere;font:500 13px/1.4 var(--book-type)}
 .book-resource[aria-pressed="true"] {background:#d5e7bd;border-color:#91ac76}
 .book-resource small {display:block;color:var(--book-muted);margin-top:3px}
 .book-player-status,.book-resource-empty,.book-answer-field small {font-size:13px;line-height:1.4;color:var(--book-muted)}
@@ -330,7 +330,7 @@
 .book-exercise-choice {display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 9px;border:1px solid var(--book-line);border-radius:6px;font-size:14px}
 .book-exercise-choice:has(:checked) {background:#eaf1e2;border-color:#89a479}
 .book-exercise input[type="radio"] {accent-color:#286347}
-.book-exercise-prompt :is(input,textarea) {display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #99ad95;border-radius:6px;color:inherit;font:16px/1.4 system-ui,sans-serif}
+.book-exercise-prompt :is(input,textarea) {display:block;width:100%;margin-top:8px;padding:8px;border:1px solid #99ad95;border-radius:6px;color:inherit;font:16px/1.4 var(--book-type)}
 .book-exercise button {justify-self:start;min-height:40px}
 .book-exercise-feedback {margin:0;font-size:14px}
 .book-exercise-feedback:empty {display:none}
@@ -518,26 +518,26 @@
   #fffdf7;
  border-top:5px solid var(--accent);
  color:var(--ink);
- font:400 clamp(13px,1.65vw,18px)/1.46 system-ui,sans-serif;
+ font:400 clamp(13px,1.65vw,18px)/1.46 var(--book-type);
 }
 .book-edition-page[data-edition-page="game"] {--ink:#5e2d13;--wash:#fce7be;--accent:#b66e27}
 .book-edition-page[data-edition-page="culture"] {--ink:#16445d;--wash:#dff2f8;--accent:#3a859a}
 .book-edition-page[data-edition-page="recap"] {--ink:#50306b;--wash:#eee3fc;--accent:#8e67ad}
 .book-edition-page .book-edition-kicker {margin:0;font-weight:750;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
 .book-edition-page h3,.book-edition-page h4 {margin:0;color:inherit}
-.book-edition-page h3 {font:700 clamp(24px,4vw,48px)/1.02 Georgia,serif;letter-spacing:-.036em;text-wrap:balance}
-.book-edition-page h4 {font:700 clamp(15px,2vw,22px)/1.12 Georgia,serif}
+.book-edition-page h3 {font:700 clamp(24px,4vw,48px)/1.02 var(--book-type);letter-spacing:-.036em;text-wrap:balance}
+.book-edition-page h4 {font:700 clamp(15px,2vw,22px)/1.12 var(--book-type)}
 .book-edition-page p {margin:0}
 .book-edition-line {padding-left:9px;border-left:2px solid var(--accent)}
 .book-edition-page dl {display:grid;grid-template-columns:minmax(75px,.8fr) 1.4fr;gap:6px 10px;margin:0;font-size:.88em}
 .book-edition-words dt {font-weight:700}
-.book-edition-words dt small {display:block;font:400 .83em/1.1 system-ui,sans-serif}
+.book-edition-words dt small {display:block;font:400 .83em/1.1 var(--book-type)}
 .book-edition-words dd {margin:0}
 .book-edition-reveal {padding:8px 11px;border:1px solid var(--accent);border-radius:8px;background:#fffdf7}
 .book-edition-reveal summary {font-weight:650;cursor:pointer}
 .book-edition-check {min-width:0;margin:0;padding:8px;border:1px solid var(--accent);border-radius:8px}
 .book-edition-check legend {font-size:.86em;padding:0 5px}
-.book-edition-check button {margin:2px;padding:6px 8px;color:inherit;background:#fffdf7;border:1px solid var(--accent);border-radius:7px;font:600 13px/1.2 system-ui,sans-serif}
+.book-edition-check button {margin:2px;padding:6px 8px;color:inherit;background:#fffdf7;border:1px solid var(--accent);border-radius:7px;font:600 13px/1.2 var(--book-type)}
 .book-edition-feedback {font-size:.85em}
 .book-edition-pronunciation {font-size:.84em}
 .book-edition-speaker {align-self:flex-start}
@@ -554,9 +554,9 @@
  box-shadow:0 7px 25px #12382b30;
 }
 .book-accent-menu:popover-open {display:grid;gap:5px}
-.book-accent-menu button {padding:8px;text-align:left;font:650 13px/1.2 system-ui,sans-serif;border:1px solid #cbd7c1;border-radius:6px;background:#edf4e5;color:#193c32}
+.book-accent-menu button {padding:8px;text-align:left;font:650 13px/1.2 var(--book-type);border:1px solid #cbd7c1;border-radius:6px;background:#edf4e5;color:#193c32}
 .book-accent-menu p {margin:0;font-size:12px}
-.student-book .book-header h1 {font-family:Georgia,serif!important;font-weight:700;letter-spacing:-.025em}
+.student-book .book-header h1 {font-family:var(--book-type)!important;font-weight:700;letter-spacing:-.025em}
 
 /* The preview chrome follows the palette of the current volume. */
 .student-book.book-preview {
@@ -591,10 +591,10 @@
 .book-preview-header .book-heading>p {display:none}
 .book-preview-level {
  flex:none;border-radius:99px;padding:6px 9px;background:var(--reader-pale);color:var(--reader-deep);
- font:750 12px/1.2 system-ui,sans-serif;white-space:nowrap
+ font:750 12px/1.2 var(--book-type);white-space:nowrap
 }
 .student-book .book-preview-header h1 {
- color:white;font:750 clamp(17px,1.7vw,25px)/1.09 system-ui,sans-serif!important;
+ color:white;font:750 clamp(17px,1.7vw,25px)/1.09 var(--book-type)!important;
  letter-spacing:-.035em;
 }
 .book-preview-primary {
@@ -603,7 +603,7 @@
 }
 .book-preview-primary .book-preview-tab {
  white-space:nowrap;border:0!important;padding:8px 11px;min-height:32px;border-radius:7px;
- background:transparent;color:white;font:650 12px/1.2 system-ui,sans-serif;
+ background:transparent;color:white;font:650 12px/1.2 var(--book-type);
 }
 .book-preview-primary .book-preview-tab[aria-pressed=true],.book-preview-primary .book-preview-tab:hover {background:var(--reader-pale);color:var(--reader-deep)}
 .book-preview-header .book-header-actions {grid-row:1;grid-column:4}
@@ -624,10 +624,10 @@
 .book-preview-shelf .book-preview-rail-link {
  display:flex;align-items:center;gap:8px;min-width:0;min-height:35px;
  padding:7px 8px;border:0;border-radius:7px;background:#ffffff13;color:white;
- font:650 13px/1.15 system-ui,sans-serif;text-align:left
+ font:650 13px/1.15 var(--book-type);text-align:left
 }
 .book-preview-shelf .book-preview-rail-link:hover {background:var(--reader-pale);color:var(--reader-deep)}
-.book-preview-glyph {min-width:23px;font:700 15px/1 system-ui,sans-serif}
+.book-preview-glyph {min-width:23px;font:700 15px/1 var(--book-type)}
 .book-preview-shell :is(.book-pages,.book-activity-reader) {min-width:0;grid-column:2;grid-row:1}
 .book-preview-shell [hidden] {display:none!important}
 .student-book .book-preview-shell .book-contents {
@@ -635,7 +635,7 @@
  background:#fbfdff;border:1px solid var(--book-line);box-shadow:0 5px 18px #173a6514;
 }
 .book-preview-shell .book-contents-header {margin:7px;border:0;border-radius:8px;background:linear-gradient(135deg,var(--reader-mid),var(--reader-deep));color:white}
-.book-preview-shell .book-contents-header h2 {color:inherit;font:750 16px/1 system-ui,sans-serif}
+.book-preview-shell .book-contents-header h2 {color:inherit;font:750 16px/1 var(--book-type)}
 .book-preview-shell .book-contents-nav .book-chapter-link[aria-current=location],.book-preview-shell .book-contents-nav button:hover {background:var(--reader-pale);border-color:var(--book-line)}
 .book-preview-shell .book-contents-link {background:var(--reader-paper)}
 .book-preview-shell .book-flow-footer {
@@ -647,7 +647,7 @@
 .book-preview-shell .book-flow-toolbar {width:100%;grid-template-columns:minmax(100px,1.05fr) auto auto;gap:7px}
 .book-preview-chapters {
  width:100%;min-width:0;padding:6px 9px;border-radius:99px;border:1px solid var(--book-line);background:#fff;color:var(--book-ink);
- font:700 13px/1.15 system-ui,sans-serif;
+ font:700 13px/1.15 var(--book-type);
 }
 .student-book .book-preview-shell .book-flow-actions button,.book-preview-shell .book-flow-picker input {background:#fff;border-color:var(--book-line)}
 .student-book .book-preview-shell .book-flow-actions button:hover {background:var(--reader-pale)}
@@ -657,7 +657,7 @@
 .book-preview-shell .book-flow-section {margin-bottom:15px}
 .book-preview-shell .book-flow-chapter-title {
  box-sizing:border-box;margin-bottom:5px;padding:7px 12px;border-color:var(--book-line);border-radius:8px;
- background:var(--reader-pale);color:var(--reader-deep);font:750 clamp(14px,2vw,20px)/1.16 system-ui,sans-serif;
+ background:var(--reader-pale);color:var(--reader-deep);font:750 clamp(14px,2vw,20px)/1.16 var(--book-type);
 }
 .book-preview-shell :is(.book-flow-chapter-title,.book-flow-sheet>*) {scroll-margin-top:calc(var(--book-header-height) + var(--book-toolbar-height,53px) + 8px)}
 .book-preview-shell .book-flow-scroll {padding:8px 7px 10px}
@@ -1065,19 +1065,37 @@
  font:400 clamp(.82rem,1.55cqw,.98rem)/1.43 var(--book-type);
 }
 .book-lesson-page :is(h3,h4,p,dl,dd,ol) {margin:0}
-.book-lesson-page h3 {font:750 clamp(1.08rem,2.8cqw,1.8rem)/1.15 var(--book-type)}
-.book-lesson-page h4 {font-size:1em;margin-top:.25em}
-.book-lesson-page .book-edition-kicker {color:var(--reader-deep);background:var(--reader-pale);font-size:.78em}
-.book-lesson-page :is(.book-lesson-words,.book-lesson-dialogue) {padding:0;display:grid;gap:.33em}
+.student-book .book-paginated :is(.book-lesson-page,.book-chapter-guide) :is(h3,h4,.book-edition-kicker) {
+ font-family:inherit;
+ font-size:1em;
+ letter-spacing:normal;
+ text-transform:none;
+}
+.book-lesson-page h4,.book-chapter-guide h3 {text-decoration:underline;text-underline-offset:.18em}
+.book-lesson-page h3 {font-weight:700;line-height:1.2}
+.book-lesson-page h4 {font-weight:700;margin-top:.25em}
+.book-lesson-page .book-edition-kicker {color:inherit;background:transparent;padding:0}
+.book-lesson-page .book-lesson-words {padding:0;display:grid;gap:.33em}
 .book-lesson-words div {display:grid;grid-template-columns:fit-content(42%) minmax(0,1fr);gap:0 .5em}
 .book-lesson-words dt {font-weight:700}
-.book-lesson-example {grid-column:2;color:#365449}
-.book-lesson-dialogue {list-style:none}
-.book-lesson-dialogue li {display:grid;grid-template-columns:1.2em minmax(0,1fr);gap:.25em}
-.book-lesson-dialogue strong {color:var(--reader-deep)}
-.book-lesson-grammar {padding:.45em .6em;background:#eef3e7;border-radius:5px}
+.book-lesson-example {grid-column:2;font-style:italic}
+.book-lesson-grammar {padding-block:.35em}
 .book-lesson-grammar h4 {margin:0 0 .15em}
+.book-lesson-grammar .book-lesson-grammar-model {margin-top:.25em;font-style:italic}
 .book-lesson-word-cue {font-weight:650}
+.book-session-text {padding:.35em .55em;border-inline-start:3px solid var(--reader-mid);background:#f5f8f2}
+.book-session-schedule {margin:0;padding-inline-start:1.4em}
+.book-session-choice,.book-session-completion {min-width:0;margin:0;padding:0;border:0;display:grid;gap:4px}
+.book-session-choice legend,.book-session-completion label {font-weight:650}
+.book-session-choice button,.book-session-completion :is(input,button) {
+ box-sizing:border-box;min-width:0;max-width:100%;padding:.34em .55em;border:1px solid var(--book-line);border-radius:5px;background:#fff;color:inherit;font:inherit;
+}
+.book-session-choice button {text-align:left}
+.book-session-choice button[aria-pressed="true"] {background:var(--reader-pale)}
+.book-session-completion input {display:block;width:100%;margin-top:.35em}
+.book-session-completion button {justify-self:start}
+.book-session-feedback {font-weight:650}
+.book-session-feedback:empty {display:none}
 @media (max-width:899px) and (max-height:740px){
  .student-book .book-paginated[data-single-page=true] .book-lesson-page {
   width:min(380px,100%);

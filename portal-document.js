@@ -1,6 +1,6 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-practice-2';
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=unified-book-type-1';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=student-book-pair-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=unified-book-type-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -49,9 +49,10 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
    const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
    const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout,{
-    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,
+    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,practiceForChapter:flow.practiceForChapter,
     readText:async number=>asText((await (await pdf.getPage(number)).getTextContent()).items)
    }):baseLayout;
+   flow.onChapterPractices?.(layout.chapterPractices);
    const pageMap={
     fromSource:page=>layout.pages.findIndex(leaf=>Number(leaf.dataset.sourcePage)===page)+1,
     toSource:page=>Number(layout.pages[page-1]?.dataset.sourcePage)||null,

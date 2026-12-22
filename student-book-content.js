@@ -24,6 +24,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  async function openFile(name,decryptionKey){
   const asset=new URL(name+'.enc',root);
   if(name==='session-manifest')asset.searchParams.set('v','listening-1');
+  if(/^(?:session-(?:book|activity)|language-and-culture-book)$/.test(name))asset.searchParams.set('v','unified-type-1');
   const response=await win.fetch(asset);
   if(!response.ok)throw Error('The Student Book file could not load.');
   const bytes=new Uint8Array(await response.arrayBuffer());

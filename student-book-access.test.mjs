@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {loadNativeStudentBook,studentBookForLevel,studentBookVersion} from './student-book-content.js';
 import {chapterReading,chapterWords,planChapterLesson} from './book-lesson-flow.js';
+import {sessionCast,sessionTasks} from './book-session-practice.js';
 
 const source=readFileSync(new URL('./google-sheets/clients/StudentBookAccess.gs',import.meta.url),'utf8');
 const first=Buffer.alloc(32,1).toString('base64');
@@ -113,4 +114,17 @@ test('chapter practice keeps contextual words short and places games only betwee
  assert.deepEqual(plan.extensions,[50,51,52,55]);
  assert.equal(planChapterLesson(section,[50,51,52,53,54],true).keepGame,false);
  assert.equal(planChapterLesson({...section,parts:[]},[50,51,52,53,54],false),null);
+});
+
+test('sentence practice reuses the chapter cast and gives the Activity Book a second context',()=>{
+ const cast=sessionCast('Say one word or example you already know. Linh and João will be your\npractice roles today.',1,3);
+ assert.deepEqual(cast,['Linh','João']);
+ const material={cast,passages:['The evening train leaves at six.','The bus makes three stops.'],words:[],
+  grammar:'Practice zone\n01 The train ___ (leave) at six.\n02 The bus ___ (make) three stops.\nCover the model.\nCheck after you try: 1 leaves • 2 makes'};
+ const student=sessionTasks(material);
+ const activity=sessionTasks(material,true);
+ assert.equal(student.choice.correct,'The evening train leaves at six.');
+ assert.equal(student.complete.answer,'leaves');
+ assert.equal(activity.choice.correct,'The bus makes three stops.');
+ assert.equal(activity.complete.answer,'makes');
 });

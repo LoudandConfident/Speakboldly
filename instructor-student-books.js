@@ -1,9 +1,19 @@
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=level-photos-1';
-import {loadNativeStudentBook} from './student-book-content.js?v=chapter-practice-2';
-import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=instructor-learner-books-1';
+import {loadNativeStudentBook} from './student-book-content.js?v=unified-book-type-1';
+import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=unified-book-type-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';
+
+function teachingTip(key,step,cast){
+ const marker=key+' '+step;
+ if(/sentences|complete|grammar/i.test(marker))return 'Say the whole sentence before revealing the answer. Ask which word or time clue helped, then change one detail and say the new version aloud.';
+ if(/listening|listen/i.test(marker))return 'Play once for the main idea. Let learners compare notes, then play it again for one detail and ask them to point to the words they heard.';
+ if(/speaking|speak|write/i.test(marker))return 'Give each learner one role'+(cast?' from '+cast:'')+'. After the first exchange, swap roles and change the time, place, or outcome. Finish with a brief recap in their own words.';
+ if(/reading|read/i.test(marker))return 'Read both texts for meaning first. Ask learners to point to one detail they could act on, then use a new word in a sentence about that detail.';
+ if(/game/i.test(marker))return 'Model one short round. Swap roles after a minute and stop while both learners can still explain the language they used.';
+ return 'Set one thing learners should be able to do by the end. Preview the chapter goal, then let them try the task before you model an answer.';
+}
 
 function readBookmarks(win,id){
  try{
@@ -29,7 +39,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
  };
  const sheet=el('link');
  sheet.rel='stylesheet';
- sheet.href=new URL('./instructor-student-books.css?v=instructor-learner-books-1',import.meta.url);
+ sheet.href=new URL('./instructor-student-books.css?v=unified-book-type-1',import.meta.url);
  doc.head.append(sheet);
  let active;
  function close(){active?.close();}
@@ -169,6 +179,9 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    note.rows=4;
    note.placeholder='Add a note for your next session';
    noteLabel.append(note);
+   const tip=el('aside','instructor-book-tip');
+   const guidance=el('p');
+   tip.append(el('strong',null,'Teaching tip'),guidance);
    const actions=el('div','instructor-note-actions');
    const error=el('p');
    error.setAttribute('role','alert');
@@ -195,11 +208,14 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    function fill(){
     note.value=record.pages[selected()]||'';
     remove.hidden=!Object.hasOwn(record.pages,selected());
+    const reader=dialog.querySelector(kind==='activity'?'.book-activity-reader':'.book-pages');
+    const leaf=reader?.querySelector('[data-flow-page="'+Number(pages.value)+'"]');
+    guidance.textContent=teachingTip(model.mapping.key(Number(pages.value)),leaf?.dataset.bookStep,leaf?.dataset.bookCast);
    }
    pages.onchange=fill;
    fill();
    form.onsubmit=event=>{event.preventDefault();persist(false);};
-   form.append(el('h2',null,'Bookmark'),pageLabel,noteLabel,error,actions);
+   form.append(el('h2',null,'Bookmark'),pageLabel,tip,noteLabel,error,actions);
    editor.append(form);
    editor.addEventListener('close',()=>editor.remove(),{once:true});
    dialog.append(editor);

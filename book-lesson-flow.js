@@ -1,3 +1,5 @@
+import {appendSessionTasks,sessionCast} from './book-session-practice.js?v=unified-book-type-1';
+
 const lineBreak = /\n\s*/g;
 const clean = value => (value||'').trim().replace(lineBreak,' ').replace(/\s+/g,' ');
 const contextWords = value => (value.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).join(' ');
@@ -17,8 +19,8 @@ export function chapterReading(text){
 
 export function chapterWords(texts,reading){
  const context=contextWords(reading.join(' '));
- const entries=texts.flatMap(text=>Array.from(text.matchAll(/^([^\n]+)\n\s*Meaning\s*\/([\s\S]+?)\n\s*Model\s*\/([\s\S]+?)(?=\n\s*Practice\s*\/)/gim),
-  ([,term,meaning,example])=>({term:clean(term),meaning:clean(meaning),example:clean(example)})));
+ const entries=texts.flatMap(text=>Array.from(text.matchAll(/^([^\n]+)\n\s*Meaning\s*\/([\s\S]+?)\n\s*Model\s*\/([\s\S]+?)\n\s*Practice\s*\/\s*([^\n]*)/gim),
+  ([,term,meaning,example,practice])=>({term:clean(term),meaning:clean(meaning),example:clean(example),practice:clean(practice)})));
  const unique=[...new Map(entries.map(item=>[contextWords(item.term),item])).values()];
  const occurs=item=>(' '+context+' ').includes(' '+contextWords(item.term)+' ');
  return [...unique.filter(occurs),...unique.filter(item=>!occurs(item))].slice(0,3).map(item=>({...item,inReading:occurs(item)}));
@@ -26,31 +28,16 @@ export function chapterWords(texts,reading){
 
 function chapterGrammar(text){
  const heading=text.match(/LANGUAGE FOCUS\s*[•·]\s*GRAMMAR\s*\n\s*CHAPTER\s+\d+\s*\n([\s\S]+?)\n[^\n]*\bCh\s*\d+\s*[·•]\s*G\b/i)?.[1];
- const explanation=until(text,/(?:^|\n)\s*Meaning\s*\n/i,/\n\s*(?:Form and pattern|Common pitfalls|Model to adapt|Practice zone)/i);
- return [clean(heading),explanation.match(/^.{1,140}?[.!?](?=\s|$)/)?.[0]||(explanation.length<=140?explanation:'')].filter(Boolean);
+ const explanation=until(text,/(?:^|\n)\s*Meaning(?: and form)?\s*\n/i,/\n\s*(?:Form and pattern|Common pitfalls|Model to adapt|Practice zone)/i);
+ const examples=until(text,/(?:^|\n)\s*Model to adapt\s*\n/i,/\n\s*Practice zone/i).split(/[•·]/).map(clean);
+ const model=examples.find(example=>example.length>0&&example.length<=110)||'';
+ const rule=explanation.match(/^.{1,140}?[.!?](?=\s|$)/)?.[0]||(explanation.length<=140?explanation:'');
+ return [clean(heading),rule,model];
 }
 
 function partnerTask(text){
  return until(text,/\bSpeak\s*\/[^\n]+\n/i,/\n\s*(?:Rehearse, switch, report|OPEN WRITING)/i);
 }
-
-const dialogue=[
- ['What do we know so far?','We know … but we still need to check …','What’s a good next step?','Let’s … first.'],
- ['Can you tell me what happened?','At first … . Then … .','What would you do differently?','Next time, I’d … because … .'],
- ['Which option would you choose?','I’d choose … because … .','What about …?','That could work if … .'],
- ['What would you tell the people involved?','I’d explain … and ask them to … .','How would you respond if they disagreed?','I’d acknowledge … and suggest … .']
-];
-const advancedDialogue=[
- ['What does the evidence actually establish?','It supports …, although it leaves … unresolved.','What would change your recommendation?','I’d reconsider if … .'],
- ['What’s the strongest case for the other option?','Its main advantage is … .','Which trade-off would you accept?','I could accept … provided that … .'],
- ['How should we explain this to a different audience?','I’d keep … and clarify … .','Which claim needs a qualification?','I’d say … rather than make a definite promise.']
-];
-const everydayDialogue=[
- [/commute|bus station|train|timetable/i,["Can we meet near the station?","Yes. I can get there by bus, but it takes twenty minutes.","Shall we meet at half past six?","That works. I’ll message you if I’m late."]],
- [/restaurant|menu|table for|café/i,["Would you like to eat here or take it away?","Let’s eat here. Is there a table outside?","There’s one near the door. Shall I ask if it’s free?","Yes, please. I’ll get the menus."]],
- [/name badge|guest|visitor|sign in/i,["Hi, I’m Lena. Is this where visitors sign in?","Yes. Please write your name and take a badge.","Thanks. Where does the meeting start?","Room three. I’m going there too."]],
- [/shop|refund|price|receipt/i,["Can I exchange this jacket? It’s too small.","Of course. Do you still have the receipt?","Yes, here it is. Is the next size available?","Let me check. If it is, you can try it on."]]
-];
 
 /** Keep the original readings, audio links and worksheet page IDs while putting practice first. */
 export function planChapterLesson(section,sourcePages,lastChapter){
@@ -85,7 +72,8 @@ export function createChapterLesson(doc,section,sourcePages,{readText,level,last
   return leaf;
  }
  const reading=page('reading-context','Read & notice',title,'Read the situation, then notice three useful words');
- const speaking=page('speaking-practice','Speak & write',title,'Use the words in a conversation, then write a short message');
+ const speaking=page('speaking-practice','Speak & report',title,'Follow the chapter’s speaking instructions');
+ const sentences=page('sentences','Use the language',title,'Read the grammar example, then practise');
  const cached=new Map();
  function source(number){
   if(!cached.has(number))cached.set(number,readText(number).catch(()=> ''));
@@ -96,23 +84,33 @@ export function createChapterLesson(doc,section,sourcePages,{readText,level,last
   leaf.append(loading);
   return loading;
  };
- const readingStatus=status(reading),speakingStatus=status(speaking);
+ const readingStatus=status(reading),speakingStatus=status(speaking),sentenceStatus=status(sentences);
  let material;
  function studyMaterial(){
-  return material??=Promise.all([source(section.page),...plan.vocabularyPages.map(source)]).then(([opening,...vocabulary])=>{
+  return material??=Promise.all([source(section.page),source(plan.grammar),...plan.vocabularyPages.map(source)]).then(([opening,grammar,...vocabulary])=>{
    const passages=chapterReading(opening);
-   return {passages,words:chapterWords(vocabulary,passages)};
+   return {passages,grammar,words:chapterWords(vocabulary,passages),cast:sessionCast(opening,plan.number,level)};
   });
  }
  async function read(){
-  const {passages,words}=await studyMaterial();
+  const {passages,words,cast}=await studyMaterial();
   readingStatus.remove();
+  reading.dataset.bookCast=cast.join(' and ');
   if(!passages.length){
    reading.append(make('p','Read the opening text in the extended chapter pages, then tell a partner what the situation is.'));
    return;
   }
   for(const [i,passage] of passages.entries()){
-   reading.append(make('h4',i===0?'The situation':'Compare with this text'),make('p',passage,'book-lesson-passage'));
+   if(i===0){
+    reading.append(make('h4','First text'),make('p',passage,'book-lesson-passage'));
+    continue;
+   }
+   const entries=passage.split(/\s+(?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+\d{1,2}:\d{2})/i);
+   if(entries.length>1){
+    const schedule=make('ul',null,'book-session-text book-session-schedule');
+    for(const entry of entries)schedule.append(make('li',entry));
+    reading.append(make('h4','Schedule'),schedule);
+   }else reading.append(make('h4','Second text'),make('p',passage,'book-lesson-passage book-session-text'));
   }
   if(words.length){
    const list=make('dl',null,'book-lesson-words');
@@ -126,29 +124,29 @@ export function createChapterLesson(doc,section,sourcePages,{readText,level,last
   }
  }
  async function speak(){
-  const [{passages,words},listening,grammarPage]=await Promise.all([studyMaterial(),source(plan.listen),source(plan.grammar)]);
+  const [{words,cast},listening]=await Promise.all([studyMaterial(),source(plan.listen)]);
   speakingStatus.remove();
-  const [grammar,rule]=chapterGrammar(grammarPage);
+  speaking.dataset.bookCast=cast.join(' and ');
   const task=partnerTask(listening);
-  if(grammar&&rule){
-   const note=make('div',null,'book-lesson-grammar');
-   note.append(make('h4',grammar),make('p',rule));
-   speaking.append(note);
-  }
-  speaking.append(make('h4','Say it with a partner'),make('p',task||'Describe what happened in the chapter. Ask your partner what they would do next.'));
-  const choices=level>=7?advancedDialogue:dialogue;
-  const example=level<=6&&everydayDialogue.find(([pattern])=>pattern.test(title+' '+passages[0]));
-  const lines=example?.[1]||choices[(plan.number-1)%choices.length];
-  const model=make('ol',null,'book-lesson-dialogue');
-  model.setAttribute('aria-label',example?'Example conversation':'Conversation starters');
-  for(const [index,line] of lines.entries()){
-   const turn=make('li');
-   turn.append(make('strong',index%2?'B':'A'),make('span',line));
-   model.append(turn);
-  }
-  speaking.append(model);
-  if(words.length)speaking.append(make('p','Use two in your own answers: '+words.map(({term})=>term).join(' · '),'book-lesson-word-cue'));
-  speaking.append(make('h4','Make it real'),make('p','Change one detail and swap roles. Then write a short message to someone who missed the conversation. Explain what you agreed and what happens next.'));
+  const followUp=until(listening,/(?:^|\n)\s*Rehearse, switch, report\s*\n/i,/\n\s*(?:OPEN WRITING|Write\s*\/|[AS]\d{2}\s*\/)/i);
+  if(task) speaking.append(make('h4','Say it with a partner'),make('p',task));
+  if(followUp&&followUp.length<=260) speaking.append(make('h4','Rehearse, switch, report'),make('p',followUp));
+  if(!task) speaking.append(make('p','Use the speaking instructions on the listening page.'));
+  if(words.length) speaking.append(make('p',words.map(({term})=>term).join(' · '),'book-lesson-word-cue'));
  }
- return {reading,speaking,read,speak,plan};
+ async function practise(){
+  const data=await studyMaterial();
+  sentenceStatus.remove();
+  sentences.dataset.bookCast=data.cast.join(' and ');
+  const [grammar,rule,example]=chapterGrammar(data.grammar);
+  if(grammar&&(rule||example)){
+   const note=make('div',null,'book-lesson-grammar');
+   note.append(make('h4',grammar));
+   if(rule)note.append(make('p',rule));
+   if(example)note.append(make('p',example,'book-lesson-grammar-model'));
+   sentences.append(note);
+  }
+  appendSessionTasks(doc,sentences,data,{number:plan.number});
+ }
+ return {reading,speaking,sentences,read,speak,practise,studyMaterial,plan};
 }

@@ -1,4 +1,5 @@
-import {createChapterLesson} from './book-lesson-flow.js?v=chapter-practice-2';
+import {createChapterLesson} from './book-lesson-flow.js?v=unified-book-type-1';
+import {appendSessionTasks,sessionCast} from './book-session-practice.js?v=unified-book-type-1';
 
 const levelFourChapters = [
  ['level-four-0','Career choices','Suggest a low-risk way to try a different job.','Second conditional'],
@@ -26,8 +27,8 @@ function chapterPhoto(title,number){
  return themes.find(([pattern])=>pattern.test(title))?.[1]||['level-four-review','2','level-four-2'][number%3];
 }
 
-export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdition=false}){
- const chapters=[], pages=[], hydrate=new Map();
+export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdition=false,practiceForChapter}){
+ const chapters=[], pages=[], hydrate=new Map(),chapterPractices=new Map();
  const activity=kind==='Activity Book';
  for(const [index,section] of layout.sections.entries()){
   const end=(layout.sections[index+1]?.page||layout.pages.length+1)-1;
@@ -77,20 +78,46 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdi
    });
   }
   const original=layout.pages.slice(section.page-1,end);
+  if(match&&activity&&practiceForChapter){
+   const number=Number(match[1]);
+   const leaf=doc.createElement('article');
+   leaf.className='document-book-leaf book-lesson-page';
+   leaf.dataset.bookPageKey='chapter-'+sourcePage+'-activity-sentences';
+   leaf.dataset.bookStep='Practise the chapter sentences';
+   const heading=doc.createElement('h3');
+   heading.textContent=match[2];
+   const status=doc.createElement('p');
+   status.textContent='Loading chapter practice…';
+   leaf.append(heading,status);
+   pages.push(original[0],leaf);
+   hydrate.set(pages.length,async()=>{
+    const shared=await practiceForChapter(number);
+    const text=shared?'':await readText(sourcePage).catch(()=>'');
+    const material=shared||{cast:sessionCast(text,number,level),passages:[],grammar:'',words:[]};
+    status.remove();
+    leaf.dataset.bookCast=material.cast.join(' and ');
+    appendSessionTasks(doc,leaf,material,{activity:true,number});
+   });
+   pages.push(...original.slice(1));
+   continue;
+  }
   const lesson=match&&lessonEdition&&createChapterLesson(doc,section,original.map(leaf=>Number(leaf.dataset.sourcePage)),{
    readText,level,lastChapter:!layout.sections[index+1]?.title.match(/^(?:Chapter\s+)?\d{1,2}[.\s:–-]+/i)
   });
   if(!lesson){pages.push(...original);continue;}
   const source=number=>original[number-section.page];
   const {plan}=lesson;
+  chapterPractices.set(plan.number,lesson.studyMaterial);
   pages.push(lesson.reading);
   hydrate.set(pages.length,lesson.read);
+  pages.push(lesson.sentences);
+  hydrate.set(pages.length,lesson.practise);
   pages.push(source(plan.listen),lesson.speaking);
   hydrate.set(pages.length,lesson.speak);
   pages.push(...plan.extensions.map(source));
   if(plan.keepGame)pages.push(source(plan.game));
  }
- return {sections:chapters,pages,hydrate};
+ return {sections:chapters,pages,hydrate,chapterPractices};
 }
 
 function chapterDetails(texts,title,activity){
@@ -114,10 +141,11 @@ function chapterDetails(texts,title,activity){
 
 export function bookPageStep(text){
  const opening=String(text||'').slice(0,900);
+ if(/\b(?:CULTURE CORNER|CHAPTER\s+\d{1,2}\s*\/\s*(?:LANGUAGE AND )?CULTURE)\b/i.test(opening))return 'Culture Corner · Optional enrichment';
  if(/\bSESSION\s*[•·]\s*OPENING AND READING\b/i.test(opening))return 'Open the lesson and read';
  if(/\bLANGUAGE FOCUS\s*[•·]\s*VOCABULARY\b/i.test(opening))return 'Learn the words, then try them';
  if(/\bLANGUAGE FOCUS\s*[•·]\s*GRAMMAR\b/i.test(opening))return 'Study the grammar and practise';
- if(/\bACTION PRACTICE\s*[•·]\s*ICEBREAKER OR GAME\b/i.test(opening))return 'Game time';
+ if(/\b(?:ACTION PRACTICE\s*[•·]\s*ICEBREAKER OR GAME|CHAPTER\s+\d{1,2}\s*\/\s*(?:ICEBREAKER|GAMES?))\b/i.test(opening))return 'Game time · Optional enrichment';
  if(/\bSESSION\s*[•·]\s*LISTENING AND SPEAKING\b/i.test(opening))return 'Listen, then speak';
  if(/\b(?:SESSION\s*[•·]\s*WRITING AND REVIEW|WRITE AND REVIEW)\b/i.test(opening))return 'Write, then review';
  if(/\b(?:COURSE GUIDE|YOUR SESSION MAP)\b/i.test(opening))return 'Use the course guide';
