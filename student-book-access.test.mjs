@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {loadNativeStudentBook,studentBookForLevel,studentBookVersion} from './student-book-content.js';
+import {chapterReading,chapterWords,planChapterLesson} from './book-lesson-flow.js';
 
 const source=readFileSync(new URL('./google-sheets/clients/StudentBookAccess.gs',import.meta.url),'utf8');
 const first=Buffer.alloc(32,1).toString('base64');
@@ -97,4 +98,19 @@ test('both shelf cards open the illustrated Student Book and its recorded Activi
    assert.equal(await (await result.book.readRecording('activity-track','en-GB',()=>true)).inline.blob.text(),'recorded activity audio');
   }
  }
+});
+
+test('chapter practice keeps contextual words short and places games only between selected chapters',()=>{
+ const passages=chapterReading('Read • First text\nI check the timetable.\nSecond text • Compare the details\nThe next bus stops at the library.\nRead, mark and compare');
+ assert.deepEqual(passages,['I check the timetable.','The next bus stops at the library.']);
+ const lines=(term,meaning)=>term+'\nMeaning / '+meaning+'\nModel / Here is my '+term+'.\nPractice / Write an example.';
+ const words=chapterWords([['ticket','timetable','stop','platform'].map(word=>lines(word,'Meaning of '+word)).join('\n')],passages);
+ assert.deepEqual(words.map(({term})=>term),['timetable','ticket','stop']);
+ const section={title:'03 Planning a journey',page:50,parts:[{title:'Vocabulary and grammar practice',page:51},{title:'Icebreaker or game',page:53},{title:'Listening and speaking',page:54}]};
+ const plan=planChapterLesson(section,[50,51,52,53,54,55],false);
+ assert.equal(plan.listen,54);
+ assert.equal(plan.keepGame,true);
+ assert.deepEqual(plan.extensions,[50,51,52,55]);
+ assert.equal(planChapterLesson(section,[50,51,52,53,54],true).keepGame,false);
+ assert.equal(planChapterLesson({...section,parts:[]},[50,51,52,53,54],false),null);
 });

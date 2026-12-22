@@ -1,4 +1,4 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=student-book-pair-1';
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-practice-1';
 import {fileBytes} from './exam-api.js';
 import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=student-book-pair-1';
 
@@ -31,7 +31,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
   observer=new doc.defaultView.MutationObserver(()=>{if(!viewer.isConnected)dispose();});
   observer.observe(doc.body,{childList:true,subtree:true});
   if(flow){
-   const [cover,sections]=await Promise.all([pdf.getPage(1),outline()]);
+   const [cover,sections]=await Promise.all([pdf.getPage(1),outline(flow.lessonEdition)]);
    if(disposed)return;
    const size=cover.getViewport({scale:1});
    const pages=Array.from({length:pdf.numPages},()=>{
@@ -48,7 +48,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
    const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
    const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout,{
-    level:flow.level,kind:flow.kind,
+    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,
     readText:async number=>asText((await (await pdf.getPage(number)).getTextContent()).items)
    }):baseLayout;
    const pageMap={
@@ -175,19 +175,22 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    if(!chapterSelect||!chapters.length)return;
    chapterSelect.value=String(chapters.findLast(chapter=>chapter.page<=page)?.page||1);
   };
-  async function outline(){
+  async function outline(includeParts=false){
    const sections=[{title:'Start of book',page:1}];
    try{
     const entries=await pdf.getOutline();
-    const targets=await Promise.all((entries||[]).filter(entry=>entry.dest).map(async entry=>{
+    async function targetFor(entry){
      try{
       const destination=Array.isArray(entry.dest)?entry.dest:await pdf.getDestination(entry.dest);
       if(!destination)return null;
       const reference=destination[0];
       const index=Number.isInteger(reference)?reference:await pdf.getPageIndex(reference);
-      return {title:entry.title,page:index+1};
+      const target={title:entry.title,page:index+1};
+      if(includeParts&&entry.items?.length)target.parts=(await Promise.all(entry.items.map(targetFor))).filter(Boolean);
+      return target;
      }catch{return null;}
-    }));
+    }
+    const targets=await Promise.all((entries||[]).filter(entry=>entry.dest).map(targetFor));
     for(const target of targets){
      if(target&&target.page>1&&target.page<=pdf.numPages&&!sections.some(entry=>entry.page===target.page))sections.push(target);
     }

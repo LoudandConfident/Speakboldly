@@ -3,7 +3,7 @@ import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coa
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=student-book-pair-1';
+import {renderPdf} from './portal-document.js?v=chapter-practice-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=student-book-pair-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-practice-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -331,7 +331,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   materials.setAttribute('aria-haspopup','dialog');
   materials.onclick=()=>{setContents(false);openTool('glossary',materials);};
   primary.append(materials);
-  const audio=button('Audio','book-preview-tab');
+ const audio=button('Listening','book-preview-tab');
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
   header.append(primary);
@@ -344,7 +344,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   showWorkbook(Boolean(item.book.openActivity));
  }
  function openCurrentAudio(trigger){
-  const controls=[...main.querySelectorAll('.book-inline-listen')];
+  const controls=[...main.querySelectorAll('.book-recorded-play,.book-inline-listen')];
   const current=controls.find(control=>{
    const rect=control.getBoundingClientRect();
    return rect.top>=header.offsetHeight&&rect.bottom<doc.defaultView.innerHeight&&rect.width>0;
@@ -642,8 +642,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,flow:{level,preview,paginate:true,spreadGuide:true,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
-    layout:createEditionLayout(doc,level,item.book.lessons,{visuals:true,
+   signal,flow:{level,preview,paginate:true,spreadGuide:true,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+    layout:item.book.lessonEdition?null:createEditionLayout(doc,level,item.book.lessons,{visuals:true,
      makeAudio:(name,transcript,track,accent)=>audioControl(name,null,()=>transcript,track,accent)
     })},initialPage:item.book.initialPage,
    decoratePage:decorateListening,

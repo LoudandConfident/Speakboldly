@@ -1,3 +1,5 @@
+import {createChapterLesson} from './book-lesson-flow.js?v=chapter-practice-1';
+
 const levelFourChapters = [
  ['level-four-0','Career choices','Suggest a low-risk way to try a different job.','Second conditional'],
  ['level-four-3','News and information','Check a claim before sharing it.','Modals of possibility and deduction'],
@@ -24,7 +26,7 @@ function chapterPhoto(title,number){
  return themes.find(([pattern])=>pattern.test(title))?.[1]||['level-four-review','2','level-four-2'][number%3];
 }
 
-export function addBookChapterGuides(doc, layout, {level,kind,readText}){
+export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdition=false}){
  const chapters=[], pages=[], hydrate=new Map();
  const activity=kind==='Activity Book';
  for(const [index,section] of layout.sections.entries()){
@@ -74,7 +76,19 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText}){
     for(const [index,detail] of details.entries())if(detail)values[index].textContent=detail;
    });
   }
-  pages.push(...layout.pages.slice(section.page-1,end));
+  const original=layout.pages.slice(section.page-1,end);
+  const lesson=match&&lessonEdition&&createChapterLesson(doc,section,original.map(leaf=>Number(leaf.dataset.sourcePage)),{
+   readText,level,lastChapter:!layout.sections[index+1]?.title.match(/^(?:Chapter\s+)?\d{1,2}[.\s:–-]+/i)
+  });
+  if(!lesson){pages.push(...original);continue;}
+  const source=number=>original[number-section.page];
+  const {plan}=lesson;
+  pages.push(lesson.reading);
+  hydrate.set(pages.length,lesson.read);
+  pages.push(source(plan.listen),lesson.speaking);
+  hydrate.set(pages.length,lesson.speak);
+  pages.push(...plan.extensions.map(source));
+  if(plan.keepGame)pages.push(source(plan.game));
  }
  return {sections:chapters,pages,hydrate};
 }

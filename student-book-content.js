@@ -74,6 +74,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,sections,companions,lessons,listeningPages:listening,load,readRecording,loadActivity,
+  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,sections,companions,lessons,listeningPages:listening,load,readRecording,loadActivity,
    recordedAccents:track=>Object.keys(tracks[track]||{})}};
 }
