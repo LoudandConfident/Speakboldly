@@ -322,3 +322,8 @@ html body .learning-document-viewer.enrolled-reading .learning-document-viewer-b
   width:calc(100vw - 12px)!important;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px)!important;
  }
 }
+
+#assessment-dialog,
+#assessment[data-view] #placement-form {
+ background:#fff url('/document-templates/session-whiteboard.png') repeat 0 0/640px;
+}

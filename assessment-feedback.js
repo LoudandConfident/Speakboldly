@@ -1,6 +1,6 @@
-import {questions} from './placement-questions.js?v=balanced-v4';
+import {questions} from './placement-questions.js?v=placement-review-5';
 import {placementCorrections} from './placement-scoring.js?v=balanced-v3';
-import {placementExplanations} from './placement-explanations.js?v=mistake-explanations-1';
+import {placementExplanations} from './placement-explanations.js?v=placement-review-5';
 import {learnerQuestions,learnerProfiles} from './learner-profile-data.js?v=short-shuffled-v2';
 export const ASSESSMENT_CAUTION='These are hypothetical starting points based only on your answers—not a diagnosis or a complete assessment. A spoken SB placement test can check them more accurately.';
 export function placementFeedback(answers){

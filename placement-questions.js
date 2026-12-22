@@ -1,4 +1,4 @@
-export const TEST_VERSION = "speak-boldly-balanced-50-v4";
+export const TEST_VERSION = "speak-boldly-balanced-50-v5";
 export const QUESTION_ORDER = "mixed";
 // Original Speak Boldly questions. Difficulty labels are editorial estimates.
 export const questions = [
@@ -64,12 +64,12 @@ export const questions = [
     "difficulty": "A2",
     "skill": "grammar",
     "focus": "past simple",
-    "question": "We _____ the museum last Saturday.",
+    "question": "The class _____ at nine yesterday morning.",
     "options": [
-      "have visit",
-      "visited",
-      "visit",
-      "visiting"
+      "has start",
+      "started",
+      "starts",
+      "starting"
     ]
   },
   {
@@ -106,12 +106,12 @@ export const questions = [
     "difficulty": "C1",
     "skill": "vocabulary",
     "focus": "precision and nuance",
-    "question": "The evidence is promising but not yet _____. We cannot draw a firm conclusion.",
+    "question": "The directions looked clear at first, but “turn by the bank” was _____ because the street had two banks.",
     "options": [
-      "redundant",
-      "interchangeable",
-      "conclusive",
-      "incidental"
+      "decisive",
+      "unanimous",
+      "ambiguous",
+      "obsolete"
     ]
   },
   {
@@ -274,12 +274,12 @@ export const questions = [
     "difficulty": "C1",
     "skill": "grammar",
     "focus": "modal perfect passive for an unreal past",
-    "question": "The breach was entirely avoidable: had the warning been acted on, confidential records _____.",
+    "question": "Had the organiser checked the address, the invitations _____ to the wrong venue.",
     "options": [
-      "would not disclose",
-      "would not have been disclosed",
-      "had not been disclosed",
-      "will not have been disclosed"
+      "would not send",
+      "would not have been sent",
+      "had not been sent",
+      "will not have been sent"
     ]
   },
   {
@@ -442,12 +442,12 @@ export const questions = [
     "difficulty": "A2",
     "skill": "vocabulary",
     "focus": "health",
-    "question": "I have a headache. I need to _____ for a while.",
+    "question": "You look tired after the long walk. Sit here and _____ for a few minutes.",
     "options": [
       "rest",
-      "invite",
-      "repair",
-      "deliver"
+      "borrow",
+      "deliver",
+      "invite"
     ]
   },
   {
@@ -624,7 +624,7 @@ export const questions = [
     "difficulty": "A2",
     "skill": "grammar",
     "focus": "future plans",
-    "question": "We are _____ visit our cousins next weekend.",
+    "question": "We saved enough money, and we are _____ take a short trip next month.",
     "options": [
       "go to",
       "going",
@@ -652,7 +652,7 @@ export const questions = [
     "difficulty": "B1",
     "skill": "grammar",
     "focus": "relative clauses",
-    "question": "The woman _____ lives next door is a doctor.",
+    "question": "I asked the colleague _____ wrote the email to forward it to me.",
     "options": [
       "where",
       "who",
@@ -694,11 +694,11 @@ export const questions = [
     "difficulty": "C1",
     "skill": "grammar",
     "focus": "formal passive reporting",
-    "question": "The missing documents are believed _____ during the move last month.",
+    "question": "The original recording is believed _____ during last week’s transfer.",
     "options": [
       "to be losing",
       "having lost",
-      "that they lost",
+      "that it lost",
       "to have been lost"
     ]
   }

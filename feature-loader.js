@@ -3,7 +3,7 @@ export function initializeFeatureLoader(doc,win){
 
  const groups={
   'students-portal':['./learning-hub-entry.js?v=twister-daily-1'],
-  'assessment':['./placement-assessment.js?v=brief-personal-2'],
+  'assessment':['./placement-assessment.js?v=placement-review-5'],
   'reviews':['./reviews.js?v=ready-hub-1'],
   'daily-quote':['./home-gallery.js?v=ready-hub-1'],
   'learner-profile':['./learner-profile.js?v=brief-personal-2'],
@@ -26,7 +26,7 @@ export function initializeFeatureLoader(doc,win){
  let adminPending=null;
  async function ensureAdmin(){if(adminReady)return true;if(!adminPending)adminPending=optional('./admin-portal.js?v=dashboard-client-colors-1','Instructor dashboard').then(ok=>{adminReady=ok;adminPending=null;return ok;});return adminPending;}
  doc.addEventListener('click',async event=>{const button=event.target.closest?.('[data-portal-area="admin"]');if(!button||adminReady)return;event.preventDefault();event.stopImmediatePropagation();if(await ensureAdmin()&&win.location.hash.startsWith('#students-portal'))button.click();},true);
- async function assessment(){const root=doc.getElementById('assessment');if(!root)return;if(pending.has('assessment'))return;const note=markLoading(root,'assessment');const task=import('./placement-assessment.js?v=brief-personal-2');pending.set('assessment',task);try{await task;note.remove();}catch{pending.delete('assessment');note.className='';note.textContent='We couldn’t load your assessment just now. Check your connection and try again. ';const retry=doc.createElement('button');retry.type='button';retry.className='button light small';retry.textContent='Try again';retry.onclick=()=>{note.remove();assessment();};note.append(retry);}finally{delete note.dataset.loading;reveal(root);}}
+ async function assessment(){const root=doc.getElementById('assessment');if(!root)return;if(pending.has('assessment'))return;const note=markLoading(root,'assessment');const task=import('./placement-assessment.js?v=placement-review-5');pending.set('assessment',task);try{await task;note.remove();}catch{pending.delete('assessment');note.className='';note.textContent='We couldn’t load your assessment just now. Check your connection and try again. ';const retry=doc.createElement('button');retry.type='button';retry.className='button light small';retry.textContent='Try again';retry.onclick=()=>{note.remove();assessment();};note.append(retry);}finally{delete note.dataset.loading;reveal(root);}}
  doc.addEventListener('assessment-open',assessment);
 
  async function load(){const key=win.location.hash.slice(1).split('/')[0],modules=groups[key];if(key==='assessment'){void assessment();return;}if(key==='students-portal'&&/^#students-portal\/teacher(?:\/french)?$/.test(win.location.hash))void ensureAdmin();if(!modules||pending.has(key))return;const root=doc.getElementById(key);if(!root)return;const spinner=markLoading(root,'page');const buttons=key==='students-portal'?[...root.querySelectorAll('[data-portal-area]')]:[];buttons.forEach(b=>b.disabled=true);

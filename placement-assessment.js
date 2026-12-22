@@ -1,19 +1,20 @@
-import {placementFeedback,addBriefPriorities,renderPlacementReview} from './assessment-feedback.js?v=brief-personal-1';
+import {placementFeedback,addBriefPriorities,renderPlacementReview} from './assessment-feedback.js?v=placement-review-5';
 import {createPlacementBookingRemark} from './placement-booking-remark.js?v=personalised-placement-1';
 import {CEFR_LEVELS} from './cefr-levels.js';
 import {practiceForLevel} from './assessment-guidance.js?v=bold-blog-simple-results';
 import {addResultImageButton,addResultBranding} from './result-image.js?v=two-line-footer-1';
-import { questions, TEST_VERSION } from './placement-questions.js?v=balanced-v4';
-import {placementExplanations} from './placement-explanations.js?v=mistake-explanations-1';
+import { questions, TEST_VERSION } from './placement-questions.js?v=placement-review-5';
+import {placementExplanations} from './placement-explanations.js?v=placement-review-5';
 import { scoreAnswers, placementCorrections } from './placement-scoring.js?v=balanced-v3';
 
 import { ASSESSMENT_DURATION_MS, remainingSeconds, formatTime } from './assessment-time.js';
 const $=s=>document.querySelector(s);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const form=$('#placement-form'),storageKey='speak-boldly-'+TEST_VERSION;let locked=false,testPage=0,deadline=null,timerInterval=null;
-const draftKey=storageKey+'-draft-v1';let draftRestored=false;
+const draftKey=storageKey+'-draft-v1';
+const pendingDeliveryKey=storageKey+'-delivery';let draftRestored=false;
 const pageSize=10,pageCount=Math.ceil(questions.length/pageSize);
-form.innerHTML='<div class="placement-participant"><p class="demo-note">Grammar and vocabulary, with mixed difficulty throughout. Press Submit to see your estimated CEFR range. </p></div><div class="test-submit-bar"><span id="assessment-timer" class="assessment-timer" role="timer" aria-label="Time remaining">20:00 remaining</span><span id="answered-count">0 / '+questions.length+' answered</span><button class="button" type="submit">Submit my answers</button></div>'+questions.map(q=>'<fieldset class="placement-question"><legend>'+q.number+'. '+escape(q.question)+'</legend>'+q.options.map((option,j)=>'<label><input type="radio" name="q'+q.number+'" value="'+j+'"> '+String.fromCharCode(97+j)+') '+escape(option)+'</label>').join('')+'</fieldset>').join('')+'<div class="test-pager"><button type="button" class="button light" id="test-prev">Previous</button><span id="test-page-label"></span><button type="button" class="button light" id="test-next">Next</button></div><p class="demo-note">Original Speak Boldly assessment · Grammar and vocabulary.</p><button class="button" type="submit">Submit my answers</button>';
+form.innerHTML='<div class="placement-participant"><p class="demo-note">Grammar and vocabulary, with mixed difficulty throughout. Press Submit to see your estimated CEFR range. A corrected copy is sent to the Speak Boldly instructor. </p></div><div class="test-submit-bar"><span id="assessment-timer" class="assessment-timer" role="timer" aria-label="Time remaining">20:00 remaining</span><span id="answered-count">0 / '+questions.length+' answered</span><button class="button" type="submit">Submit my answers</button></div>'+questions.map(q=>'<fieldset class="placement-question"><legend>'+q.number+'. '+escape(q.question)+'</legend>'+q.options.map((option,j)=>'<label><input type="radio" name="q'+q.number+'" value="'+j+'"> '+String.fromCharCode(97+j)+') '+escape(option)+'</label>').join('')+'</fieldset>').join('')+'<div class="test-pager"><button type="button" class="button light" id="test-prev">Previous</button><span id="test-page-label"></span><button type="button" class="button light" id="test-next">Next</button></div><p class="demo-note">Original Speak Boldly assessment · Grammar and vocabulary.</p><button class="button" type="submit">Submit my answers</button>';
 const fields=[...form.querySelectorAll('.placement-question')];
 const submitNotice=document.createElement('p');submitNotice.id='placement-submit-notice';submitNotice.setAttribute('role','status');submitNotice.setAttribute('aria-live','polite');form.append(submitNotice);
 const confirmation=document.createElement('section');confirmation.id='placement-submit-confirmation';confirmation.hidden=true;confirmation.setAttribute('aria-label','Confirm placement test submission');confirmation.style.cssText='padding:20px;margin:20px 0;border:1px solid #193c32;border-radius:12px;background:#edf0e6';
@@ -66,6 +67,33 @@ function finish(record){
  addResultImageButton(document,window,result,'Speak Boldly — English assessment');
  locked=true;confirmation.hidden=true;submitNotice.textContent='Assessment submitted. Your results are below.';removeAssessmentDraft();clearInterval(timerInterval);timerInterval=null;form.querySelectorAll('input,button').forEach(e=>{if(!['test-prev','test-next'].includes(e.id))e.disabled=true;});renderPage();const viewResults=document.createElement('button');viewResults.id='placement-view-results';viewResults.type='button';viewResults.className='button light';viewResults.textContent='View results';viewResults.onclick=()=>result.scrollIntoView({behavior:'smooth'});form.querySelector('.test-submit-bar').append(viewResults);return record;
 }
+function placementBrowserId(){
+ const key='speak-boldly-placement-browser';
+ try{const previous=localStorage.getItem(key);if(previous)return previous;const id=crypto.randomUUID();localStorage.setItem(key,id);return id;}
+ catch{return crypto.randomUUID();}
+}
+function correctionsDelivery(record){
+ const result=$('#placement-result'),panel=document.createElement('p'),send=document.createElement('button');
+ panel.setAttribute('role','status');send.type='button';send.className='button light';send.textContent='Retry sending corrected copy';
+ result.append(panel,send);
+ const data={action:'placementCorrectionSubmit',version:record.version,requestId:record.attemptId,answers:record.answers,browserId:record.browserId};
+ async function deliver(){
+  send.hidden=true;panel.textContent='Sending the corrected copy to Speak Boldly…';
+  try{
+   const endpoint=$('#client-sheet-connect')?.elements.endpoint.defaultValue;
+   const response=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data),signal:AbortSignal.timeout(35000)});
+   const receipt=await response.json();
+   if(!response.ok||receipt.ok!==true||receipt.status!=='sent')throw Error('Delivery is unconfirmed');
+   try{sessionStorage.removeItem(pendingDeliveryKey);}catch{}
+   panel.textContent='Corrected copy sent to Speak Boldly.';
+  }catch{
+   panel.textContent='Your result is saved on this tab. Delivery of the corrected copy is unconfirmed.';
+   send.hidden=false;
+  }
+ }
+ send.onclick=deliver;
+ void deliver();
+}
 function submitAssessment(timedOut=false,confirmed=false){
  if(locked){$('#placement-result').scrollIntoView({behavior:'smooth'});return;}
  if(deadline===null){startAssessment();if(deadline===null){submitNotice.textContent='Please reopen the placement test to start its timer. Your current choices are still here.';return;}}
@@ -74,8 +102,10 @@ function submitAssessment(timedOut=false,confirmed=false){
  // A confirmation dialog can remain open past the deadline.
  const autoSubmitted=timedOut||remainingSeconds(deadline)===0;
  const answers=collectAnswers();
- const record={version:TEST_VERSION,attemptId:globalThis.crypto?.randomUUID?.()||'placement-'+Date.now()+'-'+Math.random().toString(36).slice(2),answers,answered:Object.keys(answers).length,submittedAt:new Date().toISOString(),consent:false,emailStatus:'disabled'};
+ const record={version:TEST_VERSION,attemptId:globalThis.crypto?.randomUUID?.()||'placement-'+Date.now()+'-'+Math.random().toString(36).slice(2),answers,answered:Object.keys(answers).length,submittedAt:new Date().toISOString(),browserId:placementBrowserId()};
  try{finish(record);}catch{saveAssessmentDraft();submitNotice.textContent='Your result could not finish displaying. Your answers are still here. Please try Submit again.';return;}
+ try{sessionStorage.setItem(pendingDeliveryKey,JSON.stringify(record));}catch{}
+ correctionsDelivery(record);
  $('#assessment-timer').textContent=autoSubmitted?'Time is up — answers submitted':'Assessment submitted';
  if(document.querySelector('#assessment-dialog')?.open || window.location.hash==='#assessment')$('#placement-result').scrollIntoView({behavior:'smooth'});
 }
@@ -84,3 +114,9 @@ form.addEventListener('submit',e=>{e.preventDefault();submitAssessment();});
 form.addEventListener('click',e=>{if(deadline!==null&&!locked&&remainingSeconds(deadline)===0){e.preventDefault();tickTimer();}},true);
 
 startAssessment();renderPage();
+if(document.querySelector('#assessment-dialog')?.open || window.location.hash==='#assessment'){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(pendingDeliveryKey)||'null');
+  if(saved?.version===TEST_VERSION&&!locked){finish(saved);correctionsDelivery(saved);}
+ }catch{}
+}
