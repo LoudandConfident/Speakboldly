@@ -1,4 +1,4 @@
-import {migrateReportValues,prefillStudentReport} from './report-style.js?v=report-layout-2027-1';
+import {migrateReportValues,prefillStudentReport} from './report-style.js?v=report-type-2027-1';
 import {finishSentReport} from './report-send-complete.js?v=success-return-1';
 import {fitReportInput,reportPageScale} from './report-field-fit.js?v=centered-small-report';
 import {studentDocumentFilename} from './student-document-filenames.js';
@@ -29,8 +29,8 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
  const syncNotice=doc.createElement('p');syncNotice.className='demo-note';syncNotice.setAttribute('role','status');section.append(syncNotice);
  function read(key,fallback){try{const value=JSON.parse(doc.defaultView.localStorage.getItem(key)||'null');return value||fallback;}catch{return fallback;}}
  function save(key,value){doc.defaultView.localStorage.setItem(key,JSON.stringify(value));}
- async function bytes(url){const response=await fetch(new URL(url+(url.includes('?')?'&':'?')+'v=report-layout-2027-1',doc.baseURI));if(!response.ok)throw new Error('The PDF template could not be loaded. Please try again.');return new Uint8Array(await response.arrayBuffer());}
- async function getCatalog(){if(catalog)return catalog;const response=await fetch(new URL('./document-templates/templates.json?v=report-layout-2027-1',doc.baseURI));if(!response.ok)throw new Error('Document templates could not load.');catalog=await response.json();for(const template of Object.values(catalog)){const url=new URL(template.url,doc.baseURI);url.searchParams.set('v','report-layout-2027-1');template.url=url.href;}return catalog;}
+ async function bytes(url){const response=await fetch(new URL(url+(url.includes('?')?'&':'?')+'v=report-type-2027-1',doc.baseURI));if(!response.ok)throw new Error('The PDF template could not be loaded. Please try again.');return new Uint8Array(await response.arrayBuffer());}
+ async function getCatalog(){if(catalog)return catalog;const response=await fetch(new URL('./document-templates/templates.json?v=report-type-2027-1',doc.baseURI));if(!response.ok)throw new Error('Document templates could not load.');catalog=await response.json();for(const template of Object.values(catalog)){const url=new URL(template.url,doc.baseURI);url.searchParams.set('v','report-type-2027-1');template.url=url.href;}return catalog;}
  function setValue(name,value){values[name]=value;for(const input of inputs.get(name)||[]){if(input.value!==value)input.value=value;fitReportInput(input);}}
  function inputFor(field){const input=doc.createElement(field.multiline?'textarea':'input');if(!field.multiline)input.type='text';else{input.rows=3;input.wrap='soft';}input.name=field.name;input.maxLength=field.maxLength;input.value=values[field.name]||'';input.setAttribute('aria-label',field.label);input.autocomplete='off';input.spellcheck=true;input.oninput=()=>setValue(field.name,input.value);if(!inputs.has(field.name))inputs.set(field.name,[]);inputs.get(field.name).push(input);return input;}
  function setMode(showFields){easy=showFields;pages.hidden=easy;fieldList.hidden=!easy;zoom.closest('label').hidden=easy;mode.textContent=easy?'PDF view':'Edit fields';if(!easy)for(const input of pages.querySelectorAll('.teacher-pdf-overlay'))fitReportInput(input);}

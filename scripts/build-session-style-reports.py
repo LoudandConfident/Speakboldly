@@ -1,4 +1,5 @@
-"""Regenerate the editable Progress and Final Exam report PDFs and their editor field positions."""
+"""Regenerate the editable reports. Requires ReportLab and Noto Serif Regular."""
+from argparse import ArgumentParser
 from pathlib import Path
 import json
 
@@ -26,6 +27,9 @@ sand = HexColor('#f1e9d6')
 dark = HexColor('#254c40')
 pdfmetrics.registerFont(TTFont('SBText', str(assets / 'DMSans-Regular.ttf')))
 pdfmetrics.registerFont(TTFont('SBBold', str(assets / 'DMSans-Bold.ttf')))
+parser = ArgumentParser(description=__doc__)
+parser.add_argument('--title-font', type=Path, default=Path('/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf'))
+pdfmetrics.registerFont(TTFont('SBTitle', str(parser.parse_args().title_font)))
 
 
 def report(kind):
@@ -47,6 +51,13 @@ def report(kind):
         c.setFillColor(color)
         c.drawString(x, H - top - size, value)
 
+    def report_heading(subtitle, background, foreground, secondary):
+        box(LEFT, 91, WIDTH, 77, background)
+        c.setFont('SBTitle', 33)
+        c.setFillColor(foreground)
+        c.drawString(LEFT + 17, H - 132, title)
+        text(subtitle, LEFT + 18, 143, 11, secondary)
+
     def box(x, top, width, height, fill, border=None, radius=7):
         c.setFillColor(fill)
         c.setStrokeColor(border or fill)
@@ -57,7 +68,7 @@ def report(kind):
         old = fields[name]
         if label:
             old['label'] = label
-        text(old['label'], x, top, 9.5, bold=True)
+        text(old['label'], x, top, 11, bold=True)
         y = top + 16
         box(x, y, width, height, fill, rule, 4)
         padding = 4
@@ -75,15 +86,13 @@ def report(kind):
 
     def section(label, top, fill=sage, color=ink):
         box(LEFT, top, WIDTH, 25, fill)
-        text(label, LEFT + 11, top + 4, 12, color, True)
+        text(label, LEFT + 11, top + 3, 13, color, True)
 
     text('Speak Boldly', LEFT + 45, 44, 12, bold=True)
     text('English Language Coaching', LEFT + 45, 61, 9, muted)
 
     if kind == 'progress':
-        box(LEFT, 91, WIDTH, 77, sage)
-        text(title, LEFT + 17, 103, 25, bold=True)
-        text('Skills, progress and next steps', LEFT + 18, 140, 11, muted)
+        report_heading('Skills, progress and next steps', sage, ink, muted)
         columns('p1_Student information_Student name', 'p1_Student information_Age / Level', 184, 25)
         columns('p1_Student information_Course / Program', 'p1_Student information_Session date', 237, 25)
         section('Skill development', 292)
@@ -95,9 +104,7 @@ def report(kind):
         field('Comments_Areas for improvement', LEFT, 622, WIDTH, 45)
         field('Comments_Next steps', LEFT, 696, WIDTH, 51)
     else:
-        box(LEFT, 91, WIDTH, 77, dark)
-        text(title, LEFT + 17, 103, 25, white, True)
-        text('Assessment result and coach feedback', LEFT + 18, 140, 11, white)
+        report_heading('Assessment result and coach feedback', dark, white, white)
         field('Student name', LEFT, 184, WIDTH * .64, 27)
         field('Current level', LEFT + WIDTH * .64 + GAP, 184, WIDTH * .36 - GAP, 27)
         box(LEFT - 7, 231, WIDTH + 14, 61, sand)
