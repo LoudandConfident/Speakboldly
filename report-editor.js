@@ -1,15 +1,16 @@
 import {submissionReturnUrl} from './submission-success.js';
 import {initializeClientNotes} from './client-notes.js?v=calendar-free-appointment-1';
-import {readReportTab} from './report-tabs.js?v=calendar-notes-1';
-import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=shared-sheet-connection-1';
+import {readReportTab} from './report-tabs.js?v=report-layout-2027-1';
+import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=report-layout-2027-1';
 import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=shared-sheet-connection-1';
 const status=document.querySelector('#report-tab-status'),back=document.querySelector('#report-tab-return');
 const payload=readReportTab(window);
+function reportClientLabel(client){return [client.name,client.level==null?'':(/^\d+$/.test(String(client.level))?'Level '+client.level:client.level),client.email].filter(Boolean).join(' · ');}
 if(!payload){status.textContent='Open a client’s report from Authorize in the teacher dashboard.';back.hidden=false;}
 else{
  window.opener=null;
  try{sessionStorage.setItem('speak-boldly-report-return-v1',String(Date.now()));}catch{}
- const freeform=payload.type==='notes'||payload.type==='actionplan';const title=freeform?(payload.type==='actionplan'?'Action plan':'Session notes'):DOCUMENT_TEMPLATES[payload.type].title;document.title=title+' — '+payload.client.name+' — Speak Boldly';document.querySelector('#report-tab-client').textContent=payload.client.name+' · '+payload.client.email;
+ const freeform=payload.type==='notes'||payload.type==='actionplan';const title=freeform?(payload.type==='actionplan'?'Action plan':'Session notes'):DOCUMENT_TEMPLATES[payload.type].title;document.title=title+' — '+payload.client.name+' — Speak Boldly';document.querySelector('#report-tab-client').textContent=reportClientLabel(payload.client);
  let active=true,client=payload.client;
  const returnUrl=submissionReturnUrl(window,(payload.appMode?'./instructor.html#students-portal/teacher':'./#students-portal/teacher'));if(returnUrl){back.href=returnUrl;back.textContent='←';back.setAttribute('aria-label','Back to instructor dashboard');back.hidden=false;document.documentElement.classList.add('instructor-report');}
  const endpoint=document.querySelector('#client-sheet-connect').elements.endpoint;endpoint.defaultValue=payload.endpointDefault;
@@ -20,7 +21,7 @@ else{
   if(clientSheetConnected()){
    const [clients,calendar]=await Promise.all([loadClientsFromSheet(),payload.type==='notes'?loadSheetSessions().catch(()=>null):null]);
    const current=clients.find(item=>item.id===client.id);if(!current)throw new Error('This client is no longer in the connected sheet. Return to the dashboard and refresh students.');client=current;
-   document.querySelector('#report-tab-client').textContent=client.name+' · '+client.email;
+   document.querySelector('#report-tab-client').textContent=reportClientLabel(client);
    if(Array.isArray(calendar?.classes)){
     const sessions=calendar.classes.filter(item=>item.clientId===client.id&&item.reminderStatus!=='cancelled');
     sessionNumbers=sessions.filter(item=>item.program!=='Free session').map(item=>Number(item.number));

@@ -5,6 +5,9 @@ export function openClientReportTab(win,type,client,endpointDefault='',appointme
  const token=win.crypto.randomUUID(),key=REPORT_TAB_PREFIX+token;
  const appMode=new URL(win.location.href).pathname.endsWith('/instructor.html');
  const payload={type,returnUrl:win.location.href,client:{id:client.id,name:client.name,email:client.email},endpointDefault,createdAt:Date.now()};
+ if(type==='progress'||type==='final'){
+  for(const key of ['level','program'])if(client[key]!=null)payload.client[key]=client[key];
+ }
  if(type==='notes'&&appointment){
   const number=Number(appointment.number);
   if(!Number.isInteger(number)||number<1||number>9999)throw new Error('This appointment needs a valid session number.');
