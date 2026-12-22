@@ -26,6 +26,6 @@ test('every report template uses Session Notes paper and dark green field text',
   const pdf=await PDFDocument.load(readFileSync(new URL(template.url,import.meta.url)));
   assert.match(pdf.getKeywords(),/sb-session-notes-report-v2/);
   const field=pdf.getForm().getTextField(template.pages[0].fields[0].name);
-  assert.match(field.acroField.getDefaultAppearance(),/0\.098/);
+  assert.match(field.acroField.getDefaultAppearance(),/(?:^|\s)0?\.098\d*\s+0?\.235\d*\s+0?\.196\d*\s+rg\b/);
  }
 });

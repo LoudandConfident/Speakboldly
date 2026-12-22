@@ -36,6 +36,7 @@ def report(kind):
     c = canvas.Canvas(str(assets / f'{kind}-report.pdf'), pagesize=A4, invariant=True)
     c.setTitle(title)
     c.setAuthor('Speak Boldly')
+    c.setKeywords('sb-session-notes-report-v2')
     c.setFillColor(white)
     c.rect(0, 0, W, H, fill=1, stroke=0)
     c.drawImage(str(assets / 'session-whiteboard.png'), 0, 0, W, H, mask='auto')
