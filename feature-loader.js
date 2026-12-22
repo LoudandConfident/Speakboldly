@@ -2,7 +2,7 @@
 export function initializeFeatureLoader(doc,win){
 
  const groups={
-  'students-portal':['./learning-hub-entry.js?v=chapter-practice-1'],
+  'students-portal':['./learning-hub-entry.js?v=chapter-practice-2'],
   'assessment':['./placement-assessment.js?v=placement-review-5'],
   'reviews':['./reviews.js?v=ready-hub-1'],
   'daily-quote':['./home-gallery.js?v=ready-hub-1'],

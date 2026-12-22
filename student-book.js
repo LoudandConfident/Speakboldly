@@ -3,7 +3,7 @@ import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coa
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=chapter-practice-1';
+import {renderPdf} from './portal-document.js?v=chapter-practice-2';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-practice-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-practice-2',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -254,7 +254,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     objectUrl=url;
     loading.remove();
     void renderPdf(doc,workbookShell,pdf.url,{
-     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,cover:createSeriesCover(doc,item.book.series,true)},
+     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,cover:createSeriesCover(doc,item.book.series,true)},
      decoratePage:(page,leaf,read)=>decorateListening(page,leaf,read,null,true),
      onNavigation:(entries,navigate,_texts,reopen)=>{
       restore=reopen;
@@ -642,7 +642,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   renderPdf(doc,pageArea,source.url,{
-   signal,flow:{level,preview,paginate:true,spreadGuide:true,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+   signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
     layout:item.book.lessonEdition?null:createEditionLayout(doc,level,item.book.lessons,{visuals:true,
      makeAudio:(name,transcript,track,accent)=>audioControl(name,null,()=>transcript,track,accent)
     })},initialPage:item.book.initialPage,

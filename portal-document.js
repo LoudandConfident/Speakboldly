@@ -1,4 +1,4 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-practice-1';
+import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=chapter-practice-2';
 import {fileBytes} from './exam-api.js';
 import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=student-book-pair-1';
 
@@ -34,11 +34,12 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    const [cover,sections]=await Promise.all([pdf.getPage(1),outline(flow.lessonEdition)]);
    if(disposed)return;
    const size=cover.getViewport({scale:1});
+   const ratio=flow.a4?210/297:size.width/size.height;
    const pages=Array.from({length:pdf.numPages},()=>{
     const leaf=doc.createElement('div');
     leaf.className='document-book-leaf book-flow-pdf-leaf';
-    leaf.style.aspectRatio=size.width+'/'+size.height;
-    leaf.style.setProperty('--book-page-ratio',String(size.width/size.height));
+    leaf.style.aspectRatio=String(ratio);
+    leaf.style.setProperty('--book-page-ratio',String(ratio));
     return leaf;
    });
    pages.forEach((leaf,index)=>{
@@ -74,7 +75,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     const board=doc.createElement('canvas');
     try{
      const pixelWidth=flow.paginate?Math.min(2400,Math.max(1350,leaf.clientWidth*doc.defaultView.devicePixelRatio*1.8)):0;
-     const read=await draw(number,board,pending.signal,flow.preview?3:1.55,pixelWidth);
+     const read=await draw(number,board,pending.signal,flow.preview?3:1.55,pixelWidth,flow.a4?ratio:0);
      if(disposed||pending.signal.aborted||!leaf.isConnected)return;
      leaf.replaceChildren(board);
      decoratePage?.(number,leaf,read);
@@ -219,13 +220,17 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     catch{if(disposed)return;}
    }
   }
-  async function draw(number,board,requestSignal,scale=1.55,pixelWidth=0){
+  async function draw(number,board,requestSignal,scale=1.55,pixelWidth=0,paperRatio=0){
    const item=await pdf.getPage(number);
    if(disposed||requestSignal?.aborted)return;
-   const viewport=item.getViewport({scale:pixelWidth?pixelWidth/item.getViewport({scale:1}).width:scale});
-   board.width=viewport.width;
-   board.height=viewport.height;
-   const paint=item.render({canvasContext:board.getContext('2d'),viewport});
+   const size=item.getViewport({scale:1});
+   const width=pixelWidth||size.width*scale;
+   const height=paperRatio?width/paperRatio:size.height*width/size.width;
+   const viewport=item.getViewport({scale:Math.min(width/size.width,height/size.height)});
+   board.width=Math.round(width);
+   board.height=Math.round(height);
+   const xOffset=(width-viewport.width)/2,yOffset=(height-viewport.height)/2;
+   const paint=item.render({canvasContext:board.getContext('2d'),viewport,transform:[1,0,0,1,xOffset,yOffset]});
    const cancel=()=>paint.cancel();
    requestSignal?.addEventListener('abort',cancel,{once:true});
    try{await paint.promise;}
@@ -239,7 +244,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     const [x,y]=label?viewport.convertToViewportPoint(label.transform[4],label.transform[5]):[];
     return {
      text:asText(items),
-     anchor:label?{left:100*x/viewport.width,top:100*(y-label.height*viewport.scale/2)/viewport.height}:null
+     anchor:label?{left:100*(x+xOffset)/width,top:100*(y+yOffset-label.height*viewport.scale/2)/height}:null
     };
    })();
   }
