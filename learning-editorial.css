@@ -340,3 +340,20 @@ html body .learning-document-viewer.enrolled-reading .learning-document-viewer-b
  #students-portal #portal-exercises .learning-document-grid{grid-template-columns:minmax(0,1fr)}
  .practice-listening{padding:10px 12px;margin-bottom:12px}
 }
+.studio-scene-cue,
+.studio-speaking-plan{
+ background:#eff3e9;
+ border-left:3px solid #77947c;
+ border-radius:0 8px 8px 0;
+ padding:10px 13px;
+ margin:8px 0 0;
+}
+.studio-speaking-plan{padding-inline-start:2.3rem}
+.studio-speaking-plan li+li{margin-top:4px}
+.studio-story-help{margin:4px 0 8px}
+.studio-story-help summary,.studio-writing-zone summary{cursor:pointer;font-weight:650}
+.studio-story-help ul{padding-inline-start:1.3rem}
+html body #students-portal #portal-studio .studio-writing-zone:not([open])>:not(summary){display:none}
+@media (max-width:600px){
+ .studio-scene-cue,.studio-speaking-plan{padding-block:8px;margin-block-start:5px}
+}

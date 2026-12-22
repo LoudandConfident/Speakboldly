@@ -27,6 +27,21 @@ export function storyEpisode(date){
  return {month,story,unlocked};
 }
 
+const speakingCues={
+ observatory:[
+  ['What makes the room seem empty even though someone has been there?','If you were Leila, would you open the cabinet or look for the person who lit the lantern?'],
+  ['Which two clues connect the staircase to the cabinet?','Why might the key point towards the sea? Give one possible explanation.'],
+  ['What do you notice about the number of flashes and the direction of the telescope?','Is the light a warning or an invitation? Give one detail to support your idea.'],
+  ['What can Leila see in the mirror that she cannot see in the room?','Who might have been keeping the light on? Use two earlier clues to explain your theory.']
+ ],
+ tram:[
+  ['What does Nadia hear and what is unusual about the tram?','If you were Nadia, would you get on? Explain what would make you hesitate.'],
+  ['What is unusual about the ticket and the tram’s route?','Why might the tram stop over the river? Give one possible explanation.'],
+  ['Who gets on the tram and what does she ask Nadia for?','Would you give the stranger the ticket? Explain what you would need to know first.'],
+  ['What happens when Nadia puts the ticket in the slot?','What might the glowing seed mean for the town? Use an earlier detail to support your explanation.']
+ ]
+};
+
 export function createMonthlyStory(doc){
  const win=doc.defaultView,{el,button}=studioElements(doc);
  const root=el('section',null,'studio-linked-flow studio-monthly-story');
@@ -69,8 +84,10 @@ export function createMonthlyStory(doc){
    control.disabled=i>unlocked;control.setAttribute('aria-pressed',String(i===week));nav.append(control);
   }
   const [title,first,second,cliffhanger,language]=story.episodes[week];
-  const brief=el('p',mode.value==='easy'?'Tell the main events in three or four sentences. Say what happened first, what changed and where the scene ended.':
-   'Give a concise synopsis that links the important events, explains what the characters may have inferred and signals the turning point. Keep facts separate from your interpretation.');
+  const hard=mode.value==='hard';
+  const cues=speakingCues[story.art][week];
+  const brief=el('p',hard?'Retell the events, then explain one theory using a detail from the story. Aim for 60–90 seconds.':
+   'Try three or four sentences. Use the plan below and speak for up to a minute.');
   content.append(el('p',story.genre+' · Week '+(week+1)+' of 4','studio-flow-counter'),el('h3',story.title),el('h4',title));
   const stage=el('div',null,'studio-cinematic-stage'),navigation=el('div',null,'studio-flow-nav');
   content.append(stage,navigation);
@@ -82,8 +99,10 @@ export function createMonthlyStory(doc){
     const figure=el('figure'),image=el('img');
     image.src='/images/studio/monthly/'+story.art+'-'+String(week*2+panel).padStart(2,'0')+'.webp';
     image.alt=description;
-    figure.append(image,el('figcaption',mode.value==='easy'?description:'Scene '+(panel+1)+' of 2'));
-    stage.append(figure);
+    figure.append(image,el('figcaption',description));
+    const notice=el('p',panel===0?cues[0]:cues[1],'studio-scene-cue');
+    notice.prepend(el('strong',panel===0?'Notice: ':'Say what you think: '));
+    stage.append(figure,notice);
     if(panel>0)navigation.append(button('Previous scene',()=>{panel--;showPanel();}));
     navigation.append(button(panel===0?'Next scene':'Continue to your summary',()=>{panel++;showPanel();}));
    }else{
@@ -104,17 +123,21 @@ export function createMonthlyStory(doc){
     resetAnnouncement='';
     recorder=createStudioRecorder(doc,{labels:['your story summary'],duration:mode.value==='easy'?60:180,
      beforeRecord:()=>music.pause(),onTranscript:text=>{answer.value=text;drafts.set(draftKey,text);},onRecord:()=>{result.textContent='Your spoken summary is ready to play.';}});
-    work.append(el('h4','Tell the story so far'),brief);
-    if(mode.value==='hard'){
-     const phrases=el('details');phrases.append(el('summary','Optional vocabulary'),el('p',language));work.append(phrases);
-    }
-    const writing=el('section',null,'studio-writing-zone');
-    writing.append(prompt,button('Review my written summary',()=>{
+    const plan=el('ol',null,'studio-speaking-plan');
+    for(const line of hard?['“At first, it seemed that …”','“The turning point came when …”','“One possible explanation is … because …”']:
+     ['“First, …”','“Then, …”','“At the end, …”','“I think …”'])plan.append(el('li',line));
+    const phrases=el('details',null,'studio-story-help');
+    const recap=el('ul');
+    for(const fact of [first,second,cliffhanger])recap.append(el('li',fact));
+    phrases.append(el('summary','Story clues & useful words'),recap,el('p',language),el('p',cues[1]));
+    work.append(el('h4','Tell the story so far'),brief,plan,phrases);
+    const writing=el('details',null,'studio-writing-zone');
+    writing.append(el('summary','Write or edit my notes'),prompt,button('Review my written summary',()=>{
      if(!answer.value.trim()){result.textContent='Write a few sentences first, or record your summary below.';answer.focus();return;}
      result.textContent='Read your summary once more. Keep the events in order and make the final moment clear.';
-    }),result);
+    }));
     const recording=el('section',null,'studio-recording-zone');recording.append(el('h5','Say your summary aloud'),recorder.root);
-    work.append(writing,recording);
+    work.append(recording,result,writing);
     stage.append(ending,work);
     navigation.append(button('Replay the scenes',()=>{resetAnnouncement='';panel=0;showPanel();}));
    }

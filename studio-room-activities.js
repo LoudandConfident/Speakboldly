@@ -2,7 +2,7 @@ import {createStudioConversation} from './studio-conversation.js?v=coaching-audi
 import {roleplayScenarios} from './studio-activities-data.js?v=coaching-audio-1';
 import {studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
 import {createShadowingFlow} from './studio-shadowing-flow.js?v=coaching-audio-1';
-import {createMonthlyStory} from './studio-monthly-story.js?v=room-layout-1';
+import {createMonthlyStory} from './studio-monthly-story.js?v=story-speaking-input-1';
 
 export function createRoomActivities(doc,room){
  if(room==='voice')return createShadowingFlow(doc);
