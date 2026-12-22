@@ -7,11 +7,11 @@ import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,PRACTICE_ACCESS_KEY} from './practice-zone.js?v=single-practice-folder-1';
 import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=dashboard-stories-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
-import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant} from './hub-level-access.js?v=student-zone-header-1';
+import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant,enrolledGreeting} from './hub-level-access.js?v=registered-folder-email-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=book-headphones-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=enrolled-greeting-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -204,6 +204,12 @@ export function initializeStudentAssessment(doc) {
    blocked.hidden=true;
    status.textContent='';
    select(activeLearningSection==='material'&&id==='listening'?'material':id);
+   if(['material','listening','exercises'].includes(id)){
+    const folder=id==='listening'?'material':id;
+    const target=root.querySelector('#portal-'+folder);
+    showFolderTitle(target,folder);
+    target.append(text('p','Loading your files…'));
+   }
    if(id==='mission'){
     await mission.open();
     if(current())doc.dispatchEvent(new doc.defaultView.Event('daily-mission-open'));
@@ -272,12 +278,15 @@ export function initializeStudentAssessment(doc) {
    if(!valid())return;
    if(item.studentBook){
     const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
-    const native=await loadNativeStudentBook(win,authorizeStudentBook,available,{
-     series:item.series,openActivity:item.openActivity,languageAndCulture:!item.openActivity
-    });
+    const [native,style]=await Promise.all([
+     loadNativeStudentBook(win,authorizeStudentBook,available,{
+      series:item.series,openActivity:item.openActivity,languageAndCulture:!item.openActivity
+     }),
+     documentViewer.studentBookStyle(win)
+    ]);
     if(!native||!valid())return;
-    native.book.style=await documentViewer.studentBookStyle(win);
-    if(!valid())return;
+    native.book.style=style;
+    native.book.greeting=enrolledGreeting('material:'+item.series.level);
     openLearningDocument(doc,{...native,bookWindow});
     opened=true;
     status.textContent='';
@@ -317,8 +326,15 @@ export function initializeStudentAssessment(doc) {
  const sectionNames={material:'SB Student Zone',listening:'Listening Lab',exercises:'Practice Zone'};
  function matchingFiles(id,level,items){return items.filter(item=>(learningDocumentLevel(item)===level||(id==='exercises'&&!learningDocumentLevel(item)))&&(learningDocumentCategory(item)===id||(id==='material'&&learningDocumentCategory(item)==='listening')));}
  let libraryFolder=null;
+ function showFolderTitle(target,id){
+  target.replaceChildren(text('h3',sectionNames[id]));
+  const folderKey=id==='exercises'?PRACTICE_ACCESS_KEY:libraryFolder&&libraryFolder!=='general'?'library:'+libraryFolder:learningLevel?'material:'+learningLevel:'';
+  const greeting=folderKey&&enrolledGreeting(folderKey);
+  target.classList.toggle('enrolled-notes-paper',Boolean(greeting));
+  if(greeting){const welcome=text('p',greeting);welcome.className='portal-enrolled-greeting';target.append(welcome);}
+ }
  function renderFiles(items){latestItems=items;
-  for(const id of ['material','listening','exercises']){if(id!==activeLearningSection)continue;const target=root.querySelector('#portal-'+id);delete target.dataset.passwordLocked;target.replaceChildren(text('h3',sectionNames[id]));
+  for(const id of ['material','listening','exercises']){if(id!==activeLearningSection)continue;const target=root.querySelector('#portal-'+id);delete target.dataset.passwordLocked;showFolderTitle(target,id);
    if(id==='exercises'){renderPracticeZone(doc,target,items,openDocument);continue;}
    if(id==='material'){renderMaterialLibrary(doc,target,{folder:libraryFolder,level:learningLevel,items:items.filter(item=>['material','listening'].includes(learningDocumentCategory(item))),enabled:n=>hubEntry('material:'+n)?.enabled,chooseFolder:async key=>{if(key==='general'){libraryFolder=key;learningLevel=null;renderFiles(latestItems);return;}try{if(!await enterHubLevel(doc,hubEntry('library:'+key)?'library:'+key:'material:1'))return;await reloadFiles();libraryFolder=key;const levels=materialFolderLevels(latestItems,key);learningLevel=levels.length>1?null:(levels[0]||1);activeLearningSection='material';renderFiles(latestItems);select('material');}catch(e){status.textContent=e.message;}},chooseLevel:async n=>{try{if(!await enterHubLevel(doc,libraryFolder==='general'?'material:'+n:'library:'+libraryFolder))return;learningLevel=n;activeLearningSection='material';select('material');await reloadFiles();}catch(e){status.textContent=e.message;}},back:()=>{if((libraryFolder==='general'||materialFolderLevels(latestItems,libraryFolder).length>1)&&learningLevel)learningLevel=null;else{libraryFolder=null;learningLevel=null;}renderFiles(latestItems);},open:openDocument});continue;}
 

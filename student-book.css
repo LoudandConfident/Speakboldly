@@ -1012,3 +1012,8 @@
  .book-paginated[data-single-page=false] .book-chapter-guide {padding:6px;gap:4px}
  .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {max-width:none}
 }
+
+.student-book.book-enrolled{
+ background:#fdfdf9 url('/document-templates/session-whiteboard.svg') repeat 0 0/640px;
+}
+.student-book .book-enrolled-greeting{margin-top:5px;font-size:14px;font-weight:600}

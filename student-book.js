@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=book-headphones-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=enrolled-greeting-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -85,6 +85,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const bookType=el('p',level?'Student Book · Level '+level:'Student Book');
  if(preview)heading.append(el('span','Level '+level+' · '+item.book.series.band,'book-preview-level'));
  heading.append(bookType,el('h1',item.title));
+ if(item.book.greeting){doc.body.classList.add('book-enrolled');heading.append(el('p',item.book.greeting,'book-enrolled-greeting'));}
  const exit=button('←','book-back');
  exit.append(el('span',' Library','book-back-label'));
  exit.setAttribute('aria-label','Back to library');
