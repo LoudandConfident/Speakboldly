@@ -1,4 +1,4 @@
-import {createChapterLesson} from './book-lesson-flow.js?v=unified-book-type-1';
+import {appendChapterPassage,createChapterLesson} from './book-lesson-flow.js?v=chapter-context-1';
 import {appendSessionTasks,sessionCast} from './book-session-practice.js?v=unified-book-type-1';
 
 const levelFourChapters = [
@@ -16,6 +16,28 @@ const levelFourChapters = [
  ['level-four-review','Event planning','Evaluate a new entry system and recommend a change.','Review of the Level 4 grammar']
 ];
 
+export function bookPageKind(text,step=''){
+ const opening=String(text||'').split('\n').map(line=>line.trim()).filter(Boolean).slice(0,7).join('\n');
+ if(/ICEBREAKER OR GAME/i.test(opening)){
+  return /\b(?:icebreaker|warm[ -]?up)\b/i.test(opening.replace(/ICEBREAKER OR GAME/gi,''))?'Icebreaker':'Game';
+ }
+ const candidates=[
+  [/CULTURE CORNER|\/\s*(?:LANGUAGE AND )?CULTURE\b/i,'Culture Corner'],
+  [/\/\s*ICEBREAKER|^(?:Icebreaker|Warm[ -]?up)\b/im,'Icebreaker'],
+  [/\/\s*GAMES?\b|^Game time/im,'Game'],
+  [/\bIDIOMS?\b|PHRASAL VERBS|MULTIWORD EXPRESSIONS/i,'Idioms & phrases'],
+  [/LANGUAGE FOCUS\s*[•·]\s*GRAMMAR|\/\s*(?:(?:LEARN|CHECK)\s+)?GRAMMAR\b/i,'Grammar'],
+  [/\bVOCABULARY\b|\bCOLLOCATIONS\b|^Words in context/im,'Vocabulary'],
+  [/\bGRAMMAR\b/i,'Grammar'],
+  [/LISTENING AND SPEAKING|\/\s*LISTEN(?:ING)?\b|^Listen for/im,'Listening'],
+  [/\/\s*(?:READ(?:ING)?|PRACTICAL READING|DIALOGUE)\b|^Reading in context/im,'Reading'],
+  [/\/\s*WRIT(?:E|ING)\b|WRITING AND REVIEW/i,'Writing'],
+  [/\/\s*SPEAK(?:ING)?\b/im,'Speaking']
+ ];
+ return candidates.find(([pattern])=>pattern.test(opening))?.[1]||
+  (/Game time/i.test(step)?'Game':/read/i.test(step)?'Reading':/speak/i.test(step)?'Speaking':/practi[cs]e/i.test(step)?'Practice':'Chapter guide');
+}
+
 function chapterPhoto(title,number){
  const themes=[
   [/food|dining|restaurant|café/i,'dining'],[/shop|money|market/i,'shopping'],
@@ -27,7 +49,7 @@ function chapterPhoto(title,number){
  return themes.find(([pattern])=>pattern.test(title))?.[1]||['level-four-review','2','level-four-2'][number%3];
 }
 
-export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdition=false,practiceForChapter}){
+export function addBookChapterGuides(doc, layout, {level,kind,readText,readParagraph,lessonEdition=false,practiceForChapter}){
  const chapters=[], pages=[], hydrate=new Map(),chapterPractices=new Map();
  const activity=kind==='Activity Book';
  for(const [index,section] of layout.sections.entries()){
@@ -44,6 +66,7 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdi
    guide.className='book-chapter-guide document-book-leaf';
    guide.dataset.bookPageKey='chapter-guide-'+sourcePage;
    guide.dataset.bookStep='Start the chapter';
+   guide.dataset.bookKind='Chapter guide';
    const kicker=doc.createElement('p');
    kicker.className='book-edition-kicker';
    kicker.textContent='Chapter '+number;
@@ -84,6 +107,7 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdi
    leaf.className='document-book-leaf book-lesson-page';
    leaf.dataset.bookPageKey='chapter-'+sourcePage+'-activity-sentences';
    leaf.dataset.bookStep='Practise the chapter sentences';
+   leaf.dataset.bookKind='Grammar practice';
    const heading=doc.createElement('h3');
    heading.textContent=match[2];
    const status=doc.createElement('p');
@@ -96,13 +120,14 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdi
     const material=shared||{cast:sessionCast(text,number,level),passages:[],grammar:'',words:[]};
     status.remove();
     leaf.dataset.bookCast=material.cast.join(' and ');
+    if(material.passages[0])appendChapterPassage(doc,leaf,material.passages[0],{readParagraph});
     appendSessionTasks(doc,leaf,material,{activity:true,number});
    });
    pages.push(...original.slice(1));
    continue;
   }
   const lesson=match&&lessonEdition&&createChapterLesson(doc,section,original.map(leaf=>Number(leaf.dataset.sourcePage)),{
-   readText,level,lastChapter:!layout.sections[index+1]?.title.match(/^(?:Chapter\s+)?\d{1,2}[.\s:–-]+/i)
+   readText,readParagraph,level,lastChapter:!layout.sections[index+1]?.title.match(/^(?:Chapter\s+)?\d{1,2}[.\s:–-]+/i)
   });
   if(!lesson){pages.push(...original);continue;}
   const source=number=>original[number-section.page];
@@ -110,6 +135,12 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,lessonEdi
   chapterPractices.set(plan.number,lesson.studyMaterial);
   pages.push(lesson.reading);
   hydrate.set(pages.length,lesson.read);
+  pages.push(lesson.vocabulary);
+  hydrate.set(pages.length,lesson.learnWords);
+  if(lesson.idioms){
+   pages.push(lesson.idioms);
+   hydrate.set(pages.length,lesson.learnIdioms);
+  }
   pages.push(lesson.sentences);
   hydrate.set(pages.length,lesson.practise);
   pages.push(source(plan.listen),lesson.speaking);

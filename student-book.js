@@ -1,9 +1,9 @@
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
-import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coaching-audio-1';
+import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=mobile-book-reader-1';
+import {renderPdf} from './portal-document.js?v=chapter-context-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=mobile-book-reader-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-context-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -257,6 +257,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     loading.remove();
     void renderPdf(doc,workbookShell,pdf.url,{
      signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,cover:createSeriesCover(doc,item.book.series,true),
+      readParagraph,
       practiceForChapter:item.book.lessonEdition?async number=>(await chapterPractices)?.get(number)?.():null,
       initialKey:presentation?.initialKey('activity'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('activity',page,leaf)},
      decoratePage:(page,leaf,read)=>{decorateListening(page,leaf,read,null,true);presentation?.decoratePage('activity',Number(leaf.dataset.flowPage),leaf);},
@@ -373,6 +374,14 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    play:(control,accent)=>toggleInlineAudio(control,entry,read,track,accent),stop:stopInlineAudio
   });
  }
+ function readParagraph(label,text){
+  const speech=bookAccentControl(doc,{
+   label,onlyAccent:'en-US',direct:true,stop:stopInlineAudio,
+   play:(control,accent)=>toggleInlineAudio(control,null,()=>text,undefined,accent)
+  });
+  speech.classList.add('book-paragraph-audio');
+  return speech;
+ }
  async function decorateListening(page,leaf,read,activityEntry,activityPdf=false){
   const recordings=!activityEntry&&item.book.listeningPages?.[activityPdf?'activity':'student']?.[page];
   if(recordings?.length){
@@ -409,10 +418,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    wrapper.style.left=anchor.left+'%';
    wrapper.style.top=anchor.top+'%';
   }
-  const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?(?:\d+\s*\/\s*)?(READING|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING)[^\n]*\n([^\n]+)/i);
-  const listening=passage?.[1].toUpperCase()==='LISTENING';
-  const spoken=listening?null:(passage?text.slice(passage.index+passage[0].length):text)
-   .split(/LANGUAGE IN THE TEXT/i)[0].trim();
+  const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?(?:\d+\s*\/\s*)?(PRACTICAL READING|READING|READ|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING|LISTEN)\b[^\n]*\n([^\n]+)/i);
+  const listening=/^LISTEN/i.test(passage?.[1]||'');
+  const content=passage?text.slice(passage.index+passage[0].length):text;
+  const body=content.split(/\n\s*Read\s*\n/i)[1]||content;
+  const spoken=listening?null:body.split(/LANGUAGE IN THE TEXT|\n\s*[AS]\d{2}\.\d{2}\b|\n\s*Read and respond\b/i)[0].trim();
   if(!tracks.length&&(listening||(!activityEntry&&!passage)))return;
   const transcript=()=>spoken;
   if(tracks.length){
@@ -650,6 +660,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  if(source.kind==='pdf'){
   void renderPdf(doc,pageArea,source.url,{
    signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+    readParagraph,
     onChapterPractices:setChapterPractices,
     initialKey:presentation?.initialKey('student'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('student',page,leaf),
     layout:item.book.lessonEdition?null:createEditionLayout(doc,level,item.book.lessons,{visuals:true,

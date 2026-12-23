@@ -1099,6 +1099,30 @@
 .book-lesson-grammar h4 {margin:0 0 .15em}
 .book-lesson-grammar .book-lesson-grammar-model {margin-top:.25em;font-style:italic}
 .book-lesson-word-cue {font-weight:650}
+.book-page-corner {
+ display:block;
+ align-self:flex-end;
+ width:max-content;
+ max-width:100%;
+ margin-inline-start:auto;
+ padding:4px 9px 11px 14px;
+ clip-path:polygon(0 0,100% 0,100% 100%,calc(100% - 12px) calc(100% - 8px),0 calc(100% - 8px));
+ background:#23483c;
+ color:#fffdf7;
+ font:700 .75rem/1.2 var(--book-type);
+ text-align:right;
+}
+.book-page-corner:is([data-kind=Game],[data-kind=Icebreaker],[data-kind="Culture Corner"]) {background:#f3d798;color:#49305b}
+.book-page-corner:is([data-kind=Vocabulary],[data-kind="Idioms & phrases"]) {background:#dbe4c8;color:#214135}
+.book-page-corner:is([data-kind=Grammar],[data-kind="Grammar practice"]) {background:#e5e0ee;color:#44365c}
+.book-context-passage {
+ display:flow-root;
+ padding:.45em .65em;
+ border-inline-start:2px solid #87956f;
+ background:#f5f7f0;
+}
+.book-paragraph-audio {float:inline-end;margin:0 0 .15em .45em}
+.book-paragraph-audio [role=status]:not(:empty) {max-width:12em}
 .book-session-text {padding:.35em .55em;border-inline-start:3px solid var(--reader-mid);background:#f5f8f2}
 .book-session-schedule {margin:0;padding-inline-start:1.4em}
 .book-session-choice,.book-session-completion {min-width:0;margin:0;padding:0;border:0;display:grid;gap:4px}

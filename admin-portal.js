@@ -88,7 +88,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=mobile-book-reader-1');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=chapter-context-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{

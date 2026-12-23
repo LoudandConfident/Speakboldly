@@ -1,4 +1,4 @@
-import {addBookChapterGuides,bookPageStep} from './book-chapter-guide.js?v=unified-book-type-1';
+import {addBookChapterGuides,bookPageKind,bookPageStep} from './book-chapter-guide.js?v=chapter-context-1';
 import {fileBytes} from './exam-api.js';
 import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=unified-book-type-1';
 
@@ -49,7 +49,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
    const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
    const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout,{
-    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,practiceForChapter:flow.practiceForChapter,
+    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,practiceForChapter:flow.practiceForChapter,readParagraph:flow.readParagraph,
     readText:async number=>asText((await (await pdf.getPage(number)).getTextContent()).items)
    }):baseLayout;
    flow.onChapterPractices?.(layout.chapterPractices);
@@ -59,7 +59,19 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     key:page=>layout.pages[page-1]?.dataset.bookPageKey,
     fromKey:key=>layout.pages.findIndex(leaf=>leaf.dataset.bookPageKey===key)+1
    };
-   layout.pages.forEach((leaf,index)=>{if(!leaf.dataset.sourcePage||(flow.decorateCover&&leaf===pages[0]))flow.decorateExtraPage?.(index+1,leaf);});
+   function signPage(leaf,kind){
+    const sign=doc.createElement('span');
+    sign.className='book-page-corner';
+    sign.textContent=kind;
+    sign.dataset.kind=kind;
+    leaf.prepend(sign);
+   }
+   layout.pages.forEach((leaf,index)=>{
+    if(flow.spreadGuide&&(!leaf.dataset.sourcePage||leaf===pages[0])){
+     signPage(leaf,leaf===pages[0]?'Book cover':leaf.dataset.bookKind||bookPageKind('',leaf.dataset.bookStep));
+    }
+    if(!leaf.dataset.sourcePage||(flow.decorateCover&&leaf===pages[0]))flow.decorateExtraPage?.(index+1,leaf);
+   });
    const requests=new Map();
    async function loadPage(number,visible){
     const leaf=pages[number-1];
@@ -94,6 +106,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
      if(flow.spreadGuide)void read().then(({text})=>{
       if(!board.isConnected)return;
       leaf.dataset.bookStep=bookPageStep(text);
+      signPage(leaf,bookPageKind(text,leaf.dataset.bookStep));
       leaf.dispatchEvent(new doc.defaultView.Event('bookpagestep',{bubbles:true}));
      }).catch(()=>{});
     }catch{

@@ -5,11 +5,19 @@ import {runInNewContext} from 'node:vm';
 import {loadNativeStudentBook,studentBookForLevel,studentBookVersion} from './student-book-content.js';
 import {chapterReading,chapterWords,planChapterLesson} from './book-lesson-flow.js';
 import {sessionCast,sessionTasks} from './book-session-practice.js';
+import {bookPageKind} from './book-chapter-guide.js';
 
 const source=readFileSync(new URL('./google-sheets/clients/StudentBookAccess.gs',import.meta.url),'utf8');
 const first=Buffer.alloc(32,1).toString('base64');
 const second=Buffer.alloc(32,2).toString('base64');
 const twelfth=Buffer.alloc(32,12).toString('base64');
+test('page bookmarks distinguish lesson sections and optional activities',()=>{
+ assert.equal(bookPageKind('CHAPTER 01 / GRAMMAR LAB\nWorking with new vocabulary','Grammar practice'),'Grammar');
+ assert.equal(bookPageKind('CHAPTER 02 / ICEBREAKER\nAsk a partner'),'Icebreaker');
+ assert.equal(bookPageKind('ACTION PRACTICE • ICEBREAKER OR GAME\nThree clues'),'Game');
+ assert.equal(bookPageKind('CHAPTER 01 / EVERYDAY ENGLISH\nIdioms in context'),'Idioms & phrases');
+ assert.equal(bookPageKind('CULTURE CORNER • READING COMPREHENSION'),'Culture Corner');
+});
 function access(extras={}){
  const properties={
   SB_FIRST_STEPS_V1_KEY:first,

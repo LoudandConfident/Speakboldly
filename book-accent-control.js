@@ -1,6 +1,6 @@
 import {readyAccentVoice} from './english-accents.js';
 
-export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent,recorded=[]}){
+export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent,recorded=[],direct=false}){
  const wrap=doc.createElement('span');
  wrap.className='book-accent-control';
  const button=doc.createElement('button');
@@ -37,9 +37,10 @@ export function bookAccentControl(doc,{label,play,stop,legacy=false,onlyAccent,r
   menu.append(choice);
  }
  menu.append(status);
- if(recordings.length===1)wrap.append(status);
+ if(direct||recordings.length===1)wrap.append(status);
  button.onclick=()=>{
   if(button.dataset.playing==='true'){stop();return;}
+  if(direct&&choices.length){void start(choices[0][0]);return;}
   if(recordings.length===1){void start(recordings[0][0]);return;}
   if(menu.matches(':popover-open')){menu.hidePopover();return;}
   status.textContent='';
