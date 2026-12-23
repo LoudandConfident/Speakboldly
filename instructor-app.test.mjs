@@ -7,11 +7,12 @@ test('instructor service worker leaves private API traffic alone and provides a 
 });
 
 test('the web portal and the instructor app use the same student table headings',()=>{
- const expected=['Name','Student Code','Level / Program','Payment status','Amount paid','Email address','Hours taught','Action'];
+ const expected=['Name','Student Code','Level / Program','Payment status','Email address','Hours taught','Action'];
  for(const entry of ['./index.html','./student-portal/index.html','./instructor.html']){
   const html=readFileSync(new URL(entry,import.meta.url),'utf8');
   const headingRow=html.match(/<table class="admin-clients-table">.*?<thead>(.*?)<\/thead>/s)?.[1] ?? '';
   const headings=Array.from(headingRow.matchAll(/<th scope="col">([^<]+)<\/th>/g),match=>match[1]);
   assert.deepEqual(headings,expected,entry);
+  assert.doesNotMatch(html, /<input\b[^>]*\bname="amountPaid"/,entry);
  }
 });
