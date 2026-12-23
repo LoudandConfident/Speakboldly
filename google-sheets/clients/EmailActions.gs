@@ -61,9 +61,11 @@ function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
 function handleClientEmail(p){
  const respond=typeof response==='function'?response:clientSyncResponse;
  const id=String(p.clientId||''),kind=String(p.kind||''),requestId=String(p.requestId||'');
- if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder','survey'].includes(kind)||! /^[a-zA-Z0-9-]{1,100}$/.test(requestId))throw new Error('Invalid email request.');
+ const survey=kind==='survey',surveyStatus=survey&&p.statusOnly===true;
+ if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder','survey'].includes(kind)||(!surveyStatus&&!/^[a-zA-Z0-9-]{1,100}$/.test(requestId)))throw new Error('Invalid email request.');
  const props=PropertiesService.getScriptProperties(),book=SpreadsheetApp.openById(props.getProperty('CLIENT_SHEET_ID')),clients=book.getSheetByName('Clients');
- const rows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,12).getValues():[],client=rows.find(r=>String(r[0])===id);
+ const rows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,12).getValues():[],savedClient=rows.find(r=>String(r[0])===id);
+ let client=savedClient;
  if(!client||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(client[2])))throw new Error('Client email missing or invalid.');
  let attachment=null;
  if(!['confirmation','paymentReminder','survey'].includes(kind)){
@@ -83,7 +85,29 @@ function handleClientEmail(p){
  }
  const lock=LockService.getScriptLock();lock.waitLock(20000);
  try{
-  let log=book.getSheetByName('EmailLog');if(!log){log=book.insertSheet('EmailLog');log.appendRow(['Request ID','Client ID','Kind','Recipient','Status','Sent at (UTC)','Error']);}
+  let log=book.getSheetByName('EmailLog');
+  const levelKey=value=>String(value??'').replace(/^'/,'').trim().normalize('NFKC').toLowerCase().replace(/^level\s+(?=\d+$)/,'');
+  let surveyLevel='';
+  if(survey){
+   const currentRows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,5).getValues():[];
+   const currentClient=currentRows.find(row=>String(row[0])===id);
+   if(!currentClient||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(currentClient[2])))throw new Error('Client email missing or invalid.');
+   client=currentClient;
+   surveyLevel=levelKey(client[4]);
+   if(!surveyLevel)return respond({ok:true,status:'unassigned',level:''});
+   if(!surveyStatus&&p.expectedLevel!==undefined&&p.expectedLevel!==surveyLevel)throw new Error('The client level changed. Reopen Actions and try again.');
+  }
+  const surveyHeader=survey&&log&&log.getLastColumn()>=8?String(log.getRange(1,8).getValue()||''):'';
+  if(surveyHeader&&surveyHeader!=='Survey level')throw new Error('EmailLog column H is in use. Survey delivery cannot be checked.');
+  if(survey){
+   const history=log&&log.getLastRow()>1?log.getRange(2,1,log.getLastRow()-1,surveyHeader?8:7).getValues():[];
+   const matches=history.filter(row=>String(row[1])===id&&row[2]==='survey'&&levelKey(row[7])===surveyLevel);
+   if(matches.some(row=>row[4]==='sent'))return respond({ok:true,status:'sent',level:surveyLevel,alreadySent:true});
+   if(matches.length)return respond({ok:true,status:'pending',level:surveyLevel});
+   if(surveyStatus)return respond({ok:true,status:'available',level:surveyLevel});
+  }
+  if(!log){log=book.insertSheet('EmailLog');log.appendRow(['Request ID','Client ID','Kind','Recipient','Status','Sent at (UTC)','Error']);}
+  if(survey&&!surveyHeader)log.getRange(1,8).setValue('Survey level');
   const logs=log.getLastRow()>1?log.getRange(2,1,log.getLastRow()-1,7).getValues():[],existing=logs.find(r=>String(r[0])===requestId);
   if(existing){if(String(existing[1])!==id||String(existing[2])!==kind)throw new Error('Email request identity mismatch.');if(existing[4]==='sent')return respond({ok:true,status:'sent',recipient:String(existing[3])});throw new Error('This email has an uncertain delivery status. Check EmailLog before sending it again.');}
   if(MailApp.getRemainingDailyQuota()<1)throw new Error('Daily email quota reached. Try again tomorrow.');
@@ -121,7 +145,13 @@ function handleClientEmail(p){
    message={body,htmlBody:sbBrandedEmail(labels[kind],'<p>'+sbEmailEscape(greeting)+'</p>'+(details?'<p>'+sbEmailEscape(details).replace(/\n/g,'<br>')+'</p>':'')+'<p>Please find your '+sbEmailEscape(labels[kind].toLowerCase())+' attached.</p>'+learningHubButton)};
   }
   const sender=sbDomainEmailRoute(kind),verifiedFrom=sbVerifiedFrom(sender.from);
-  const row=log.getLastRow()+1;log.getRange(row,1,1,7).setValues([[requestId,id,kind,String(client[2]),'sending','','']]);SpreadsheetApp.flush();
+  const row=log.getLastRow()+1;
+  const entry=[requestId,id,kind,String(client[2]),'sending','',''];
+  if(survey){
+   log.getRange(row,8).setNumberFormat('@');
+   entry.push(/^[=+\-@]/.test(surveyLevel)?"'"+surveyLevel:surveyLevel);
+  }
+  log.getRange(row,1,1,entry.length).setValues([entry]);SpreadsheetApp.flush();
   try{sbSendDomainEmail({to:String(client[2]),subject:(kind==='confirmation'?'Your class confirmation':labels[kind])+' — Speak Boldly',...message,name:'Speak Boldly',replyTo:sender.replyTo,...(attachment?{attachments:[attachment]}:{})},verifiedFrom);log.getRange(row,5,1,3).setValues([['sent',new Date().toISOString(),'']]);return respond({ok:true,status:'sent',recipient:String(client[2])});}
   catch(error){log.getRange(row,5).setValue('delivery_unknown');log.getRange(row,7).setValue(String(error.message||error));throw new Error('Email delivery could not be confirmed. Check EmailLog before trying another send.');}
  }finally{lock.releaseLock();}

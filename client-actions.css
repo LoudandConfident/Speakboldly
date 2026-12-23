@@ -157,3 +157,5 @@ body:has(.notes-editor-page[data-document-kind=notes]:not([hidden])){max-width:n
 @media(pointer:coarse){#admin-students-list .admin-clients-table td.admin-client-actions>.button{min-height:42px!important;height:auto!important;padding:8px 10px!important}}
 
 #admin-login-error[data-state=pending]{color:#53674c}
+
+.client-action-button[data-authorize-action="survey"]:disabled{opacity:.5;cursor:default}

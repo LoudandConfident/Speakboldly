@@ -4,7 +4,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction,surveyEmailDraft} from './client-actions.js?v=survey-action-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=survey-level-1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -101,7 +101,33 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  const clientSheet=initializeClientSheet(doc);
 
  const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="notes">Session notes</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
- let authorizationClientId=null,confirmationId=null;const motivationRequests=new Map(),surveyRequests=new Map(),statusUpdates=new Set();
+ let authorizationClientId=null,confirmationId=null,surveySelection=null;const motivationRequests=new Map(),statusUpdates=new Set();
+ const surveyButton=authorization.querySelector('[data-authorize-action=survey]');
+ function paintSurveyStatus(selection,status){
+  selection.status=status;
+  const labels={checking:'Checking survey…',available:'Send survey',sent:'Survey sent for this level',pending:'Survey delivery pending',unassigned:'Assign a level to send survey',unavailable:'Survey sending unavailable'};
+  const text=labels[status]||labels.unavailable;
+  surveyButton.disabled=status!=='available';
+  surveyButton.querySelector('[data-action-title]').textContent=text;
+  surveyButton.setAttribute('aria-label',text);
+ }
+ async function loadSurveyStatus(client){
+  const selection={clientId:client.id,level:''};
+  surveySelection=selection;
+  paintSurveyStatus(selection,'checking');
+  try{
+   const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'survey',statusOnly:true});
+   if(!unlocked||surveySelection!==selection||!authorization.open)return;
+   selection.level=result.level;
+   paintSurveyStatus(selection,result.status);
+  }catch(error){
+   if(!unlocked||surveySelection!==selection||!authorization.open)return;
+   paintSurveyStatus(selection,'unavailable');
+   surveyButton.title=/Invalid email request|does not support email sending yet/.test(error.message)
+    ?'Deploy the updated Clients Apps Script to enable one survey per level.'
+    :error.message;
+  }
+ }
  function openAuthorization(client){
   authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.disabled=false);
   authorizationClientId=client.id;
@@ -113,6 +139,8 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   authorization.querySelector('#client-authorization-name').textContent=client.name+' · '+client.email+' · Passcode '+client.code;
   authorization.querySelector('#client-authorization-status').textContent='';
   if(!authorization.open)authorization.showModal();
+  surveyButton.removeAttribute('title');
+  void loadSurveyStatus(client);
   authorization.scrollTop=0;
  }
  function setStatusBusy(clientId,busy){for(const button of root.querySelectorAll('[data-client-status-id]'))if(button.dataset.clientStatusId===clientId){button.disabled=busy;const edit=button.closest('tr')?.querySelector('.admin-client-edit');if(edit)edit.disabled=busy;}if(authorizationClientId===clientId)authorization.querySelector('[data-authorize-action=toggleActive]').disabled=busy;}
@@ -139,38 +167,25 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(action==='toggleActive'){await changeClientStatus(client.id,note);return;}
 
   if(action==='survey'){
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email.trim())){note.textContent='This client needs a valid email address.';return;}
-   const current=()=>unlocked&&authorizationClientId===client.id&&authorization.open;
-   const pending=surveyRequests.get(client.id);
-   if(pending?.sending){note.textContent='The survey email is already sending.';return;}
-   const draft=()=>{
-    const link=doc.createElement('a');
-    link.href=surveyEmailDraft(client);
-    link.textContent='Open email draft';
-    note.replaceChildren('Send from your email app. ',link);
-   };
-   if(!clientSheetConnected()){draft();return;}
-   button.disabled=true;
+   const selection=surveySelection;
+   if(!selection||selection.clientId!==client.id||selection.status!=='available')return;
+   const current=()=>unlocked&&authorization.open&&surveySelection===selection;
+   paintSurveyStatus(selection,'checking');
    try{
     const approved=await confirmClientEmail(doc,'Email the feedback survey to '+client.name+' ('+client.email+')?',{title:'Send survey'});
-    if(!approved||!current())return;
-    const attempt=surveyRequests.get(client.id)||{id:doc.defaultView.crypto.randomUUID()};
-    if(attempt.sending)return;
-    attempt.sending=true;
-    surveyRequests.set(client.id,attempt);
+    if(!current())return;
+    if(!approved){paintSurveyStatus(selection,'available');return;}
     note.textContent='Sending survey…';
-    try{
-     const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'survey',requestId:attempt.id});
-     if(result.status!=='sent')throw Error('Survey delivery could not be confirmed.');
-     surveyRequests.delete(client.id);
-     if(current())showSubmissionSuccess(doc,{status:note,isCurrent:current,onReturn:()=>authorization.close()});
-    }finally{attempt.sending=false;}
+    const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'survey',requestId:doc.defaultView.crypto.randomUUID(),expectedLevel:selection.level});
+    if(!current())return;
+    paintSurveyStatus(selection,result.status);
+    if(result.status==='sent'&&!result.alreadySent)showSubmissionSuccess(doc,{status:note,isCurrent:current,onReturn:()=>authorization.close()});
+    else note.textContent=result.status==='sent'?'This client already received the survey for this level.':'Delivery is unconfirmed. Check EmailLog before taking further action.';
    }catch(error){
-    if(/Invalid email request|does not support email sending yet/.test(error.message)){
-     surveyRequests.delete(client.id);
-     if(current())draft();
-    }else if(current())note.textContent=error.message;
-   }finally{if(current())button.disabled=false;}
+    if(!current())return;
+    note.textContent=error.message;
+    await loadSurveyStatus(client);
+   }
    return;
   }
 
