@@ -1,3 +1,4 @@
+import {initializeSpeakingPapers} from './instructor-speaking-papers.js';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=dashboard-refine-1';
@@ -22,7 +23,7 @@ import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './ses
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
-import {initializeTeacherDocuments} from './teacher-documents.js?v=report-type-2027-1';
+import {initializeTeacherDocuments} from './teacher-documents.js?v=fresh-reports';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
 import {initializeAdminCalendar} from './admin-calendar.js?v=dashboard-refine-1';
@@ -69,16 +70,8 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  speakingExams.className='instructor-student-books';
  const speakingLabel=doc.createElement('summary');
  speakingLabel.textContent='Speaking Exams';
- const speakingDescription=doc.createElement('p');
- speakingDescription.textContent='All 18 levels in one Word file, with listening scripts, examiner prompts and marking guides.';
- const speakingFile=doc.createElement('a');
- speakingFile.className='button light small';
- speakingFile.textContent='Open Speaking Exams (Word)';
- speakingFile.href='https://docs.google.com/document/d/117nH3V1GGqUzwwwMt7J9EDorek-ekv7A/edit?usp=drivesdk';
- speakingFile.target='_blank';
- speakingFile.rel='noopener noreferrer';
- speakingFile.addEventListener('click',event=>{if(!unlocked)event.preventDefault();});
- speakingExams.append(speakingLabel,speakingDescription,speakingFile);
+ speakingExams.append(speakingLabel);
+ const speakingPapers=initializeSpeakingPapers(doc,speakingExams,()=>unlocked);
  bookLibrary.after(speakingExams);
  bookLibrary.classList.add('admin-detail');speakingExams.classList.add('admin-detail');
  let instructorBooks,loadingBooks=false;
@@ -380,7 +373,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   });
  }
  function showDashboard(){root.querySelector('#admin-overview').hidden=false;root.querySelector('#admin-client-page').hidden=true;doc.defaultView.location.hash='students-portal/teacher';}
- function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;examTools.lock();instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();dashboardTabs.lock();documents?.lock();switches?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
+ function lock(){if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;examTools.lock();speakingPapers.lock();instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();dashboardTabs.lock();documents?.lock();switches?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
  let loginMemory={};const loginLimit=()=>{try{return JSON.parse(doc.defaultView.localStorage.getItem(LOGIN_LIMIT_KEY)||JSON.stringify(loginMemory));}catch{return loginMemory;}};
  const saveLoginLimit=value=>{loginMemory=value;try{doc.defaultView.localStorage.setItem(LOGIN_LIMIT_KEY,JSON.stringify(value));}catch{}};
 
