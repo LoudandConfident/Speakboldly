@@ -1,4 +1,4 @@
-import { SPEAKING_PAPERS } from './speaking-papers.js';
+import { SPEAKING_PAPERS } from './speaking-papers.js?v=conversation-papers-2';
 
 const stages = [
   ['Warm-up', 'opening'],
@@ -31,7 +31,7 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
 
   const css = el('link');
   css.rel = 'stylesheet';
-  css.href = new URL('./instructor-speaking-papers.css', import.meta.url).href;
+  css.href = new URL('./instructor-speaking-papers.css?v=conversation-papers-2', import.meta.url).href;
   doc.head.append(css);
 
   const panel = el('div', '', 'live-speaking');
@@ -63,11 +63,32 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     learnerWindow = null;
   }
 
+  function appendPrompt(screen, container, key) {
+    const prompt = screen.createElement('p');
+    prompt.textContent = paper[key];
+    container.append(prompt);
+    if (key !== 'talk' && key !== 'task') return;
+    const cues = screen.createElement('ul');
+    cues.className = 'live-speaking-cues';
+    for (const cue of paper.cues) {
+      const item = screen.createElement('li');
+      item.textContent = cue;
+      cues.append(item);
+    }
+    container.append(cues);
+  }
+
   function paintLearner() {
     if (!learnerWindow || learnerWindow.closed) return;
     const screen = learnerWindow.document;
     const [heading, key] = stages[stage];
     screen.title = 'Speak Boldly | ' + heading;
+    if (!screen.querySelector('meta[name="viewport"]')) {
+      const viewport = screen.createElement('meta');
+      viewport.name = 'viewport';
+      viewport.content = 'width=device-width, initial-scale=1';
+      screen.head.append(viewport);
+    }
     screen.body.replaceChildren();
     screen.body.style.cssText = 'max-width:42rem;margin:8vh auto;padding:0 1.25rem;background:#faf9f4;color:#193c32;font:clamp(19px,3vw,25px)/1.6 system-ui,sans-serif';
     const brand = screen.createElement('img');
@@ -76,9 +97,8 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     brand.width = 64;
     const header = screen.createElement('h1');
     header.textContent = heading;
-    const prompt = screen.createElement('p');
-    prompt.textContent = paper[key];
-    screen.body.append(brand, header, prompt);
+    screen.body.append(brand, header);
+    appendPrompt(screen, screen.body, key);
   }
 
   const share = button('Open learner view', () => {
@@ -105,18 +125,20 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     const [heading, key] = stages[stage];
     const taskTitle = el('h4', heading);
     taskTitle.tabIndex = -1;
-    shown.replaceChildren(taskTitle, el('p', paper[key]));
+    shown.replaceChildren(taskTitle);
+    appendPrompt(doc, shown, key);
     tabs.forEach((tab, index) => {
       if (index === stage) tab.setAttribute('aria-current', 'step');
       else tab.removeAttribute('aria-current');
     });
 
     coach.replaceChildren(el('summary', 'Coach only'));
-    coach.hidden = stage !== 2;
+    coach.hidden = key !== 'task' && key !== 'followUp';
     coach.open = false;
-    if (stage === 2) {
+    if (key === 'task') {
       coach.append(el('p', paper.coach), el('h4', 'Introduce this once the exchange is underway'), el('p', paper.change));
     }
+    if (key === 'followUp') coach.append(el('p', paper.probe));
     paintLearner();
   }
 

@@ -1,4 +1,4 @@
-import {initializeSpeakingPapers} from './instructor-speaking-papers.js';
+import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=conversation-papers-2';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=dashboard-refine-1';

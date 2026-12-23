@@ -11,6 +11,7 @@
 .live-speaking-steps button[aria-current]{background:#193c32;color:#fffdf7}
 .live-speaking-task{display:grid;gap:.45rem;padding:1rem 1.15rem;border-radius:.75rem;background:#e8efe3;border:1px solid #cedbca}
 .live-speaking-task p{font-size:1.075rem}
+.live-speaking-cues{display:grid;gap:.4rem;margin:.3rem 0 0;padding-inline-start:1.3rem;line-height:1.5}
 .live-speaking-coach,.live-speaking-marking{border:1px solid #d2dccc;border-radius:.75rem;padding:.75rem 1rem;background:#fffdf7}
 .live-speaking :is(details)>summary{cursor:pointer;font-weight:700}
 .live-speaking details :is(p,h4){margin:.6rem 0}
