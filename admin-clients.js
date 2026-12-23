@@ -3,6 +3,10 @@ import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v
 export const CLIENT_LEVELS=Array.from({length:8},(_,i)=>String(i+1));
 const LEGACY_CLIENT_LEVELS=['Not assessed','A1','A2','B1','B2','C1','C2','E-mail and business writing','Public speaking','Interview training','IELTS'];
 export const PAYMENT_STATUSES=['Unpaid','Part paid','Paid'];
+export function validateClientAmountPaid(value){
+ const amountPaid=Number(value);if(String(value).trim()===''||!Number.isFinite(amountPaid)||amountPaid<0||amountPaid>100000000||Math.abs(amountPaid*100-Math.round(amountPaid*100))>0.000001)throw new Error('Enter an amount paid from 0 to 100000000, with up to two decimal places.');
+ return amountPaid;
+}
 export function validateClient(input,clients=[],editingId=null,{allowLegacy=false}={}){
  const name=String(input.name||'').trim(),email=String(input.email||'').trim().toLowerCase();
  const level=String(input.level||''),payment=String(input.payment||'');
@@ -19,7 +23,7 @@ export function validateClient(input,clients=[],editingId=null,{allowLegacy=fals
  if(clients.some(c=>c.id!==editingId&&c.email.toLowerCase()===email))throw new Error('This email already belongs to a client. Edit that client instead.');
  if(!(CLIENT_LEVELS.includes(level)||(allowLegacy&&(LEGACY_CLIENT_LEVELS.includes(level)||/^[1-9]\d{0,3}$/.test(level))))||!PAYMENT_STATUSES.includes(payment))throw new Error('Choose a valid level and payment status.');
  const hours=Number(input.hours);if(input.hours===''||!Number.isFinite(hours)||hours<0||hours>100000||Math.abs(hours*100-Math.round(hours*100))>0.000001)throw new Error('Enter hours from 0 to 100000, with up to two decimal places.');
- const amountPaid=Number(input.amountPaid??0);if(input.amountPaid===''||!Number.isFinite(amountPaid)||amountPaid<0||amountPaid>100000000||Math.abs(amountPaid*100-Math.round(amountPaid*100))>0.000001)throw new Error('Enter an amount paid from 0 to 100000000, with up to two decimal places.');
+ const amountPaid=validateClientAmountPaid(input.amountPaid??0);
  const program=String(input.program||'').trim();if(program.length>150)throw new Error('Check the program.');
  const enrollmentHistory=Array.isArray(input.enrollmentHistory)?input.enrollmentHistory.filter(entry=>entry&&typeof entry.id==='string'&&typeof entry.level==='string').map(({id,level,program,closedAt,reason,hours})=>({id,level,program:String(program||''),closedAt:String(closedAt||''),...(reason?{reason:String(reason)}:{}),...(Number.isFinite(Number(hours))&&hours!==undefined?{hours:Number(hours)}:{})})):[];
  let enrollmentPackage={};

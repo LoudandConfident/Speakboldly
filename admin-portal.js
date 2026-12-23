@@ -15,7 +15,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=toolbar-v2';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=dashboard-client-colors-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-payments-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=duration-policy-1';
@@ -26,7 +26,7 @@ import {initializeTeacherDocuments} from './teacher-documents.js?v=report-type-2
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
 import {initializeAdminCalendar} from './admin-calendar.js?v=dashboard-refine-1';
-import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient} from './admin-clients.js?v=client-packages-1';
+import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-payments-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
 // Instructor access is verified by the existing private Google Sheets connection.
@@ -279,7 +279,38 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  initializePersonalCalendar(doc);
  const documents=initializeTeacherDocuments(doc,()=>unlocked,()=>clients,loader);
  const overview=initializeInstructorOverview(doc,()=>unlocked,{getClients:()=>clients,openClient:openClientInfo,openReport:(id,type)=>{const client=clients.find(c=>c.id===id);if(client)openClientReportTab(doc.defaultView,type,client,root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue);}});
- const dashboardTabs=initializeInstructorDashboard(doc,{isUnlocked:()=>unlocked,getClients:()=>clients,openClient:openClientInfo,
+ async function saveClientPaidAmount(clientId,input,expectedAmount){
+  if(!unlocked||sheetLoading||form.dataset.saving)throw Error('Wait for your client records to finish syncing.');
+  const amountPaid=validateClientAmountPaid(input);
+  const client=clients.find(item=>item.id===clientId);
+  if(!client)throw Error('This client could not be found. Refresh clients and try again.');
+  const generation=sheetGeneration;
+  const stored=Number(client.amountPaid)||0;
+  const shared=clientSheetConnected(),privateStore=ownerConnected();
+  if(shared){
+   try{
+    const result=await sheetLibraryRequest('setClientAmountPaid',{clientId,amountPaid,expectedAmount});
+    if(result.clientId!==clientId||result.amountPaid!==amountPaid)throw Error('The paid amount could not be confirmed.');
+   }catch(error){
+    if(error.message==='Invalid action.')throw Error('Deploy the updated Clients Apps Script to save paid amounts here.');
+    throw error;
+   }
+  }else{
+   if(stored!==expectedAmount&&stored!==amountPaid)throw Error('The paid amount changed. Refresh clients and try again.');
+   if(privateStore)await savePrivateClient({...client,amountPaid});
+  }
+  if(!unlocked||generation!==sheetGeneration)return;
+  const current=clients.find(item=>item.id===clientId);
+  if(!current)return;
+  const previous=current.amountPaid;
+  current.amountPaid=amountPaid;
+  if(!privateStore&&!save()&&!shared){
+   current.amountPaid=previous;
+   throw Error('The paid amount could not be saved in this browser.');
+  }
+  render(true);
+ }
+ const dashboardTabs=initializeInstructorDashboard(doc,{isUnlocked:()=>unlocked,getClients:()=>clients,openClient:openClientInfo,saveClientPaidAmount,
   openDay:calendar.openDay,refreshCalendar:()=>calendar.load({background:true,forTotals:true,force:true})});
 
  for(const [name,values]of [['level',CLIENT_LEVELS],['payment',PAYMENT_STATUSES]])for(const value of values){const option=doc.createElement('option');option.value=option.textContent=value;form.elements[name].append(option);}

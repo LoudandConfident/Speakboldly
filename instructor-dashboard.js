@@ -9,12 +9,12 @@ const monthTitle=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZ
 const fullDate=new Intl.DateTimeFormat('en',{dateStyle:'full',timeZone:'UTC'});
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openClient,openDay,refreshCalendar}){
+export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openClient,openDay,refreshCalendar,saveClientPaidAmount}){
  const host=doc.querySelector('#admin-overview');
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-client-colors-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=client-payments-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -40,7 +40,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    panel.hidden=!active;
   });
   if(focus)tabs[index].control.focus();
-  if(index===1&&isUnlocked())updateDaily();
+  if(index===1&&isUnlocked()){updateDaily();updatePayments();}
  }
  tablist.onkeydown=event=>{
   const current=tabs.findIndex(tab=>tab.control===event.target);
@@ -159,15 +159,74 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const expenseValue=el('p','—','instructor-dashboard-value'),revenueValue=el('p','—','instructor-dashboard-value');
  expenseCard.append(el('h3','Total expenses'),expenseValue);
  const expenses=initializeInstructorExpenses(doc,expenseCard,expenseValue,isUnlocked);
- revenueCard.append(el('h3','Total revenue'),revenueValue,el('p','Sum of the Amount paid fields on your client records.'));
+ revenueCard.append(el('h3','Total revenue'),revenueValue,el('p','Sum of the paid amounts on your client records.'));
  stats.append(expenseCard,revenueCard);
+ const payments=el('section',null,'instructor-dashboard-card');
+ const paymentList=el('div',null,'instructor-client-payments');
+ const paymentMessage=el('p');
+ paymentMessage.setAttribute('role','status');
+ payments.append(el('h3','Client payments'),paymentMessage,paymentList);
+ const paymentRows=new Map();
+
+ function updatePayments(){
+  const clients=getClients(),ids=new Set(clients.map(client=>client.id));
+  for(const [id,state] of paymentRows){
+   if(!ids.has(id)){state.form.remove();paymentRows.delete(id);}
+  }
+  paymentMessage.textContent=revenueReady?(clients.length?'':'No clients yet.'):'Loading client payments…';
+  clients.forEach((client,index)=>{
+   let state=paymentRows.get(client.id);
+   if(!state){state=paymentRow(client.id);paymentRows.set(client.id,state);}
+   const {form,name,input,save}=state,amount=Number(client.amountPaid)||0;
+   name.textContent=client.name;
+   input.setAttribute('aria-label','Paid amount for '+client.name);
+   save.setAttribute('aria-label','Save paid amount for '+client.name);
+   if(!state.dirty&&!state.busy){state.previous=amount;input.value=String(amount);}
+   input.disabled=!revenueReady||state.busy;
+   save.disabled=input.disabled||!state.dirty;
+   if(form!==paymentList.children[index])paymentList.insertBefore(form,paymentList.children[index]||null);
+  });
+ }
+
+ function paymentRow(id){
+  const form=el('form',null,'instructor-client-payment'),name=el('strong');
+  const input=el('input'),save=el('button','Save','button light small'),status=el('p',null,'instructor-client-payment-status');
+  input.type='number';input.min='0';input.max='100000000';input.step='0.01';input.required=true;input.inputMode='decimal';
+  save.type='submit';status.setAttribute('role','status');
+  form.append(name,input,save,status);
+  const state={form,name,input,save,dirty:false,busy:false,previous:0};
+  input.oninput=()=>{
+   state.dirty=input.value===''||input.valueAsNumber!==state.previous;
+   save.disabled=!state.dirty;
+   status.textContent='';
+  };
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   if(!isUnlocked()||!revenueReady||!state.dirty||state.busy||!form.reportValidity())return;
+   state.busy=true;
+   input.disabled=save.disabled=true;
+   status.textContent='Saving…';
+   try{
+    await saveClientPaidAmount(id,input.value,state.previous);
+    if(paymentRows.get(id)!==state)return;
+    state.dirty=false;
+    status.textContent='Saved.';
+   }catch(error){
+    if(paymentRows.get(id)===state)status.textContent=error.message;
+   }finally{
+    state.busy=false;
+    if(paymentRows.get(id)===state)updatePayments();
+   }
+  };
+  return state;
+ }
  const classes=el('section',null,'instructor-dashboard-card'),classDate=el('p'),classList=el('ul',null,'instructor-today-list'),classStatus=el('p');
  classes.append(el('h3','Today’s classes'),classDate,classList,classStatus);
  const frenchCard=el('section',null,'instructor-dashboard-card'),lesson=el('p'),excerpt=el('p');
  lesson.lang=excerpt.lang='fr';
  const frenchButton=button('Open French practice',()=>doc.querySelector('#instructor-french-button')?.click());
  frenchCard.append(el('h3','French'),lesson,excerpt,frenchButton);
- daily.append(stats,classes);
+ daily.append(stats,payments,classes);
  const teachingMetrics=doc.querySelector('#admin-dashboard .admin-metrics');
  if(teachingMetrics)daily.append(teachingMetrics);
  daily.append(frenchCard);
@@ -224,10 +283,11 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    today=cairoToday();month=today.slice(0,7);select(0);drawMonth();
    expenses.open();
   },
-  clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden)updateDaily();drawMonth();},
+  clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden){updateDaily();updatePayments();}drawMonth();},
   lock(){
    passwords.lock();expenses.lock();sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
+   paymentRows.clear();paymentList.replaceChildren();paymentMessage.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';
    calendarStatus.textContent='Loading appointments…';retry.hidden=true;select(0);
   }

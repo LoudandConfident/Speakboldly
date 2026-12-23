@@ -179,11 +179,26 @@ function sbRequireClientConnection(data) {
   return { book: book, sheet: sheet, sheetId: sheetId };
 }
 
+function sbSetClientAmountPaid(data, sheet, lock) {
+ const id=String(data.clientId||''),amount=data.amountPaid,expected=data.expectedAmount;
+ const valid=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100000000&&Math.abs(value*100-Math.round(value*100))<0.000001;
+ if(!/^[A-Za-z0-9-]{1,100}$/.test(id)||!valid(amount)||!valid(expected))throw Error('Enter a valid client and paid amount.');
+ lock.waitLock(20000);
+ const rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,7).getValues():[];
+ const index=rows.findIndex(row=>String(row[0])===id);
+ if(index<0)throw Error('This client could not be found. Refresh clients and try again.');
+ const saved=Number(rows[index][6]||0);
+ if(Math.round(saved*100)!==Math.round(expected*100)&&Math.round(saved*100)!==Math.round(amount*100))throw Error('The paid amount changed on another device. Refresh clients before editing it again.');
+ sheet.getRange(index+2,7).setValue(amount);
+ return {ok:true,clientId:id,amountPaid:amount};
+}
+
 function sbRouteInstructorRequest(data, connection, lock) {
   if(data.action==='emailRoutingSettings')return response(sbDomainEmailRoutingStatus());
   if(['listBoldlyNotes','saveBoldlyNote'].includes(data.action)){if(JSON.stringify(data).length>7500000)throw Error('Request too large.');return response(sbNotesOwner(data));}
   if(['listMotivationMessages','saveMotivationMessage'].includes(data.action))return response(sbMotivationMessagesOwner(data));
   if(data.action==='setClientActive')return response(sbSetClientActive(data,connection.book));
+  if(data.action==='setClientAmountPaid')return response(sbSetClientAmountPaid(data,connection.sheet,lock));
   if(['exportOwnerBackup','saveOwnerBackup'].includes(data.action))return sbOwnerBackupAction(data,connection.book);
   if(['hubAccessOwnerSettings','saveHubAccessSetting'].includes(data.action))return sbHubOwner(data,connection.book);
   if(['dailyMotivationOwnerSettings','saveDailyMotivationSettings'].includes(data.action))return sbDailyMotivationOwner(data);

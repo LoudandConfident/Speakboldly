@@ -80,6 +80,11 @@
 .instructor-expense-list li>span{overflow-wrap:anywhere}
 .instructor-expense-list li>div{display:flex;gap:3px}
 .instructor-expense-list strong{font-variant-numeric:tabular-nums}
+.instructor-client-payment{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,120px) auto;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid #e1ebe3}
+.instructor-client-payment strong{min-width:0;overflow-wrap:anywhere}
+.instructor-client-payment input{box-sizing:border-box;width:100%;min-width:0;padding:6px 8px;font:inherit;font-variant-numeric:tabular-nums}
+.instructor-client-payment-status{grid-column:1/-1;margin:0}
+.instructor-client-payment-status:empty,.instructor-client-payments:empty{display:none}
 @media(max-width:600px){
  .instructor-expense-form{grid-template-columns:minmax(0,1fr) minmax(80px,110px)}
  .instructor-expense-form button{justify-self:start}
