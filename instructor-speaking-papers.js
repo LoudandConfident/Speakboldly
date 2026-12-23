@@ -1,3 +1,5 @@
+import {REVIEWED_SPEAKING_PAPERS} from './reviewed-speaking-papers.js';
+import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import { SPEAKING_PAPERS } from './speaking-papers.js?v=conversation-papers-2';
 
 const stages = [
@@ -58,7 +60,10 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
   let stage = 0;
   let learnerWindow = null;
   let paper;
+  let learnerAnimation;
+  let coachAnimation;
   function closeLearner() {
+    learnerAnimation?.abort();
     learnerWindow?.close();
     learnerWindow = null;
   }
@@ -78,6 +83,20 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     container.append(cues);
   }
 
+  function appendScene(screen, container, key) {
+    if (key!=='talk' || !paper.speakers) return null;
+    const canvas=screen.createElement('canvas');
+    canvas.style.cssText='display:block;width:100%;height:auto;border-radius:12px';
+    const replay=screen.createElement('button');
+    replay.type='button';
+    replay.textContent='Replay illustration';
+    container.append(canvas,replay);
+    const controller=new screen.defaultView.AbortController();
+    const [first,second]=paper.speakers;
+    replay.onclick=mountChapterMotion(canvas,'brief',controller.signal,[[first,paper.cues[0]],[second,paper.cues[1]]],paper.speakers);
+    return controller;
+  }
+
   function paintLearner() {
     if (!learnerWindow || learnerWindow.closed) return;
     const screen = learnerWindow.document;
@@ -88,9 +107,14 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
       viewport.name = 'viewport';
       viewport.content = 'width=device-width, initial-scale=1';
       screen.head.append(viewport);
+      const font=screen.createElement('style');
+      const fontUrl=new URL('./fonts/rubik-latin-variable.woff2',import.meta.url).href;
+      font.textContent='@font-face{font-family:Rubik;src:url('+fontUrl+');font-weight:300 900}';
+      screen.head.append(font);
     }
+    learnerAnimation?.abort();
     screen.body.replaceChildren();
-    screen.body.style.cssText = 'max-width:42rem;margin:8vh auto;padding:0 1.25rem;background:#faf9f4;color:#193c32;font:clamp(19px,3vw,25px)/1.6 system-ui,sans-serif';
+    screen.body.style.cssText = 'max-width:42rem;margin:8vh auto;padding:0 1.25rem;background:#faf9f4;color:#193c32;font:clamp(19px,3vw,25px)/1.6 Rubik,system-ui,sans-serif';
     const brand = screen.createElement('img');
     brand.src = new URL('./sb-logo-green.svg', import.meta.url);
     brand.alt = 'Speak Boldly';
@@ -98,6 +122,8 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     const header = screen.createElement('h1');
     header.textContent = heading;
     screen.body.append(brand, header);
+    if(paper.chapter){const chapter=screen.createElement('p');chapter.textContent=paper.chapter;screen.body.append(chapter);}
+    learnerAnimation=appendScene(screen,screen.body,key);
     appendPrompt(screen, screen.body, key);
   }
 
@@ -125,7 +151,9 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
     const [heading, key] = stages[stage];
     const taskTitle = el('h4', heading);
     taskTitle.tabIndex = -1;
+    coachAnimation?.abort();
     shown.replaceChildren(taskTitle);
+    coachAnimation=appendScene(doc,shown,key);
     appendPrompt(doc, shown, key);
     tabs.forEach((tab, index) => {
       if (index === stage) tab.setAttribute('aria-current', 'step');
@@ -175,9 +203,11 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
 
   function setPaper() {
     const number = Number(level.value);
-    paper = SPEAKING_PAPERS[curriculum.value][number - 1];
+    paper = (curriculum.value==='general'?REVIEWED_SPEAKING_PAPERS:SPEAKING_PAPERS.other)[number - 1];
     if (!paper) return;
     title.textContent = paper.title;
+    chapterLabel.textContent=paper.chapter?'From the books · '+paper.chapter:'';
+    chapterLabel.hidden=!paper.chapter;
     timing.textContent = curriculum.value === 'general' && number >= 7
       ? '10–14 minutes · 1 minute to prepare the individual turn. The warm-up is unscored.'
       : number <= 2
@@ -196,7 +226,8 @@ export function initializeSpeakingPapers(doc, host, isUnlocked) {
   curriculum.onchange = setLevels;
   level.onchange = setPaper;
   const header = el('div', '', 'live-speaking-header');
-  header.append(title, timing, share);
+  const chapterLabel=el('p','','live-speaking-timing');
+  header.append(title, chapterLabel, timing, share);
   panel.append(pickers, header, navigation, shown, coach, marking, feedback);
   host.append(panel);
   setLevels();

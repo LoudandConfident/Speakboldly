@@ -1297,3 +1297,6 @@
  .book-side-handle,.student-book .book-paginated .book-preview-view-toggle {display:none}
  .student-book .book-paginated .book-flow-scroll {padding-inline:3px}
 }
+.book-chapter-visual{display:grid;gap:.4rem}
+.book-chapter-motion{display:block;width:100%;height:auto;aspect-ratio:720/290;border-radius:.5rem}
+.student-book .book-chapter-replay{justify-self:start;min-height:2.5rem;padding:.3rem .65rem;background:white;border:1px solid var(--book-line);border-radius:.45rem;color:var(--book-ink);font:600 .81rem/1.3 var(--book-type)}

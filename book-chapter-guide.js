@@ -1,5 +1,6 @@
 import {appendChapterPassage,createChapterLesson} from './book-lesson-flow.js?v=chapter-context-1';
 import {appendSessionTasks,sessionCast} from './book-session-practice.js?v=unified-book-type-1';
+import {chapterMotionTheme,mountChapterMotion} from './book-chapter-motion.js';
 
 const levelFourChapters = [
  ['level-four-0','Career choices','Suggest a low-risk way to try a different job.','Second conditional'],
@@ -49,7 +50,7 @@ function chapterPhoto(title,number){
  return themes.find(([pattern])=>pattern.test(title))?.[1]||['level-four-review','2','level-four-2'][number%3];
 }
 
-export function addBookChapterGuides(doc, layout, {level,kind,readText,readParagraph,lessonEdition=false,practiceForChapter}){
+export function addBookChapterGuides(doc, layout, {level,kind,readText,readParagraph,lessonEdition=false,practiceForChapter,signal}){
  const chapters=[], pages=[], hydrate=new Map(),chapterPractices=new Map();
  const activity=kind==='Activity Book';
  for(const [index,section] of layout.sections.entries()){
@@ -72,11 +73,16 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,readParag
    kicker.textContent='Chapter '+number;
    const heading=doc.createElement('h3');
    heading.textContent=title;
-   const picture=doc.createElement('img');
-   picture.src=new URL('./images/student-book-chapter-'+photo+'.webp',import.meta.url).href;
-   picture.alt='';
-   picture.width=760;
-   picture.height=512;
+   const picture=doc.createElement('canvas');
+   picture.className='book-chapter-motion';
+   const replay=doc.createElement('button');
+   replay.type='button';
+   replay.className='book-chapter-replay';
+   replay.textContent='Replay illustration';
+   replay.onclick=mountChapterMotion(picture,chapterMotionTheme(topic||title),signal);
+   const visual=doc.createElement('div');
+   visual.className='book-chapter-visual';
+   visual.append(picture,replay);
    const plan=doc.createElement('dl');
    const values=[];
    for(const [label,detail] of [['Topic',topic||title],['Your goal',objective||(activity?'Use your notes to prepare for the partner task.':'Discuss the case and explain your ideas to a partner.')],['Language focus',language||'Use the chapter’s key words in the speaking task.']]){
@@ -89,7 +95,7 @@ export function addBookChapterGuides(doc, layout, {level,kind,readText,readParag
     field.append(term,value);
     plan.append(field);
    }
-   guide.append(kicker,heading,picture,plan);
+   guide.append(kicker,heading,visual,plan);
    pages.push(guide);
    if(!chapter)hydrate.set(pages.length,async()=>{
     const next=layout.sections[index+1];

@@ -1,3 +1,4 @@
+import {isSessionNotesStorageEvent,sessionNotesSent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
 import {openClientReportTab} from './report-tabs.js?v=calendar-notes-1';
 import {sessionConfirmationFingerprint} from './teaching-metrics.js?v=41';
 import {createCalendarLoader} from './calendar-loader.js?v=calendar-sync-114';
@@ -164,10 +165,12 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   if(client&&Number.isInteger(Number(item.number))&&Number(item.number)>0){
    const notes=doc.createElement('button');
    notes.type='button';notes.className='button light small calendar-notes';
-   notes.textContent='Session notes';
-   notes.setAttribute('aria-label','Session notes for '+name+', '+appointmentLabel(item));
+   notes.disabled=sessionNotesSent(doc.defaultView,item);
+   notes.textContent=notes.disabled?'Session notes sent':'Session notes';
+   notes.setAttribute('aria-label',notes.textContent+' for '+name+', '+appointmentLabel(item));
+   if(notes.disabled)notes.style.opacity='.55';
    notes.onclick=()=>{
-    if(!isUnlocked())return;
+    if(!isUnlocked()||sessionNotesSent(doc.defaultView,item))return;
     try{
      const endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
      openClientReportTab(doc.defaultView,'notes',client,endpoint,item);
@@ -252,6 +255,12 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   if(success&&!settings.background&&calendarPanel?.open)await migrateBrowserSessions();return success;
  }
  function invalidateCalendar(){sessionLoader.invalidate();for(const loader of slotLoaders.values())loader.invalidate();needsSync=true;win.setTimeout(()=>{if(isUnlocked())void load({background:true,forTotals:true});},0);}
+ doc.addEventListener(SESSION_NOTES_EVENT,event=>{
+  const {clientId,sessionId}=event.detail;
+  sessions=sessions.map(item=>item.id===sessionId&&item.clientId===clientId?{...item,notesSent:true}:item);
+  if(isUnlocked())render();
+ });
+ win.addEventListener('storage',event=>{if(isUnlocked()&&isSessionNotesStorageEvent(event))render();});
  doc.addEventListener('instructor-data-changed',invalidateCalendar);
  doc.addEventListener('calendar-availability-changed',invalidateCalendar);
  doc.addEventListener('client-sheet-configured',()=>{hasSharedData=false;legacyMigrated=false;invalidateCalendar();});

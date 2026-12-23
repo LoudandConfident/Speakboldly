@@ -35,22 +35,19 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  const cipher=await key();
  if(!cipher)return null;
- const editionPrefix=languageAndCulture?'language-and-culture':'session';
- const [manifest,document,edition,workbookManifest]=await Promise.all([
+ const reviewed=languageAndCulture;
+ const editionPrefix=reviewed?'reviewed':'session';
+ const [manifest,document,edition]=await Promise.all([
   openFile(editionPrefix+'-manifest',cipher),
   openFile(editionPrefix+'-book',cipher),
-  openFile(editionPrefix+'-chapter-edition',cipher),
-  languageAndCulture?openFile('session-manifest',cipher):null
+  reviewed?null:openFile(editionPrefix+'-chapter-edition',cipher)
  ]);
  if(!valid())return null;
  const decoder=new TextDecoder();
- const {sections,companions,activityPdf,recordings={},listeningPages={}}=JSON.parse(decoder.decode(manifest));
- const workbook=workbookManifest?JSON.parse(decoder.decode(workbookManifest)):null;
- const tracks={...workbook?.recordings,...recordings};
- const listening={...listeningPages,activity:workbook?.listeningPages?.activity??listeningPages.activity};
- const lessons=JSON.parse(decoder.decode(edition));
+ const {sections,companions,activityPdf,activitySections,illustrations,recordings={},listeningPages={}}=JSON.parse(decoder.decode(manifest));
+ const lessons=edition?JSON.parse(decoder.decode(edition)):[];
  const readRecording=async(track,accent,selected)=>{
-  const asset=tracks[track]?.[accent];
+  const asset=recordings[track]?.[accent];
   if(!asset||!valid()||!selected())return null;
   const activeKey=await key();
   if(!activeKey||!selected())return null;
@@ -69,13 +66,13 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return {inline:{blob:new win.Blob([audio],{type:mimeType}),mimeType}};
  };
  const mimeType='application/pdf';
- const loadActivity=(workbook?.activityPdf??activityPdf)?async selected=>{
+ const loadActivity=activityPdf?async selected=>{
   const activeKey=await key();
   if(!activeKey||!selected())return null;
-  const bytes=await openFile('session-activity',activeKey);
+  const bytes=await openFile(editionPrefix+'-activity',activeKey);
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,sections,companions,lessons,listeningPages:listening,load,readRecording,loadActivity,
-   recordedAccents:track=>Object.keys(tracks[track]||{})}};
+  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,
+   recordedAccents:track=>Object.keys(recordings[track]||{})}};
 }

@@ -82,11 +82,16 @@ function handleSheetSessionAction(p){
    if(rows[index][7]==='sending')throw new Error('A reminder is being sent. Try again shortly.');
    sheet.getRange(index+2,8).setValue('cancelled');
   }
-  sbApplySessionHours(SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('CLIENT_SHEET_ID')));
-  const props=PropertiesService.getScriptProperties();
+  const book=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('CLIENT_SHEET_ID'));
+  sbApplySessionHours(book);
   const ready=typeof handleClientEmail==='function';
   const respond=typeof clientSyncResponse==='function'?clientSyncResponse:response;
-  return respond({ok:true,classes:sbListSheetSessions(),blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
+  const classes=sbListSheetSessions();
+  const emailLog=book.getSheetByName('EmailLog');
+  const deliveries=emailLog&&emailLog.getLastRow()>1?emailLog.getRange(2,1,emailLog.getLastRow()-1,5).getValues():[];
+  const notesSent=new Map(deliveries.filter(row=>row[2]==='notes'&&row[4]==='sent'&&String(row[0]).startsWith('notes-')).map(row=>[String(row[0]).slice(6),String(row[1])]));
+  for(const item of classes)if(notesSent.get(item.id)===item.clientId)item.notesSent=true;
+  return respond({ok:true,classes,blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
  }finally{lock.releaseLock();}
 }
 // Kept as a no-op so old scheduled triggers cannot send emails after this update.

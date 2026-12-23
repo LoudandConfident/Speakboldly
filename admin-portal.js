@@ -1,4 +1,4 @@
-import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=conversation-papers-2';
+import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=dashboard-refine-1';
@@ -26,7 +26,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor
 import {initializeTeacherDocuments} from './teacher-documents.js?v=fresh-reports';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=dashboard-refine-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=session-notes-status-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-payments-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -81,7 +81,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=wide-paper-1');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=reviewed-books-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{

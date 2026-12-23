@@ -1,4 +1,4 @@
-import {addBookChapterGuides,bookPageKind,bookPageStep} from './book-chapter-guide.js?v=chapter-context-1';
+import {addBookChapterGuides,bookPageKind,bookPageStep} from './book-chapter-guide.js?v=chapter-motion-1';
 import {fileBytes} from './exam-api.js';
 import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=wide-paper-1';
 
@@ -31,7 +31,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
   observer=new doc.defaultView.MutationObserver(()=>{if(!viewer.isConnected)dispose();});
   observer.observe(doc.body,{childList:true,subtree:true});
   if(flow){
-   const [cover,sections]=await Promise.all([pdf.getPage(1),outline(flow.lessonEdition)]);
+   const [cover,sections]=await Promise.all([pdf.getPage(1),flow.sections?[{title:'Start of book',page:1},...flow.sections]:outline(flow.lessonEdition)]);
    if(disposed)return;
    const size=cover.getViewport({scale:1});
    const ratio=flow.a4?210/297:size.width/size.height;
@@ -48,8 +48,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
    });
    if(flow.cover){pages[0].dataset.bookStep='Open the book';pages[0].append(flow.cover);}
    const baseLayout=flow.layout?.(sections,pages)||{sections,pages};
-   const layout=flow.spreadGuide?addBookChapterGuides(doc,baseLayout,{
-    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,practiceForChapter:flow.practiceForChapter,readParagraph:flow.readParagraph,
+   const layout=flow.spreadGuide&&!flow.prepared?addBookChapterGuides(doc,baseLayout,{
+    level:flow.level,kind:flow.kind,lessonEdition:flow.lessonEdition,practiceForChapter:flow.practiceForChapter,readParagraph:flow.readParagraph,signal,
     readText:async number=>asText((await (await pdf.getPage(number)).getTextContent()).items)
    }):baseLayout;
    flow.onChapterPractices?.(layout.chapterPractices);

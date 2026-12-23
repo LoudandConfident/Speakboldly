@@ -1,9 +1,10 @@
+import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
-import {createActivityBook} from './student-activity-book.js?v=wide-paper-1';
+import {createActivityBook} from './student-activity-book.js?v=reviewed-books-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=wide-paper-1';
+import {renderPdf} from './portal-document.js?v=reviewed-books-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +31,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=wide-paper-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=reviewed-books-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -283,7 +284,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     objectUrl=url;
     loading.remove();
     void renderPdf(doc,workbookShell,pdf.url,{
-     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,cover:createSeriesCover(doc,item.book.series,true),
+     signal,flow:{kind:'Activity Book',level,preview,paginate:true,spreadGuide:true,a4:true,prepared:item.book.reviewed,sections:item.book.activitySections,cover:item.book.reviewed?null:createSeriesCover(doc,item.book.series,true),
       readParagraph,
       practiceForChapter:item.book.lessonEdition?async number=>(await chapterPractices)?.get(number)?.():null,
       initialKey:presentation?.initialKey('activity'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('activity',page,leaf)},
@@ -415,7 +416,33 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    leaf.bookPageAudio=control;
    leaf.dispatchEvent(new doc.defaultView.Event('bookpageaudio',{bubbles:true}));
   };
-  const recordings=!activityEntry&&item.book.listeningPages?.[activityPdf?'activity':'student']?.[page];
+  const editionKind=activityPdf?'activity':'student';
+  const illustration=!activityEntry&&item.book.illustrations?.[editionKind]?.[page];
+  if(illustration){
+   const tools=el('div',null,'book-recorded-listening');
+   const replay=button('Replay illustration','book-replay-illustration button light small');
+   replay.onclick=()=>{
+    const scene=el('dialog',null,'book-animated-scene');
+    const close=button('Close illustration','book-back');
+    const canvas=el('canvas');
+    scene.setAttribute('aria-label','Animated chapter illustration');
+    canvas.style.cssText='display:block;width:min(72vw,860px);max-width:100%;height:auto';
+    const controller=new doc.defaultView.AbortController();
+    const dispose=()=>{controller.abort();scene.remove();};
+    close.onclick=()=>scene.close();
+    scene.addEventListener('close',dispose,{once:true});
+    signal.addEventListener('abort',dispose,{once:true,signal:controller.signal});
+    scene.append(close,canvas);
+    host.append(scene);
+    scene.showModal();
+    mountChapterMotion(canvas,illustration.theme,controller.signal,illustration.lines,illustration.speakers)();
+   };
+   tools.append(replay);
+   if(illustration.reading)tools.append(readParagraph('Read the opening paragraph',illustration.reading));
+   placeControls(tools);
+   return;
+  }
+  const recordings=!activityEntry&&item.book.listeningPages?.[editionKind]?.[page];
   if(recordings?.length){
    const bar=el('div',null,'book-recorded-listening');
    for(const {label,track} of recordings){
@@ -687,7 +714,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  if(source.kind==='pdf'){
   void renderPdf(doc,pageArea,source.url,{
-   signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,lessonEdition:item.book.lessonEdition,cover:item.book.series?createSeriesCover(doc,item.book.series):null,
+   signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,prepared:item.book.reviewed,sections:item.book.reviewed?item.book.sections:null,lessonEdition:item.book.lessonEdition,cover:item.book.series&&!item.book.reviewed?createSeriesCover(doc,item.book.series):null,
     readParagraph,
     onChapterPractices:setChapterPractices,
     initialKey:presentation?.initialKey('student'),decorateCover:Boolean(presentation),decorateExtraPage:(page,leaf)=>presentation?.decoratePage('student',page,leaf),
