@@ -4,7 +4,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=slow-login-126';
+import {decorateClientActions,setClientStatusAction,surveyEmailDraft} from './client-actions.js?v=survey-action-1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -100,8 +100,8 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  advance.onclick=()=>{if(!unlocked||!editingId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';form.elements.hours.value='0';hoursAdjustment.reset(client);status.textContent='Choose the next level and program, then Save changes. The student list will show the new level.';form.elements.level.focus();};
  const clientSheet=initializeClientSheet(doc);
 
- const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="notes">Session notes</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
- let authorizationClientId=null,confirmationId=null;const motivationRequests=new Map(),statusUpdates=new Set();
+ const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="notes">Session notes</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
+ let authorizationClientId=null,confirmationId=null;const motivationRequests=new Map(),surveyRequests=new Map(),statusUpdates=new Set();
  function openAuthorization(client){
   authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.disabled=false);
   authorizationClientId=client.id;
@@ -137,6 +137,42 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.addEventListener('click',async()=>{
   if(!unlocked)return;const client=clients.find(c=>c.id===authorizationClientId);if(!client)return;const action=button.dataset.authorizeAction,note=authorization.querySelector('#client-authorization-status');
   if(action==='toggleActive'){await changeClientStatus(client.id,note);return;}
+
+  if(action==='survey'){
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email.trim())){note.textContent='This client needs a valid email address.';return;}
+   const current=()=>unlocked&&authorizationClientId===client.id&&authorization.open;
+   const pending=surveyRequests.get(client.id);
+   if(pending?.sending){note.textContent='The survey email is already sending.';return;}
+   const draft=()=>{
+    const link=doc.createElement('a');
+    link.href=surveyEmailDraft(client);
+    link.textContent='Open email draft';
+    note.replaceChildren('Send from your email app. ',link);
+   };
+   if(!clientSheetConnected()){draft();return;}
+   button.disabled=true;
+   try{
+    const approved=await confirmClientEmail(doc,'Email the feedback survey to '+client.name+' ('+client.email+')?',{title:'Send survey'});
+    if(!approved||!current())return;
+    const attempt=surveyRequests.get(client.id)||{id:doc.defaultView.crypto.randomUUID()};
+    if(attempt.sending)return;
+    attempt.sending=true;
+    surveyRequests.set(client.id,attempt);
+    note.textContent='Sending survey…';
+    try{
+     const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'survey',requestId:attempt.id});
+     if(result.status!=='sent')throw Error('Survey delivery could not be confirmed.');
+     surveyRequests.delete(client.id);
+     if(current())showSubmissionSuccess(doc,{status:note,isCurrent:current,onReturn:()=>authorization.close()});
+    }finally{attempt.sending=false;}
+   }catch(error){
+    if(/Invalid email request|does not support email sending yet/.test(error.message)){
+     surveyRequests.delete(client.id);
+     if(current())draft();
+    }else if(current())note.textContent=error.message;
+   }finally{if(current())button.disabled=false;}
+   return;
+  }
 
   if(action==='motivation'){
    if(!clientSheetConnected()){note.textContent='Connect your Clients sheet first.';return;}

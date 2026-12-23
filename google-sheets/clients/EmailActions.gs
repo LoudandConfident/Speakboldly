@@ -61,12 +61,12 @@ function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
 function handleClientEmail(p){
  const respond=typeof response==='function'?response:clientSyncResponse;
  const id=String(p.clientId||''),kind=String(p.kind||''),requestId=String(p.requestId||'');
- if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder'].includes(kind)||! /^[a-zA-Z0-9-]{1,100}$/.test(requestId))throw new Error('Invalid email request.');
+ if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder','survey'].includes(kind)||! /^[a-zA-Z0-9-]{1,100}$/.test(requestId))throw new Error('Invalid email request.');
  const props=PropertiesService.getScriptProperties(),book=SpreadsheetApp.openById(props.getProperty('CLIENT_SHEET_ID')),clients=book.getSheetByName('Clients');
  const rows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,12).getValues():[],client=rows.find(r=>String(r[0])===id);
  if(!client||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(client[2])))throw new Error('Client email missing or invalid.');
  let attachment=null;
- if(!['confirmation','paymentReminder'].includes(kind)){
+ if(!['confirmation','paymentReminder','survey'].includes(kind)){
   const word=kind==='notes'&&typeof p.pdfBase64!=='string',encoded=word?p.docxBase64:p.pdfBase64;
   if(typeof encoded!=='string'||encoded.length>7500000||! /^[A-Za-z0-9+/]*={0,2}$/.test(encoded))throw new Error(word?'A valid Word attachment is required.':'A valid completed PDF is required.');
   const bytes=Utilities.base64Decode(encoded);
@@ -87,9 +87,14 @@ function handleClientEmail(p){
   const logs=log.getLastRow()>1?log.getRange(2,1,log.getLastRow()-1,7).getValues():[],existing=logs.find(r=>String(r[0])===requestId);
   if(existing){if(String(existing[1])!==id||String(existing[2])!==kind)throw new Error('Email request identity mismatch.');if(existing[4]==='sent')return respond({ok:true,status:'sent',recipient:String(existing[3])});throw new Error('This email has an uncertain delivery status. Check EmailLog before sending it again.');}
   if(MailApp.getRemainingDailyQuota()<1)throw new Error('Daily email quota reached. Try again tomorrow.');
-  const labels={confirmation:'Email confirmation',progress:'Progress report',final:'Final report',registration:'Payment and registration confirmation',notes:'Notes',actionplan:'Action plan',paymentReminder:'Payment reminder for new round'};
+  const labels={survey:'Share your feedback',confirmation:'Email confirmation',progress:'Progress report',final:'Final report',registration:'Payment and registration confirmation',notes:'Notes',actionplan:'Action plan',paymentReminder:'Payment reminder for new round'};
   let message;
-  if(kind==='paymentReminder'){
+  if(kind==='survey'){
+   const surveyUrl='https://feedback.speakboldly.space/survey/ATrfMFAUceSif-w4ubAGIGLNeGXyzqFoypT5fZFS7pI';
+   const greeting='Hi '+String(client[1]).replace(/^'/,'').trim()+'!';
+   const text='I’d love your feedback on your Speak Boldly lessons, materials, and website. The survey is short, and you can answer anonymously. Thanks for helping me make Speak Boldly better for you!';
+   message={body:greeting+'\n\n'+text+'\n\n'+surveyUrl,htmlBody:sbBrandedEmail(labels[kind],'<p>'+sbEmailEscape(greeting)+'</p><p>'+sbEmailEscape(text)+'</p><p><a href="'+sbEmailEscape(surveyUrl)+'">Open the survey</a></p>')};
+  }else if(kind==='paymentReminder'){
    const text='Kindly complete the payment for your course before your new round begins. Thank you for your continued trust in Speak Boldly—we look forward to supporting your progress. Please email your payment screenshot, name and program to billing@speakboldly.space.';
    message={body:'Hello '+client[1]+',\n\n'+text+'\n\nSpeak Boldly',htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p><p>'+sbEmailEscape(text)+'</p>')};
   }else if(kind==='confirmation'){
