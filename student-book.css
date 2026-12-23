@@ -748,12 +748,28 @@
 .book-preview-shell .book-flow-sheet[data-page-count="1"]::after {display:none}
 
 /* Keep the active page and its navigation within the reader viewport. */
+.student-book-dialog {
+ position:fixed;
+ inset:0;
+ width:100%;
+ max-width:none;
+ height:100%;
+ height:100dvh;
+ max-height:none;
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+ border:0;
+ overflow:hidden;
+}
 .book-paginated-reader .book-shell {
  display:grid;
  grid-template-rows:auto minmax(0,1fr);
  height:100dvh;
  overflow:hidden;
 }
+.student-book-dialog .book-shell {height:100%}
+.book-page-loading {margin:0;padding:16px;color:var(--book-muted)}
 .student-book .book-shell .book-layout {min-height:0}
 .student-book .book-preview-shell .book-layout {grid-template-rows:minmax(0,1fr)}
 .book-paginated-reader .book-flow [hidden] {display:none!important}

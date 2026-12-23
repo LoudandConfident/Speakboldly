@@ -1,6 +1,6 @@
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=level-photos-1';
 import {loadNativeStudentBook} from './student-book-content.js?v=unified-book-type-1';
-import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=unified-book-type-1';
+import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=mobile-book-reader-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';

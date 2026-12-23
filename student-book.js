@@ -3,7 +3,7 @@ import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=coa
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
 import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=unified-book-type-1';
+import {renderPdf} from './portal-document.js?v=mobile-book-reader-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=unified-book-type-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=mobile-book-reader-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });

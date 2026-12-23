@@ -1,6 +1,6 @@
 import {publicDocumentUrl} from './public-document-url.js?v=custom-domain';
 import {renderPdf} from './portal-document.js?v=studio-reader-2027';
-import {openStudentBook,studentBookStyle} from './student-book.js?v=unified-book-type-1';
+import {openStudentBook,studentBookStyle} from './student-book.js?v=mobile-book-reader-1';
 export function learningDocumentEmbed(value,base){
  const url=publicDocumentUrl(value,base);if(url.protocol!=='https:'&&!(url.origin===new URL(base).origin&&['localhost','127.0.0.1'].includes(url.hostname)))throw new Error('This document cannot be displayed.');
  if(url.hostname==='drive.google.com'){
@@ -30,6 +30,7 @@ export function openLearningDocument(doc,item){
  const {source,objectUrl}=learningDocumentSource(doc,item);
  if(item.bookWindow&&!item.bookWindow.closed){openBookTab(doc,item,source,objectUrl);return;}
  closeLearningDocument(doc);
+ if(item.studentBook&&item.book){openInlineBook(doc,item,source,objectUrl);return;}
  const dialog=doc.createElement('dialog');dialog.id='learning-document-viewer';dialog.className='action-popup learning-document-viewer';dialog.classList.toggle('enrolled-reading',item.enrolledReading===true);dialog.dataset.documentId=item.id;dialog.setAttribute('aria-labelledby','learning-document-viewer-title');
  const bar=doc.createElement('div');bar.className='learning-document-viewer-bar';const title=doc.createElement('h2');title.id='learning-document-viewer-title';title.textContent=item.title;
  const close=doc.createElement('button');close.type='button';close.className='button light small';close.textContent='Back to files';close.onclick=()=>dialog.close();bar.append(title,close);
@@ -43,6 +44,36 @@ export function openLearningDocument(doc,item){
  dialog.addEventListener('close',()=>{doc.removeEventListener('student-portal-locking',onExit);doc.removeEventListener('portal-sign-out',onExit);doc.defaultView.removeEventListener('hashchange',onHash);media.removeAttribute('src');if(objectUrl)doc.defaultView.URL.revokeObjectURL(objectUrl);dialog.remove();},{once:true});
  doc.addEventListener('student-portal-locking',onExit);doc.addEventListener('portal-sign-out',onExit);doc.defaultView.addEventListener('hashchange',onHash);
  doc.body.append(dialog);dialog.showModal();close.focus();if(source.kind==='pdf')renderPdf(doc,media,source.url);
+}
+
+function openInlineBook(doc,item,source,objectUrl){
+ const win=doc.defaultView,dialog=doc.createElement('dialog');
+ const controller=new win.AbortController(),{signal}=controller;
+ dialog.className='student-book-dialog';
+ dialog.setAttribute('aria-label',item.title);
+ const releaseSource=url=>{if(url)win.URL.revokeObjectURL(url);};
+ const entry={owner:doc,id:item.id,studentBook:true,close:()=>dialog.close()};
+ dialog.addEventListener('close',()=>{
+  controller.abort();
+  readingTabs.delete(entry);
+  releaseSource(objectUrl);
+  dialog.remove();
+ },{once:true});
+ for(const event of ['student-portal-locking','portal-sign-out']){
+  doc.addEventListener(event,entry.close,{signal});
+ }
+ win.addEventListener('pagehide',entry.close,{signal});
+ doc.body.append(dialog);
+ try{
+  openStudentBook(doc,item,source,{host:dialog,back:entry.close,signal,releaseSource,makeSource:file=>learningDocumentSource(doc,file)});
+  dialog.showModal();
+  readingTabs.add(entry);
+ }catch(error){
+  controller.abort();
+  releaseSource(objectUrl);
+  dialog.remove();
+  throw error;
+ }
 }
 
 function openBookTab(owner,item,source,objectUrl){

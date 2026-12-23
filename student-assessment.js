@@ -11,7 +11,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=unified-book-type-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=mobile-book-reader-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -251,8 +251,10 @@ export function initializeStudentAssessment(doc) {
  async function openDocument(item,event){
   event.preventDefault();
   const isBook=item.studentBook||isLearningBook(item);
-  const win=doc.defaultView,bookWindow=isBook?win.open('about:blank','_blank'):null;
-  if(isBook&&!bookWindow){status.textContent='Allow a reading tab to open, then select the book again.';return;}
+  const win=doc.defaultView;
+  const useInlineReader=item.studentBook&&win.matchMedia('(max-width: 899px), (pointer: coarse)').matches;
+  const bookWindow=isBook&&!useInlineReader?win.open('about:blank','_blank'):null;
+  if(isBook&&!item.studentBook&&!bookWindow){status.textContent='Allow a reading tab to open, then select the book again.';return;}
   if(bookWindow){
    const bookDoc=bookWindow.document;
    bookDoc.title='Opening your book…';
@@ -276,7 +278,7 @@ export function initializeStudentAssessment(doc) {
    await loadDocumentViewer();
    if(!valid())return;
    if(item.studentBook){
-    const available=()=>current===epoch&&!bookWindow.closed&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
+    const available=()=>current===epoch&&(!bookWindow||!bookWindow.closed)&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
     const [native,style]=await Promise.all([
      loadNativeStudentBook(win,authorizeStudentBook,available,{
       series:item.series,openActivity:item.openActivity,languageAndCulture:true

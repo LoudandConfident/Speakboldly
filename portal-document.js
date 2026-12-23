@@ -67,6 +67,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     if(!visible){
      requests.get(number)?.abort();
      requests.delete(number);
+     const canvas=leaf.querySelector('canvas');
+     if(canvas)canvas.width=canvas.height=0;
      leaf.replaceChildren();
      return;
     }
@@ -74,8 +76,17 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
     const pending=new doc.defaultView.AbortController();
     requests.set(number,pending);
     const board=doc.createElement('canvas');
+    const loading=doc.createElement('p');
+    loading.className='book-page-loading';
+    loading.setAttribute('role','status');
+    loading.textContent='Loading page…';
+    leaf.replaceChildren(loading);
     try{
-     const pixelWidth=flow.paginate?Math.min(2400,Math.max(1350,leaf.clientWidth*doc.defaultView.devicePixelRatio*1.8)):0;
+     const win=doc.defaultView;
+     const mobile=win.matchMedia(bookSinglePageQuery).matches;
+     const pixelWidth=flow.paginate?(mobile
+      ?Math.min(1550,Math.max(850,leaf.clientWidth*win.devicePixelRatio))
+      :Math.min(2400,Math.max(1350,leaf.clientWidth*win.devicePixelRatio*1.8))):0;
      const read=await draw(number,board,pending.signal,flow.preview?3:1.55,pixelWidth,flow.a4?ratio:0);
      if(disposed||pending.signal.aborted||!leaf.isConnected)return;
      leaf.replaceChildren(board);
