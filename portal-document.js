@@ -1,6 +1,6 @@
 import {addBookChapterGuides,bookPageKind,bookPageStep} from './book-chapter-guide.js?v=chapter-context-1';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=unified-book-type-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=wide-paper-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');
@@ -82,6 +82,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
      const canvas=leaf.querySelector('canvas');
      if(canvas)canvas.width=canvas.height=0;
      leaf.replaceChildren();
+     delete leaf.bookPageAudio;
+     delete leaf.dataset.pdfPageKind;
      return;
     }
     if(disposed||requests.has(number)||leaf.firstChild)return;
@@ -97,8 +99,8 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
      const win=doc.defaultView;
      const mobile=win.matchMedia(bookSinglePageQuery).matches;
      const pixelWidth=flow.paginate?(mobile
-      ?Math.min(1550,Math.max(850,leaf.clientWidth*win.devicePixelRatio))
-      :Math.min(2400,Math.max(1350,leaf.clientWidth*win.devicePixelRatio*1.8))):0;
+      ?Math.min(1800,Math.max(1100,leaf.clientWidth*win.devicePixelRatio*1.35))
+      :Math.min(3000,Math.max(1550,leaf.clientWidth*win.devicePixelRatio*1.8))):0;
      const read=await draw(number,board,pending.signal,flow.preview?3:1.55,pixelWidth,flow.a4?ratio:0);
      if(disposed||pending.signal.aborted||!leaf.isConnected)return;
      leaf.replaceChildren(board);
@@ -106,7 +108,7 @@ export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation
      if(flow.spreadGuide)void read().then(({text})=>{
       if(!board.isConnected)return;
       leaf.dataset.bookStep=bookPageStep(text);
-      signPage(leaf,bookPageKind(text,leaf.dataset.bookStep));
+      leaf.dataset.pdfPageKind=bookPageKind(text,leaf.dataset.bookStep);
       leaf.dispatchEvent(new doc.defaultView.Event('bookpagestep',{bubbles:true}));
      }).catch(()=>{});
     }catch{

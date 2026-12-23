@@ -1,4 +1,4 @@
-export const bookSinglePageQuery='(orientation: portrait) and (max-width: 899px), (pointer: coarse) and (max-height: 600px)';
+export const bookSinglePageQuery='(max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
 export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false}){
  const win=doc.defaultView;
@@ -55,6 +55,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  let singleOverride;
  if((preview&&!paginate)||spreadGuide){
   const layout=button('One page','Switch reading layout',()=>{
+   if(mobile.matches)return;
    singleOverride=host.dataset.singlePage!=='true';
    regroup();
    if(paginate)shownSection.scroll.scrollTo(0,0);
@@ -90,9 +91,11 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   heading.id=kind.toLowerCase().replace(/ /g,'-')+'-chapter-'+section.page;
   chapter.setAttribute('aria-labelledby',heading.id);
   const scroll=el('div',null,'book-flow-scroll');
+  const pageTools=el('div',null,'book-spread-tools');
+  pageTools.hidden=true;
   const sheet=el('div',null,'book-flow-sheet');
   sheet.append(...pages.slice(section.page-1,section.end));
-  scroll.append(sheet);
+  scroll.append(pageTools,sheet);
   const steps=el('div',null,'book-page-steps');
   if(spreadGuide){steps.setAttribute('role','status');chapter.append(heading,steps,scroll);}
   else chapter.append(heading,scroll);
@@ -102,6 +105,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   section.sheet=sheet;
   section.scroll=scroll;
   section.steps=steps;
+  section.pageTools=pageTools;
   if(paged)chapter.hidden=true;
  }
  const toolbarSize=new win.ResizeObserver(()=>{
@@ -121,9 +125,10 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  });
 
  function regroup(){
-  const single=singleOverride??(paginate?(!spreadGuide||mobile.matches):!paged&&mobile.matches);
+  const single=mobile.matches||(singleOverride??(paginate&&!spreadGuide));
   const mode=tools.querySelector('.book-preview-view-toggle');
   if(mode){
+   mode.hidden=mobile.matches;
    mode.textContent=single?'Two pages':'One page';
    mode.setAttribute('aria-pressed',String(single));
    mode.title=single?'Show two pages side by side':'Show one page at a time';
@@ -164,6 +169,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
    shown=spread;
    shownSection=section;
    updateSteps();
+   updatePageTools();
   }
   chapterLabel.textContent=section.title;
   if(chapterSelect)chapterSelect.value=section.page;
@@ -193,7 +199,29 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   shownSection.steps.dataset.steps=text;
   shownSection.steps.replaceChildren(...(words.length?[el('strong','Now'),...words]:[]));
  }
- content.addEventListener('bookpagestep',updateSteps,{signal});
+ function updatePageTools(){
+  if(!shownSection)return;
+  const hub=shownSection.pageTools;
+  const slots=shown.map(number=>{
+   const page=pages[number-1];
+   return {kind:page.dataset.pdfPageKind, audio:page.bookPageAudio};
+  });
+  hub.hidden=!slots.some(slot=>slot.kind||slot.audio);
+  if(hub.hidden){hub.replaceChildren();return;}
+  hub.dataset.pageCount=String(slots.length);
+  if(hub.children.length!==slots.length)hub.replaceChildren(...slots.map(()=>el('div',null,'book-page-tool-slot')));
+  slots.forEach(({kind,audio},index)=>{
+   const slot=hub.children[index];
+   if(slot.querySelector('.book-accent-control,.book-recorded-listening')&&!slot.contains(audio||null))slot.replaceChildren();
+   let sign=slot.querySelector('.book-page-corner');
+   if(kind&&!sign){sign=el('span',kind,'book-page-corner');slot.append(sign);}
+   if(sign&&kind){sign.textContent=kind;sign.dataset.kind=kind;}
+   else sign?.remove();
+   if(audio&&!slot.contains(audio))slot.prepend(audio);
+  });
+ }
+ content.addEventListener('bookpageaudio',updatePageTools,{signal});
+ content.addEventListener('bookpagestep',()=>{updateSteps();updatePageTools();},{signal});
 
  function goTo(page){
   if(!Number.isInteger(page)||page<1||page>pages.length)return;
@@ -240,7 +268,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   else goTo(current);
  }
  if(!paged)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
- if(!paginate||spreadGuide)mobile.addEventListener('change',()=>{if(singleOverride===undefined){regroup();restore();}},{signal});
+ if(!paginate||spreadGuide)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
  signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();
  setZoom(0,{scroll:false});

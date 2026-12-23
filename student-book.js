@@ -1,9 +1,9 @@
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
 import {createSeriesCover} from './student-book-series.js?v=level-photos-1';
-import {createActivityBook} from './student-activity-book.js?v=student-book-pair-1';
+import {createActivityBook} from './student-activity-book.js?v=wide-paper-1';
 import {learningDocumentTitle,studentBookResourceKind} from './learning-document-cards.js?v=book-world-1';
-import {renderPdf} from './portal-document.js?v=chapter-context-1';
+import {renderPdf} from './portal-document.js?v=wide-paper-1';
 
 import {createBookSpeakingPractice} from './student-book-speaking.js?v=book-world-1';
 
@@ -30,7 +30,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-context-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=wide-paper-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -134,6 +134,32 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  contents.onclick=()=>setContents(contents.getAttribute('aria-expanded')!=='true',true);
  contentsClose.onclick=()=>setContents(false,true);
  sidebar.addEventListener('keydown',event=>{if(event.key==='Escape')setContents(false,true);});
+ function sideDrawer(panel,label,side){
+  const drawer=el('div',null,'book-side-drawer');
+  drawer.dataset.side=side;
+  panel.id ||= 'book-side-'+side;
+  const handle=button(label,'book-side-handle');
+  handle.setAttribute('aria-controls',panel.id);
+  let pinned=false,hovered=false;
+  const setOpen=open=>{
+   drawer.classList.toggle('book-side-open',open);
+   handle.setAttribute('aria-expanded',String(open));
+  };
+  setOpen(false);
+  handle.onclick=()=>{pinned=!pinned;setOpen(pinned);};
+  drawer.onpointerenter=event=>{if(event.pointerType==='mouse'){hovered=true;setOpen(true);}};
+  drawer.onpointerleave=()=>{hovered=false;if(!pinned&&!panel.contains(doc.activeElement))setOpen(false);};
+  drawer.onfocusout=event=>{if(!pinned&&!hovered&&!drawer.contains(event.relatedTarget))setOpen(false);};
+  drawer.onkeydown=event=>{
+   if(event.key!=='Escape'||!drawer.classList.contains('book-side-open'))return;
+   event.preventDefault();
+   pinned=false;
+   setOpen(false);
+   handle.focus();
+  };
+  drawer.append(handle,panel);
+  return drawer;
+ }
  const actions=el('div',null,'book-header-actions');
  exit.replaceWith(actions);
  actions.append(contents,exit);
@@ -183,7 +209,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const speakingPractice=createBookSpeakingPractice(doc,speaking,stopInlineAudio);
  tools.append(shortcuts,list,player,status,speaking,switchView,notesLabel);
  dialog.append(dialogHeader,tools);
- main.append(pageArea,sidebar);
+ const contentsArea=preview?sideDrawer(sidebar,'Chapters', 'right'):sidebar;
+ main.append(pageArea,contentsArea);
  shell.append(header,main);
  host.append(shell,dialog);
 
@@ -342,13 +369,13 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
   header.append(primary);
-  main.prepend(shelf);
+  main.prepend(sideDrawer(shelf,'Book tools','left'));
  }
  presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
  if(workbook){
   activityLink.removeAttribute('aria-haspopup');
   chapters.append(workbook.chapters);
-  main.insertBefore(workbook.shell,sidebar);
+  main.insertBefore(workbook.shell,contentsArea);
   showWorkbook(Boolean(item.book.openActivity));
  }
  function openCurrentAudio(trigger){
@@ -383,6 +410,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   return speech;
  }
  async function decorateListening(page,leaf,read,activityEntry,activityPdf=false){
+  const placeControls=control=>{
+   if(!leaf.closest('.book-flow-sheet')){leaf.prepend(control);return;}
+   leaf.bookPageAudio=control;
+   leaf.dispatchEvent(new doc.defaultView.Event('bookpageaudio',{bubbles:true}));
+  };
   const recordings=!activityEntry&&item.book.listeningPages?.[activityPdf?'activity':'student']?.[page];
   if(recordings?.length){
    const bar=el('div',null,'book-recorded-listening');
@@ -404,20 +436,16 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     };
     bar.append(el('span',label,'book-recorded-title'),play,status);
    }
-   leaf.prepend(bar);
+   placeControls(bar);
    return;
   }
   const tracks=resources.filter(entry=>entry.part==='audio'&&entry.pages
    &&!activityPdf&&page>=entry.pages.first&&page<=entry.pages.last
    &&(activityEntry?entry.activityId===activityEntry.id:!entry.activityId));
   const canvas=leaf.querySelector('canvas');
-  const {text,anchor}=await read().catch(()=>({text:'',anchor:null}));
+  const {text}=await read().catch(()=>({text:''}));
   if(signal.aborted||!leaf.isConnected||!canvas?.isConnected)return;
   const wrapper=el('div',null,'book-page-listening');
-  if(anchor){
-   wrapper.style.left=anchor.left+'%';
-   wrapper.style.top=anchor.top+'%';
-  }
   const passage=text.match(/(?:^|\n)\s*(?:CHAPTER\s+)?(?:\d+\s*\/\s*)?(PRACTICAL READING|READING|READ|DIALOGUE|SOUND LAB|EVERYDAY ENGLISH|LISTENING|LISTEN)\b[^\n]*\n([^\n]+)/i);
   const listening=/^LISTEN/i.test(passage?.[1]||'');
   const content=passage?text.slice(passage.index+passage[0].length):text;
@@ -432,7 +460,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    const label=passage?.[2].trim()||activityEntry?.name||'Practice audio';
    wrapper.append(audioControl(label,null,transcript,prefix+'-page-'+page));
   }
-  leaf.append(wrapper);
+  placeControls(wrapper);
  }
  async function toggleInlineAudio(control,entry,read,track,accent){
   if(inlineTrack?.control===control){stopInlineAudio();return;}
