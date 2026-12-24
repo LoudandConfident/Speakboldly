@@ -1,5 +1,6 @@
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {friendsSceneRotation} from './scene-dictation-scenes.js?v=biweekly-1';
+import {friendsSceneRotation} from './scene-dictation-scenes.js?v=portal-cycle-1';
+import {cycleDate} from './portal-content-cycle.js';
 
 export function createSceneDictation(doc){
  const win=doc.defaultView;
@@ -12,23 +13,27 @@ export function createSceneDictation(doc){
  if(!doc.querySelector('[data-scene-dictation-style]')){
   const style=el('link');
   style.rel='stylesheet';
-  style.href=new URL('./scene-dictation.css?v=biweekly-1',import.meta.url).href;
+  style.href=new URL('./scene-dictation.css?v=portal-cycle-1',import.meta.url).href;
   style.dataset.sceneDictationStyle='';
   doc.head.append(style);
  }
 
  const root=el('section',null,'scene-dictation');
- root.setAttribute('aria-label','Friends listening activity');
+ root.setAttribute('aria-label','Series listening activities');
  const schedule=el('p',null,'scene-dictation-schedule');
  const controls=el('div',null,'scene-dictation-controls');
+ const seriesLabel=el('label','Choose a series');
+ const series=el('select');
+ series.append(new win.Option('Friends','friends'),new win.Option('Brooklyn Nine-Nine','brooklyn'));
+ seriesLabel.append(series);
  const sceneLabel=el('label','Choose a scene');
  const sceneSelect=el('select');
  sceneLabel.append(sceneSelect);
  const scenePrompt=el('p',null,'scene-dictation-prompt');
- const openScene=el('button','Load scene','button small');
- openScene.type='button';
- controls.append(sceneLabel,openScene);
- const player=el('div',null,'scene-dictation-player');
+ const openScene=el('a','Open official clip','button small');
+ openScene.target='_blank';
+ openScene.rel='noopener noreferrer';
+ controls.append(seriesLabel,sceneLabel,openScene);
  const exercise=el('form',null,'scene-dictation-exercise');
  const answerLabel=el('label','Type one line you hear'),answer=el('textarea');
  answer.rows=3;
@@ -47,45 +52,43 @@ export function createSceneDictation(doc){
  const feedback=el('div',null,'scene-dictation-feedback');
  feedback.setAttribute('role','status');
  exercise.append(answerLabel,referenceTools,check,feedback);
- root.append(schedule,controls,scenePrompt,player,exercise);
+ root.append(schedule,controls,scenePrompt,exercise);
 
  let playlist;
- const selected=()=>playlist.scenes[sceneSelect.selectedIndex];
+ const selected=()=>playlist?.scenes[sceneSelect.selectedIndex];
  function stop(){
-  player.replaceChildren();
-  player.hidden=exercise.hidden=true;
+  exercise.hidden=true;
   exercise.reset();
   referenceTools.open=false;
   feedback.replaceChildren();
  }
+ function updateChoice(){
+  stop();
+  const hasClips=series.value==='friends';
+  sceneLabel.hidden=openScene.hidden=!hasClips;
+  if(!hasClips){
+   scenePrompt.textContent='Brooklyn Nine-Nine clips are pending classroom and caption review.';
+   openScene.removeAttribute('href');
+   return;
+  }
+  const scene=selected();
+  scenePrompt.textContent=scene.prompt+' Turn on English CC in the official player when available.';
+  openScene.href='https://www.youtube.com/watch?v='+scene.videoId+'&cc_lang_pref=en&cc_load_policy=1';
+ }
  function refresh(){
   const next=friendsSceneRotation(new win.Date());
-  if(next.period===playlist?.period)return;
-  stop();
-  playlist=next;
-  sceneSelect.replaceChildren(...playlist.scenes.map(scene=>new win.Option(scene.title,scene.videoId)));
-  schedule.textContent='New scenes every two weeks. Next change: '+new Intl.DateTimeFormat('en-GB',{
-   day:'numeric',month:'long',timeZone:'UTC'
-  }).format(playlist.nextDate)+'.';
-  scenePrompt.textContent=selected().prompt;
+  if(next.period!==playlist?.period){
+   playlist=next;
+   sceneSelect.replaceChildren(...playlist.scenes.map(scene=>new win.Option(scene.title,scene.videoId)));
+   updateChoice();
+  }
+  schedule.textContent='Four scene choices · New set on Mondays. Next set '+cycleDate(playlist.nextDate)+'.';
  }
- sceneSelect.onchange=()=>{
-  stop();
-  scenePrompt.textContent=selected().prompt;
- };
- openScene.onclick=()=>{
+ series.onchange=sceneSelect.onchange=updateChoice;
+ openScene.addEventListener('click',()=>{
   refresh();
-  const scene=selected();
-  stop();
-  const frame=el('iframe');
-  frame.src='https://www.youtube-nocookie.com/embed/'+scene.videoId+'?rel=0&playsinline=1';
-  frame.title=scene.title+' · '+scene.publisher;
-  frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.allow='encrypted-media; picture-in-picture; fullscreen';
-  frame.allowFullscreen=true;
-  player.append(frame);
-  player.hidden=exercise.hidden=false;
- };
+  exercise.hidden=false;
+ });
  answer.oninput=reference.oninput=()=>feedback.replaceChildren();
  exercise.onsubmit=event=>{
   event.preventDefault();

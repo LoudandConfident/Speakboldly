@@ -9,7 +9,7 @@
 .scene-dictation-schedule{font-size:.84rem;margin:0 0 13px}
 .scene-dictation-controls{
  display:grid;
- grid-template-columns:minmax(0,1fr) auto;
+ grid-template-columns:minmax(8rem,1fr) minmax(10rem,1.5fr) auto;
  align-items:end;
  gap:10px;
 }
@@ -27,21 +27,12 @@
  font:inherit;
 }
 .scene-dictation textarea{resize:vertical}
-.scene-dictation-player iframe{
- display:block;
- width:min(100%,700px);
- aspect-ratio:16/9;
- margin-top:17px;
- border:0;
- border-radius:12px;
- background:#172b23;
-}
 .scene-dictation-exercise{display:grid;gap:10px;margin-top:15px;max-width:700px}
 .scene-dictation-exercise button{justify-self:start}
 .scene-dictation-reference summary{cursor:pointer;font-weight:620}
 .scene-dictation-reference label{margin-top:8px}
 .scene-dictation-feedback:empty,.scene-dictation [hidden]{display:none!important}
-@media(max-width:530px){
+@media(max-width:700px){
  .scene-dictation-controls{grid-template-columns:minmax(0,1fr)}
- .scene-dictation-controls button{justify-self:start}
+ .scene-dictation-controls .button{justify-self:start}
 }

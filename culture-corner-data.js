@@ -1,3 +1,4 @@
+import {cycleIndex} from './portal-content-cycle.js';
 export function filmWeek(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=t=>parts.find(p=>p.type===t).value;
  return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-12-13T00:00:00Z'))/604800000);
@@ -6,7 +7,11 @@ export const CULTURE_FILMS=[
  {title:'Finding Nemo',year:'2003',genre:'Animation · family adventure · A2–B1',language:'American English · asking for help, directions and reassurance.',brief:'A cautious clownfish travels across the ocean to find his son. Listen for friendly requests and short everyday exchanges.',art:2,suitability:{verified:true,source:'https://kids-in-mind.com/f/findingnemo.htm',note:'G · some scenes of peril and separation.'}},
  {title:'Christopher Robin',year:'2018',genre:'Live-action family comedy · B1–B2',language:'British and American English · workplace conversation, polite requests and warm humour.',brief:'A busy adult rediscovers his childhood friends and finds room for imagination. Notice how formal workplace language differs from friendly conversation.',art:0,suitability:{verified:true,source:'https://childrenandmedia.org.au/movie-reviews/movies/christopher-robin',note:'G · brief war imagery and mild peril.'}},
  {title:'Finding Dory',year:'2016',genre:'Animation · A2–B1',language:'American English · remembering, explaining and asking for help.',brief:'Dory follows a sudden memory on a journey to find her family. Listen for short questions, reassurance and everyday expressions.',art:2,suitability:{verified:true,source:'https://kids-in-mind.com/f/findingdory.htm',note:'PG · peril and themes of separation.'}},
- {title:'The Muppet Christmas Carol',year:'1992',genre:'Live-action musical comedy · B1–B2',language:'British and American English · storytelling, expressive dialogue and songs.',brief:'The Muppets retell Charles Dickens’s story of Scrooge. Notice how tone of voice expresses kindness, surprise and regret.',art:3,suitability:{verified:true,source:'https://kids-in-mind.com/m/muppet_christmas_carol_1992__010.htm',note:'G · ghost scenes may frighten younger viewers.'}}
+ {title:'The Muppet Christmas Carol',year:'1992',genre:'Live-action musical comedy · B1–B2',language:'British and American English · storytelling, expressive dialogue and songs.',brief:'The Muppets retell Charles Dickens’s story of Scrooge. Notice how tone of voice expresses kindness, surprise and regret.',art:3,suitability:{verified:true,source:'https://kids-in-mind.com/m/muppet_christmas_carol_1992__010.htm',note:'G · ghost scenes may frighten younger viewers.'}},
+ {title:'The Peanuts Movie',year:'2015',genre:'Animation · A2–B1',language:'American English · introducing yourself and talking about friendship.',brief:'Charlie Brown tries to make a good impression on a new classmate. Listen for encouragement and polite attempts to start a conversation.',art:2,suitability:{verified:true,source:'https://www.commonsensemedia.org/movie-reviews/the-peanuts-movie',note:'G · mild comic mishaps.'}},
+ {title:'Paddington 2',year:'2017',genre:'Live-action family comedy · A2–B1',language:'British English · polite requests, explanations and friendly exchanges.',brief:'Paddington takes on odd jobs to buy a book for Aunt Lucy. Notice how a polite request can sound clear without sounding abrupt.',art:0,suitability:{verified:true,source:'https://childrenandmedia.org.au/movie-reviews/movies/paddington-2',note:'PG · mild peril and comic misbehaviour.'}},
+ {title:'Kiki’s Delivery Service',year:'1989',genre:'Animation · A2–B1',language:'English dub · talking about work, asking for help and making plans.',brief:'Kiki starts a delivery service in a new town. In the English dub, listen for practical requests and offers of help.',art:2,suitability:{verified:true,source:'https://www.commonsensemedia.org/movie-reviews/kikis-delivery-service',note:'G · brief moments of peril.'}},
+ {title:'Akeelah and the Bee',year:'2006',genre:'Family drama · B1–B2',language:'American English · spelling, encouragement and discussing challenges.',brief:'Akeelah enters a spelling bee and learns to accept help from people around her. Listen for supportive feedback and expressions of determination.',art:0,suitability:{verified:true,source:'https://www.commonsensemedia.org/movie-reviews/akeelah-and-the-bee',note:'PG · bullying and some mild language.'}}
 ];
 export const MODERN_ADAPTATION={title:'The Secret Garden',year:'2020',genre:'Book adaptation · B1–B2',language:'British English · descriptions, encouragement and friendship.',brief:'A modern adaptation of Frances Hodgson Burnett’s classic novel. Compare how film dialogue and visual details build a world with the way a novel describes it.',suitability:{verified:true,source:'https://childrenandmedia.org.au/movie-reviews/movies/the-secret-garden-2020',note:'PG · grief and some frightening scenes.'}};
 const ALTERNATE_ADAPTATION={
@@ -21,15 +26,17 @@ function manualFilmPair(settings){
  return reviewed.every(Boolean)&&reviewed[0]!==reviewed[1]?reviewed:null;
 }
 export function cultureFilms(now=new Date(),settings={}){
- const offset=filmWeek(now)%2===0?2:0;
+ const offset=cycleIndex(filmWeek(now)+1,CULTURE_FILMS.length/2)*2;
  return manualFilmPair(settings)||CULTURE_FILMS.slice(offset,offset+2);
 }
 export function cultureFilmLineup(now=new Date(),settings={}){
  const alternate=filmWeek(now)%2===0;
  const selected=manualFilmPair(settings);
- const pair=selected
-  ? (alternate?CULTURE_FILMS.filter(film=>!selected.includes(film)):selected)
-  : cultureFilms(now);
+ const automatic=cultureFilms(now);
+ const pair=selected&&!alternate?selected:
+  selected&&automatic.some(film=>selected.includes(film))
+   ? CULTURE_FILMS.filter(film=>!selected.includes(film)).slice(0,2)
+   : automatic;
  return {adaptation:alternate?ALTERNATE_ADAPTATION:MODERN_ADAPTATION,films:pair};
 }
 export function validateCultureFilms(input){

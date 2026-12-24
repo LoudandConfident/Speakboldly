@@ -1,6 +1,6 @@
 import {BACK_ARROW} from './back-control.js';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=reviewed-books-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=session-guide-1';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
@@ -11,7 +11,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=reviewed-books-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=session-guide-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -36,9 +36,9 @@ export function initializeStudentAssessment(doc) {
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
  const booking=deferredController(()=>import('./student-booking.js?v=active-programs-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session Calendar',methods:['open','warm']});
  const mission=deferredController(()=>import('./daily-mission.js?v=inside-pages-2').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
- const monthly=deferredController(()=>import('./monthly-learning.js?v=optional-enrichment-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
+ const monthly=deferredController(()=>import('./monthly-learning.js?v=portal-cycle-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
- const studio=deferredController(()=>import('./studio-preview.js?v=story-speaking-input-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
+ const studio=deferredController(()=>import('./studio-preview.js?v=portal-cycle-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
  const twisters=deferredController(()=>import('./tongue-twisters.js?v=natural-voice-2').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;

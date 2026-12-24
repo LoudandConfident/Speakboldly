@@ -1,12 +1,18 @@
+import {cycleDate,portalMonth} from './portal-content-cycle.js';
 import {learningIntro} from './learning-editorial.js';
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=story-speaking-input-1';
+import {createRoomActivities} from './studio-room-activities.js?v=portal-cycle-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
  voice:['Listen to a model, repeat it, and play back your recording.','Start listening'],
  roleplay:['Pick a situation, answer as yourself, and practise the next turn.','Choose a situation'],
  story:['Follow this month’s illustrated story, then record or write a short summary.','Open the story']
+};
+const roomCycle={
+ voice:'On demand · Choose Easy or Hard',
+ roleplay:'On demand · Choose a situation',
+ story:'Monthly story · Episodes on the 1st, 8th, 15th and 22nd'
 };
 const roomArt={
  voice:'voice-lab-illustration.webp',
@@ -59,7 +65,8 @@ export function initializeStudioPreview(doc){
   setStudioTitle(key);
   if(!rooms.has(key))rooms.set(key,createRoomActivities(doc,key));
   const room=rooms.get(key);
-  frame.replaceChildren(room.root);
+  const cycle=el('small',key==='story'?roomCycle.story+' · Next story '+cycleDate(portalMonth(new win.Date()).next):roomCycle[key],'portal-content-cadence');
+  frame.replaceChildren(cycle,room.root);
   room.open();
   back.setAttribute('aria-label','Back to Studio rooms');
   back.focus({preventScroll:true});
@@ -77,7 +84,7 @@ export function initializeStudioPreview(doc){
    art.src=new URL('./images/studio/'+roomArt[key],import.meta.url).href;
    const [description,action]=roomPurpose[key];
    const copy=el('span',null,'studio-room-guide-copy');
-   copy.append(el('strong',title,'studio-room-title'),el('span',description,'studio-room-description'),el('span',action+' →','studio-room-action'));
+   copy.append(el('strong',title,'studio-room-title'),el('small',roomCycle[key],'portal-content-cadence'),el('span',description,'studio-room-description'),el('span',action+' →','studio-room-action'));
    card.append(art,copy);
    card.onclick=()=>history.visit(key);
    cards.set(key,card);

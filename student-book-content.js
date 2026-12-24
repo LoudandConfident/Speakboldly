@@ -65,6 +65,12 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   const mimeType='audio/mpeg';
   return {inline:{blob:new win.Blob([audio],{type:mimeType}),mimeType}};
  };
+ const loadGuide=reviewed?async selected=>{
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const data=await openFile('reviewed-session-guide',activeKey);
+  return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
+ }:null;
  const mimeType='application/pdf';
  const loadActivity=activityPdf?async selected=>{
   const activeKey=await key();
@@ -73,6 +79,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,
+  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,loadGuide,
    recordedAccents:track=>Object.keys(recordings[track]||{})}};
 }

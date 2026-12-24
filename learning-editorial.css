@@ -357,3 +357,16 @@ html body #students-portal #portal-studio .studio-writing-zone:not([open])>:not(
 @media (max-width:600px){
  .studio-scene-cue,.studio-speaking-plan{padding-block:8px;margin-block-start:5px}
 }
+
+.portal-content-cadence{
+ display:inline-block;
+ width:fit-content;
+ padding:.22rem .55rem;
+ border-radius:.35rem;
+ background:#e9efe3;
+ color:#264736;
+ font-size:.78rem;
+ line-height:1.45;
+ font-weight:650;
+}
+.studio-room-frame>.portal-content-cadence{margin:.4rem 0 .7rem}

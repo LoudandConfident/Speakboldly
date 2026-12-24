@@ -1,3 +1,4 @@
+import {cycleIndex} from './portal-content-cycle.js';
 import {createStudioRecorder,studioElements} from './studio-activity-tools.js?v=monthly-studio-1';
 import {cairoMissionDate} from './daily-mission-data.js';
 
@@ -22,7 +23,10 @@ const stories={
  }
 };
 export function storyEpisode(date){
- const month=date.slice(0,7),story=stories[month];
+ const month=date.slice(0,7);
+ const [year,monthNumber]=month.split('-').map(Number);
+ const lineup=Object.values(stories);
+ const story=lineup[cycleIndex(year*12+monthNumber-1-(2026*12+11),lineup.length)];
  const unlocked=Math.min(3,Math.floor((Number(date.slice(8))-1)/7));
  return {month,story,unlocked};
 }

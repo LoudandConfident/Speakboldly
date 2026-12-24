@@ -1,3 +1,4 @@
+import {createBookSessionGuide} from './book-session-guide.js';
 import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
@@ -31,7 +32,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=reviewed-books-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=session-guide-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -302,7 +303,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
       }
       highlight(1);
      },
-     onPageChange:(page,pages)=>{stopInlineAudio();highlight(page);presentation?.onPageChange('activity',page,pages);}
+     onPageChange:(page,pages)=>{activityPage=page;stopInlineAudio();highlight(page);presentation?.onPageChange('activity',page,pages);}
     });
    }catch{
     if(enabled())loading.textContent='The Activity Book could not load. Reopen it to try again.';
@@ -319,6 +320,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   return {shell:workbookShell,chapters:workbookChapters,show,dismiss:stopInlineAudio};
  }
  const viewButtons=[],railButtons=[];
+ let activityPage=1;
  function showWorkbook(open){
   stopInlineAudio();
   workbook.dismiss();
@@ -369,6 +371,17 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  const audio=button('Listening','book-preview-tab');
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
+  if(item.book.loadGuide){
+   const openGuide=createBookSessionGuide(doc,host,{
+    signal,load:item.book.loadGuide,
+    currentChapter:()=>workbook&&!workbook.shell.hidden?Math.floor((activityPage-3)/2)+1:Math.floor((lastPage-3)/4)+1,
+    stopAudio:stopInlineAudio
+   });
+   const guide=button('Session guide','book-preview-tab');
+   guide.setAttribute('aria-haspopup','dialog');
+   guide.onclick=()=>void openGuide(guide);
+   primary.append(guide);
+  }
   header.append(primary);
   main.prepend(sideDrawer(shelf,'Book tools','left'));
  }

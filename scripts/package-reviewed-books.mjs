@@ -3,9 +3,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { studentBookSeries } from '../student-book-series.js';
 
-const [drafts, pdfs, levelFour, keyDirectory] = process.argv.slice(2);
+const [drafts, pdfs, levelFour, keyDirectory, guidePath] = process.argv.slice(2);
 if (!keyDirectory) throw new Error('Pass the draft, PDF, Level 4 audio, and private key directories.');
 const books = JSON.parse(await readFile(resolve(drafts, 'books.json'), 'utf8'));
+const guides = guidePath ? JSON.parse(await readFile(guidePath,'utf8')) : [];
 const keys = JSON.parse(await readFile(resolve(keyDirectory, 'session-series-keys.json'), 'utf8'));
 keys['first-steps-v1'] = (await readFile(resolve(keyDirectory, 'access-key'), 'utf8')).trim();
 const advancedCast = {
@@ -61,5 +62,10 @@ for (const {level,id} of studentBookSeries) {
   await seal(asset,await readFile(resolve(pdfs,'Level '+String(level).padStart(2,'0')+' '+title+' Book.pdf')));
  }
  await seal('reviewed-manifest',Buffer.from(JSON.stringify(manifest)));
+ const guide=guides.find(guide=>guide.level===level);
+ if(guide){
+  if(guide.sessions.length!==manifest.sections.length)throw new Error('Session guide chapter count differs for Level '+level);
+  await seal('reviewed-session-guide',Buffer.from(JSON.stringify(guide)));
+ }
  console.log('Packaged Level '+level+' with its existing enrollment key.');
 }

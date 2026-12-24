@@ -1,11 +1,12 @@
+import {cycleDate,cycleIndex,portalMonth,portalWeek} from './portal-content-cycle.js';
 import {learningIntro,learningIllustration} from './learning-editorial.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {filmArtwork,filmPosterFallback} from './film-posters.js?v=fortnight-1';
-import {cultureFilmLineup,novelDetails,filmWeek} from './culture-corner-data.js?v=weekly-films-1';
+import {cultureFilmLineup,novelDetails,filmWeek} from './culture-corner-data.js?v=portal-cycle-1';
 import {createClearEnglishReading} from './clear-english-reading.js?v=natural-priority-21';
 import {createHumourCircle} from './real-english-extras.js?v=split-humour-1';
-import {createSceneDictation} from './scene-dictation.js?v=biweekly-1';
+import {createSceneDictation} from './scene-dictation.js?v=portal-cycle-1';
 // Curated listening pages from different sources. Rotation uses Cairo calendar months, not elapsed days.
 export const MONTHLY_LEARNING_PAGES=[
   {
@@ -85,7 +86,12 @@ export const NATIVE_ROTATION_START='2027-02-01';
 export function nativeSelection(now=new Date(),settings={}){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=key=>parts.find(part=>part.type===key).value,day=get('year')+'-'+get('month')+'-'+get('day'),actualMonth=day.slice(0,7),frozen=day<NATIVE_ROTATION_START;
  const manual=settings.mode==='manual',offset=frozen?0:Math.max(0,(Number(get('year'))-2027)*12+Number(get('month'))-2)+1;
- return {key:!manual&&frozen?'2026-10':actualMonth,link:manual?Math.max(0,Math.min(11,Number(settings.manualLink)||0)):offset%12,novel:manual?Math.max(0,Math.min(23,Number(settings.manualNovel)||0)):offset%24,mode:manual?'manual':'automatic',frozen};
+ const novelCycle=portalMonth(now);
+ const novelIndex=cycleIndex(novelCycle.index-(2026*12+9),MONTHLY_NOVELS.length);
+ return {key:!manual&&frozen?'2026-10':actualMonth,link:manual?Math.max(0,Math.min(11,Number(settings.manualLink)||0)):offset%12,
+  novel:manual?Math.max(0,Math.min(23,Number(settings.manualNovel)||0)):novelIndex,novelNext:novelCycle.next,
+  listeningNext:frozen?new Date(NATIVE_ROTATION_START+'T00:00:00Z'):novelCycle.next,
+  mode:manual?'manual':'automatic',frozen};
 }
 export function monthlyLearningPage(now=new Date(),settings={}){const selected=nativeSelection(now,settings);return {...MONTHLY_LEARNING_PAGES[selected.link],...selected,label:selected.mode==='manual'?'Selected by your instructor':selected.frozen?'Selected for you':new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',month:'long',year:'numeric'}).format(now)};}
 export function monthlyLearningForKey(key){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key))throw new Error('Choose a valid month.');const date=new Date(key+'-01T12:00:00Z'),year=Number(key.slice(0,4)),month=Number(key.slice(5)),index=((year*12+month-1-(2026*12+9))%12+12)%12;return {...MONTHLY_LEARNING_PAGES[index],key,label:new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',month:'long',year:'numeric'}).format(date)};}
@@ -113,6 +119,7 @@ export function initializeMonthlyLearning(doc){
   }
  });
  const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};
+ const cadence=value=>{const mark=text('small',value);mark.className='portal-content-cadence';return mark;};
  function render(page,message=''){
   const selected=MONTHLY_NOVELS[page.novel||0],signature=JSON.stringify([{...page,key:undefined},selected,new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new win.Date()),filmWeek(new win.Date())]);current=page.key;if(signature===stamp){const note=root.querySelector(':scope>.culture-status');if(note)note.textContent=message;return;}stamp=signature;sceneDictation?.stop();root.querySelector('.novel-reader')?._closeReader?.();root.querySelector('.clear-english-reading')?.destroy?.();
   root.classList.add('culture-editorial');
@@ -129,41 +136,44 @@ export function initializeMonthlyLearning(doc){
   const landing=text('section','');landing.className='culture-editorial-home';
   landing.append(learningIntro(doc,{title:'Culture Corner',description:'Optional enrichment outside your course syllabus. Explore real English through scenes, books, and short readings.',art:'culture'}));
   const choices=text('div','');choices.className='culture-editorial-choices';
-  for(const [id,title,description,action,art] of [
-   [3,'Practise with Friends','Pick a scene and listen for one line.','Choose a scene','screen'],
-   [2,'Monthly Novel','Pick the original or a simpler English edition.','Open the novel','novel'],
-   [1,'Today’s Reading','Read a short piece, or explore this month’s listening pick.','Read or listen','radio']
+  for(const [id,title,description,action,art,cycle] of [
+   [3,'Series & films','Pick a scene and listen for one line.','Choose a scene','screen','Scenes weekly · Monday'],
+   [2,'Monthly Novel','Pick the original or a simpler English edition.','Open the novel','novel',page.mode==='manual'?'Coach’s selection':'Monthly · First day'],
+   [1,'Today’s Reading','Read a short piece, or explore this month’s listening pick.','Read or listen','radio','Daily reading · Monthly listening']
   ]){
    const card=text('button','');card.type='button';card.className='culture-editorial-card';
    const copy=text('span','');copy.className='culture-editorial-card-copy';
    const label=text('strong',title),cue=text('span',action);
    cue.className='culture-editorial-action';
-   copy.append(label,text('span',description),cue);
+   copy.append(label,cadence(cycle),text('span',description),cue);
    card.append(learningIllustration(doc,art),copy);
    card.onclick=()=>history.visit(id);
    choices.append(card);
   }
   landing.append(choices);main.append(landing);sections.push(landing);
   const coachAction=()=>{const wrap=text('div','');wrap.className='culture-coach-action';const coach=text('button','Ask Your Coach');coach.type='button';coach.className='button small';coach.onclick=()=>openSection(doc,'students-portal/student/contact');wrap.append(text('p','Something unclear? Write to your coach.'),coach);return wrap;};
-  const listening=doc.createElement('section');listening.className='culture-page native-listening-part';listening.append(learningIntro(doc,{title:'Today’s Reading',description:'Start with a short read. If you prefer to listen, open the monthly pick below.',art:'radio'}));const resources=text('div','');resources.className='culture-editorial-resources';resources.append(createClearEnglishReading(doc),fold('This month’s listening pick',monthlyFeature(doc,page)));const habit=text('section','');habit.className='culture-habit';habit.setAttribute('aria-label','Reflect on your reading or listening');habit.append(text('h4','Make it a small English habit'),text('p','Choose either the monthly resource or Today’s Reading. Then think about these questions:'));const questions=text('ul','');for(const question of ['What was the main idea? Summarise it in your own words.','Which new word or expression would you like to use? Make an example.','What caught your attention, surprised you, or connected with your own experience?','How did the speaker’s pronunciation or rhythm differ from yours? If you read instead, choose a sentence to practise aloud.','What would you like to explore or talk about next?'])questions.append(text('li',question));habit.append(questions);listening.append(resources,fold('Reflect on what you read or heard',habit));main.append(listening);sections.push(listening);
+  const listening=doc.createElement('section');listening.className='culture-page native-listening-part';listening.append(learningIntro(doc,{title:'Today’s Reading',description:'Start with a short read. If you prefer to listen, open the monthly pick below.',art:'radio'}));const resources=text('div','');resources.className='culture-editorial-resources';resources.append(createClearEnglishReading(doc),fold('This month’s listening pick',cadence(page.mode==='manual'?'Selected by your coach':'Next listening pick '+cycleDate(page.listeningNext)),monthlyFeature(doc,page)));const habit=text('section','');habit.className='culture-habit';habit.setAttribute('aria-label','Reflect on your reading or listening');habit.append(text('h4','Make it a small English habit'),text('p','Choose either the monthly resource or Today’s Reading. Then think about these questions:'));const questions=text('ul','');for(const question of ['What was the main idea? Summarise it in your own words.','Which new word or expression would you like to use? Make an example.','What caught your attention, surprised you, or connected with your own experience?','How did the speaker’s pronunciation or rhythm differ from yours? If you read instead, choose a sentence to practise aloud.','What would you like to explore or talk about next?'])questions.append(text('li',question));habit.append(questions);listening.append(resources,fold('Reflect on what you read or heard',habit));main.append(listening);sections.push(listening);
   const info=novelDetails(selected),novels=doc.createElement('section');novels.className='culture-page monthly-novels';
-  novels.append(learningIntro(doc,{title:selected.title,description:'By '+selected.author,art:'novel'}),text('p',info.brief));
+  novels.append(learningIntro(doc,{title:selected.title,description:'By '+selected.author,art:'novel'}),
+   cadence(page.mode==='manual'?'Selected by your coach':'Next novel '+cycleDate(page.novelNext)+' · Cairo calendar'),
+   text('p',info.brief));
   const versions=doc.createElement('div');versions.className='culture-book-choices';const reader=doc.createElement('div');reader.className='novel-reader';reader.hidden=true;const versionButtons=[];
   async function openVersion(simplified){versionButtons.forEach(b=>b.disabled=true);try{const {openNovelReader}=await import('./novel-reader.js?v=compact-nov6-1');if(reader.isConnected&&!root.hidden&&view===2){await openNovelReader(doc,reader,simplified?{...selected,...selected.simplified,title:selected.title+' — Simplified by Speak Boldly'}:selected);versions.hidden=false;}}catch{reader.hidden=false;reader.textContent='The book could not open. Please try again.';}finally{versionButtons.forEach((b,i)=>b.disabled=i===1&&!selected.simplified);}}
   for(const simplified of [false,true]){const button=text('button','');button.type='button';button.className='culture-book-choice'+(simplified?' is-simplified':'');button.setAttribute('aria-label','Open '+selected.title+(simplified?' simplified by Speak Boldly':' original version'));button.append(text('small',simplified?'SIMPLIFIED BY SPEAK BOLDLY':'ORIGINAL NOVEL'),text('strong',selected.title),text('small',simplified?(selected.simplified?selected.simplified.pages+' pages · Modern English':'Stay Tuned'):selected.author));button.disabled=simplified&&!selected.simplified;button.onclick=()=>openVersion(simplified);versions.append(button);versionButtons.push(button);}
   reader.addEventListener('novel-reader-closed',()=>{versions.hidden=false;});const guidance=text('p','Choose the edition you’d like to read.');guidance.className='novel-version-guidance';novels.append(guidance,versions,reader);main.append(novels);sections.push(novels);
   const movies=doc.createElement('section');movies.className='culture-page culture-films';
-  movies.append(learningIntro(doc,{title:'Practise with Friends',description:'Choose a scene, replay one line, and compare what you heard with the captions.',art:'screen'}));
+  movies.append(learningIntro(doc,{title:'Series & films',description:'Choose a scene, replay one line, and compare what you heard with its English captions.',art:'screen'}));
   sceneDictation=createSceneDictation(doc);movies.append(sceneDictation.root);
-  function movieCard(film,cls){const card=doc.createElement('article');card.className=cls;const artwork=filmArtwork(film);if(film.suitability?.verified){const image=doc.createElement('img');image.className='culture-film-poster';image.src=artwork?.poster||filmPosterFallback(film);image.alt=film.title+' film artwork';image.loading='lazy';image.decoding='async';image.draggable=false;image.referrerPolicy='no-referrer';image.oncontextmenu=event=>event.preventDefault();image.onerror=()=>{image.onerror=null;image.src=filmPosterFallback(film);image.alt=film.title+' title artwork; movie poster unavailable';};card.append(image);}card.append(text('h5',film.title+' ('+film.year+')'));const meta=text('p',film.genre+' · '+(/British and American/.test(film.language)?'British & American English':/British/.test(film.language)?'British English':'American English'));meta.className='culture-film-meta';card.append(meta,text('p',film.brief.split(/(?<=[.!?])\s/)[0]));return card;}
-  const filmShelf=fold('Explore this week’s film picks');
+  function movieCard(film,cls){const card=doc.createElement('article');card.className=cls;const artwork=filmArtwork(film);if(film.suitability?.verified){const image=doc.createElement('img');image.className='culture-film-poster';image.src=artwork?.poster||filmPosterFallback(film);image.alt=film.title+' film artwork';image.loading='lazy';image.decoding='async';image.draggable=false;image.referrerPolicy='no-referrer';image.oncontextmenu=event=>event.preventDefault();image.onerror=()=>{image.onerror=null;image.src=filmPosterFallback(film);image.alt=film.title+' title artwork; movie poster unavailable';};card.append(image);}card.append(text('h5',film.title+' ('+film.year+')'));const meta=text('p',film.genre+' · '+(/British and American/.test(film.language)?'British & American English':/British/.test(film.language)?'British English':'American English'));meta.className='culture-film-meta';card.append(meta,text('p',film.brief.split(/(?<=[.!?])\s/)[0]));if(film.suitability?.note)card.append(text('p',film.suitability.note));return card;}
+  const filmShelf=fold('This week’s film picks');
   const filmContent=text('div','');
   filmShelf.append(filmContent);
   renderFilmShelf=()=>{
    const lineup=cultureFilmLineup(new win.Date(),filmSettings);
    const grid=doc.createElement('div');grid.className='culture-film-grid';
    for(const film of lineup.films)grid.append(movieCard(film,'culture-film-card'));
-   filmContent.replaceChildren(text('p','Watch with English subtitles and listen for an expression you could use.'),
+   filmContent.replaceChildren(cadence('Film picks change Sundays · Next '+cycleDate(portalWeek(new win.Date(),0).next)),
+    text('p','Watch with English subtitles and listen for an expression you could use.'),
     text('h4','From page to screen'),movieCard(lineup.adaptation,'culture-adaptation'),text('h4','More films'),grid);
   };
   renderFilmShelf();
