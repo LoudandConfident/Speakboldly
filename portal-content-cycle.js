@@ -17,5 +17,11 @@ export function portalWeek(now=new Date(),startsOn=1){
  const start=day.getTime()-daysSinceStart*dayMs;
  return {start,next:new Date(start+7*dayMs)};
 }
+const cultureCycleStart=Date.UTC(2026,11,24);
+export function cultureFortnight(now=new Date()){
+ const span=14*dayMs;
+ const period=Math.floor((cairoPortalDay(now).getTime()-cultureCycleStart)/span);
+ return {period,next:new Date(cultureCycleStart+(period+1)*span)};
+}
 export function cycleDate(date){return label.format(date);}
 export function cycleIndex(index,length){return ((index%length)+length)%length;}

@@ -43,3 +43,14 @@
 }
 .scene-dictation-player video::cue{color:white;background:rgba(0,0,0,.82)}
 .scene-dictation-status:empty{display:none}
+
+.scene-dictation-controls :is(select,button),.scene-dictation>a.button{
+ min-height:44px;
+}
+.scene-dictation-controls select{font-size:16px}
+.scene-dictation>a.button{display:inline-flex;align-items:center;margin-top:.65rem}
+.scene-dictation-practice{
+ margin-top:.85rem;padding:.85rem 1rem;border-radius:10px;background:#fff;line-height:1.55;
+}
+.scene-dictation-practice h4{margin:0 0 .25rem}
+.scene-dictation-tips{margin:.15rem 0 0;padding-inline-start:1.25rem}

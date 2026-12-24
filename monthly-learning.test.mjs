@@ -17,19 +17,19 @@ test('twelve different pages include BBC first, mixed sources, and an original b
  assert.notEqual(monthlyLearningPage(new Date('2027-09-15T10:00:00Z')).url,monthlyLearningPage(new Date('2027-10-15T10:00:00Z')).url);
 });
 
-test('four captioned scenes per series rotate every second Monday and the feature changes on Cairo month boundaries',async()=>{
+test('five captioned scenes per series rotate every two weeks and the feature changes on Cairo month boundaries',async()=>{
  const {seriesSceneRotation,validScenePlaylist}=await import('./scene-dictation-scenes.js');
- const set=prefix=>Array.from({length:8},(_,index)=>({
+ const set=prefix=>Array.from({length:10},(_,index)=>({
   title:prefix+' '+(index+1),prompt:'Listen for a question.',
   video:prefix+'-'+index+'.mp4',captions:prefix+'-'+index+'.en.vtt'
  }));
  const library={friends:set('friends'),brooklyn:set('brooklyn'),office:set('office')};
- const before=seriesSceneRotation(new Date('2027-01-03T21:59:59Z'),library);
- const after=seriesSceneRotation(new Date('2027-01-03T22:00:00Z'),library);
- assert.equal(before.nextSet.toISOString(),'2027-01-04T00:00:00.000Z');
+ const before=seriesSceneRotation(new Date('2027-01-06T21:59:59Z'),library);
+ const after=seriesSceneRotation(new Date('2027-01-06T22:00:00Z'),library);
+ assert.equal(before.nextSet.toISOString(),'2027-01-07T00:00:00.000Z');
  for(const series of Object.keys(library)){
-  assert.equal(before.playlists[series].length,4);
-  assert.equal(after.playlists[series].length,4);
+  assert.equal(before.playlists[series].length,5);
+  assert.equal(after.playlists[series].length,5);
   assert(!after.playlists[series].some(scene=>before.playlists[series].some(old=>old.video===scene.video)));
  }
  const december=seriesSceneRotation(new Date('2026-12-31T21:59:59Z'),library);
@@ -40,7 +40,7 @@ test('four captioned scenes per series rotate every second Monday and the featur
  assert.equal(january.nextMonth.toISOString(),'2027-02-01T00:00:00.000Z');
  assert(validScenePlaylist(library.friends.slice(0,4)));
  assert(!validScenePlaylist([{...library.friends[0],captions:'https://example.net/test.en.vtt'},...library.friends.slice(1)]));
-  const live=seriesSceneRotation(new Date('2027-01-03T21:59:59Z'));
+  const live=seriesSceneRotation(new Date('2027-01-06T21:59:59Z'));
  assert.equal(live.playlists.friends.length,2);
  assert.equal(live.featured,'friends');
  assert.equal(live.nextMonth,null);

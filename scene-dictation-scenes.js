@@ -1,4 +1,4 @@
-import {cycleIndex,portalMonth,portalWeek} from './portal-content-cycle.js';
+import {cultureFortnight,cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
 
 export const SERIES = Object.freeze({
  friends:'Friends',
@@ -19,8 +19,7 @@ const sceneLibrary = {
  office:[]
 };
 
-const fortnightMs=14*86400000;
-const firstSet=Date.UTC(2026,11,21);
+const scenesPerSet=5;
 const firstMonth=2026*12+11;
 const mediaDirectory='./video/scene-dictation/';
 const youtubeId=/^[A-Za-z0-9_-]{11}$/;
@@ -44,15 +43,14 @@ export function validScenePlaylist(scenes){
 }
 
 export function seriesSceneRotation(now=new Date(),library=sceneLibrary){
- const week=portalWeek(now),month=portalMonth(now);
- const period=Math.floor((week.start-firstSet)/fortnightMs);
- const nextSet=new Date(firstSet+(period+1)*fortnightMs);
+ const month=portalMonth(now);
+ const {period,next:nextSet}=cultureFortnight(now);
 
  const playlists=Object.fromEntries(Object.keys(SERIES).map(series=>{
   const scenes=library[series];
   if(!validScenePlaylist(scenes))return [series,[]];
-  const start=scenes.length>4?cycleIndex(period*4,scenes.length):0;
-  const choices=Array.from({length:Math.min(4,scenes.length)},(_,index)=>scenes[(start+index)%scenes.length]);
+  const start=scenes.length>scenesPerSet?cycleIndex(period*scenesPerSet,scenes.length):0;
+  const choices=Array.from({length:Math.min(scenesPerSet,scenes.length)},(_,index)=>scenes[(start+index)%scenes.length]);
   return [series,choices.map(scene=>({
    title:scene.title,prompt:scene.prompt,
    ...(scene.videoId?{videoId:scene.videoId,publisher:scene.publisher}:{
@@ -61,7 +59,7 @@ export function seriesSceneRotation(now=new Date(),library=sceneLibrary){
   }))];
  }));
  const available=Object.keys(SERIES).filter(series=>playlists[series].length);
- const hasSceneRotation=available.some(series=>library[series].length>4);
+ const hasSceneRotation=available.some(series=>library[series].length>scenesPerSet);
  const featured=available.length?available[cycleIndex(month.index-firstMonth,available.length)]:null;
  return {period,featured,playlists,nextSet:hasSceneRotation?nextSet:null,nextMonth:available.length>1?month.next:null};
 }

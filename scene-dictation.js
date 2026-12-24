@@ -1,5 +1,5 @@
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=friends-embedded-1';
+import {SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=fortnight-2';
 import {cycleDate} from './portal-content-cycle.js';
 
 export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
@@ -13,7 +13,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  if(!doc.querySelector('[data-scene-dictation-style]')){
   const style=el('link');
   style.rel='stylesheet';
-  style.href=new URL('./scene-dictation.css?v=friends-embedded-1',import.meta.url).href;
+  style.href=new URL('./scene-dictation.css?v=fortnight-2',import.meta.url).href;
   style.dataset.sceneDictationStyle='';
   doc.head.append(style);
  }
@@ -35,6 +35,18 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  const openScene=el('button','Open scene','button small');
  openScene.type='button';
  controls.append(seriesLabel,sceneLabel,openScene);
+ const watchOnYouTube=el('a','Open on YouTube','button light small');
+ watchOnYouTube.target='_blank';
+ watchOnYouTube.rel='noopener noreferrer';
+ watchOnYouTube.hidden=true;
+ const practice=el('ol',null,'scene-dictation-tips');
+ for(const tip of ['Listen once for the main idea.','Turn on CC if available. Pause after one line and read it aloud.','Play the line again. Try saying it at the same speed and stress the same words.']){
+  practice.append(el('li',tip));
+ }
+ const practiceGuide=el('aside',null,'scene-dictation-practice');
+ practiceGuide.setAttribute('aria-label','Listening and pronunciation tips');
+ practiceGuide.append(el('h4','Try it aloud'),practice);
+ practiceGuide.hidden=true;
  const player=el('div',null,'scene-dictation-player');
  const playerStatus=el('p',null,'scene-dictation-status');
  playerStatus.setAttribute('role','status');
@@ -56,7 +68,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  const feedback=el('div',null,'scene-dictation-feedback');
  feedback.setAttribute('role','status');
  exercise.append(answerLabel,referenceTools,check,feedback);
- root.append(feature,schedule,controls,scenePrompt,player,playerStatus,exercise);
+ root.append(feature,schedule,controls,scenePrompt,player,playerStatus,watchOnYouTube,practiceGuide,exercise);
 
  let rotation,media;
  function stop(){
@@ -70,17 +82,34 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   }
   player.replaceChildren();
   playerStatus.textContent='';
+  practiceGuide.hidden=true;
   exercise.hidden=true;
   exercise.reset();
   referenceTools.open=false;
   feedback.replaceChildren();
+ }
+ function updateSelectedScene(){
+  const scenes=rotation.playlists[series.value]||[];
+  const scene=scenes[sceneSelect.selectedIndex];
+  watchOnYouTube.hidden=!scene?.videoId;
+  if(scene?.videoId){
+   watchOnYouTube.href='https://www.youtube.com/watch?v='+scene.videoId;
+  }else watchOnYouTube.removeAttribute('href');
+  if(!series.value){
+   scenePrompt.textContent='Choose a series to see its scenes.';
+  }else if(!scene){
+   scenePrompt.textContent='Clips for '+SERIES[series.value]+' are pending review.';
+  }else{
+   const count=scenes.length<5?scenes.length+' of 5 scenes available. ':'';
+   scenePrompt.textContent=count+scene.prompt;
+  }
  }
  function showChoices(){
   stop();
   const scenes=rotation.playlists[series.value]||[];
   sceneSelect.replaceChildren(...scenes.map((scene,index)=>new win.Option(scene.title,index)));
   sceneLabel.hidden=openScene.hidden=!scenes.length;
-  scenePrompt.textContent=series.value?(scenes[0]?.prompt||'Captioned clips for '+SERIES[series.value]+' will appear once the media is ready.'):'Choose a series to see its scenes.';
+  updateSelectedScene();
  }
  function refresh(){
   const next=getRotation(new win.Date());
@@ -97,7 +126,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  series.onchange=showChoices;
  sceneSelect.onchange=()=>{
   stop();
-  scenePrompt.textContent=rotation.playlists[series.value]?.[sceneSelect.selectedIndex]?.prompt||'';
+  updateSelectedScene();
  };
  openScene.onclick=()=>{
   refresh();
@@ -114,7 +143,8 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    frame.allowFullscreen=true;
    frame.src=source.href;
    player.append(frame);
-   playerStatus.textContent='If English captions are available, use CC in the player.';
+   playerStatus.textContent='Tap Play in the player. If English captions are available, tap CC.';
+   practiceGuide.hidden=false;
    exercise.hidden=false;
    return;
   }
@@ -138,6 +168,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    if(media!==video)return;
    if(!captions.track.cues?.length){fail();return;}
    video.hidden=false;
+   practiceGuide.hidden=false;
    playerStatus.textContent='';
    exercise.hidden=false;
   },{once:true});

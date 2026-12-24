@@ -1,8 +1,4 @@
-import {cycleIndex} from './portal-content-cycle.js';
-export function filmWeek(now=new Date()){
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=t=>parts.find(p=>p.type===t).value;
- return Math.floor((Date.parse(`${get('year')}-${get('month')}-${get('day')}T00:00:00Z`)-Date.parse('2026-12-13T00:00:00Z'))/604800000);
-}
+import {cultureFortnight,cycleIndex} from './portal-content-cycle.js?v=fortnight-2';
 export const CULTURE_FILMS=[
  {title:'Finding Nemo',year:'2003',genre:'Animation · family adventure · A2–B1',language:'American English · asking for help, directions and reassurance.',brief:'A cautious clownfish travels across the ocean to find his son. Listen for friendly requests and short everyday exchanges.',art:2,suitability:{verified:true,source:'https://kids-in-mind.com/f/findingnemo.htm',note:'G · some scenes of peril and separation.'}},
  {title:'Christopher Robin',year:'2018',genre:'Live-action family comedy · B1–B2',language:'British and American English · workplace conversation, polite requests and warm humour.',brief:'A busy adult rediscovers his childhood friends and finds room for imagination. Notice how formal workplace language differs from friendly conversation.',art:0,suitability:{verified:true,source:'https://childrenandmedia.org.au/movie-reviews/movies/christopher-robin',note:'G · brief war imagery and mild peril.'}},
@@ -26,18 +22,19 @@ function manualFilmPair(settings){
  return reviewed.every(Boolean)&&reviewed[0]!==reviewed[1]?reviewed:null;
 }
 export function cultureFilms(now=new Date(),settings={}){
- const offset=cycleIndex(filmWeek(now)+1,CULTURE_FILMS.length/2)*2;
+ const offset=cycleIndex(cultureFortnight(now).period+1,CULTURE_FILMS.length/2)*2;
  return manualFilmPair(settings)||CULTURE_FILMS.slice(offset,offset+2);
 }
 export function cultureFilmLineup(now=new Date(),settings={}){
- const alternate=filmWeek(now)%2===0;
+ const {period,next}=cultureFortnight(now);
+ const alternate=period%2===0;
  const selected=manualFilmPair(settings);
  const automatic=cultureFilms(now);
  const pair=selected&&!alternate?selected:
   selected&&automatic.some(film=>selected.includes(film))
    ? CULTURE_FILMS.filter(film=>!selected.includes(film)).slice(0,2)
    : automatic;
- return {adaptation:alternate?ALTERNATE_ADAPTATION:MODERN_ADAPTATION,films:pair};
+ return {adaptation:alternate?ALTERNATE_ADAPTATION:MODERN_ADAPTATION,films:pair,next};
 }
 export function validateCultureFilms(input){
  if(!Array.isArray(input)||input.length!==2)throw Error('Choose two films: one light or animated, and one regular film.');

@@ -1,12 +1,12 @@
-import {cycleDate,cycleIndex,portalMonth,portalWeek} from './portal-content-cycle.js';
+import {cultureFortnight,cycleDate,cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
 import {learningIntro,learningIllustration} from './learning-editorial.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
 import {filmArtwork,filmPosterFallback} from './film-posters.js?v=fortnight-1';
-import {cultureFilmLineup,novelDetails,filmWeek} from './culture-corner-data.js?v=portal-cycle-1';
+import {cultureFilmLineup,novelDetails} from './culture-corner-data.js?v=fortnight-2';
 import {createClearEnglishReading} from './clear-english-reading.js?v=natural-priority-21';
 import {createHumourCircle} from './real-english-extras.js?v=split-humour-1';
-import {createSceneDictation} from './scene-dictation.js?v=friends-embedded-1';
+import {createSceneDictation} from './scene-dictation.js?v=fortnight-2';
 // Curated listening pages from different sources. Rotation uses Cairo calendar months, not elapsed days.
 export const MONTHLY_LEARNING_PAGES=[
   {
@@ -121,7 +121,7 @@ export function initializeMonthlyLearning(doc){
  const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};
  const cadence=value=>{const mark=text('small',value);mark.className='portal-content-cadence';return mark;};
  function render(page,message=''){
-  const selected=MONTHLY_NOVELS[page.novel||0],signature=JSON.stringify([{...page,key:undefined},selected,new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new win.Date()),filmWeek(new win.Date())]);current=page.key;if(signature===stamp){const note=root.querySelector(':scope>.culture-status');if(note)note.textContent=message;return;}stamp=signature;sceneDictation?.stop();root.querySelector('.novel-reader')?._closeReader?.();root.querySelector('.clear-english-reading')?.destroy?.();
+  const selected=MONTHLY_NOVELS[page.novel||0],signature=JSON.stringify([{...page,key:undefined},selected,new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new win.Date()),cultureFortnight(new win.Date()).period]);current=page.key;if(signature===stamp){const note=root.querySelector(':scope>.culture-status');if(note)note.textContent=message;return;}stamp=signature;sceneDictation?.stop();root.querySelector('.novel-reader')?._closeReader?.();root.querySelector('.clear-english-reading')?.destroy?.();
   root.classList.add('culture-editorial');
   root.replaceChildren();
   const main=text('div','');main.className='culture-editorial-main';
@@ -165,14 +165,14 @@ export function initializeMonthlyLearning(doc){
   movies.append(learningIntro(doc,{title:'Series & films',description:'Choose a scene, replay one line, and compare what you heard with its English captions.',art:'screen'}));
   sceneDictation=createSceneDictation(doc);movies.append(sceneDictation.root);
   function movieCard(film,cls){const card=doc.createElement('article');card.className=cls;const artwork=filmArtwork(film);if(film.suitability?.verified){const image=doc.createElement('img');image.className='culture-film-poster';image.src=artwork?.poster||filmPosterFallback(film);image.alt=film.title+' film artwork';image.loading='lazy';image.decoding='async';image.draggable=false;image.referrerPolicy='no-referrer';image.oncontextmenu=event=>event.preventDefault();image.onerror=()=>{image.onerror=null;image.src=filmPosterFallback(film);image.alt=film.title+' title artwork; movie poster unavailable';};card.append(image);}card.append(text('h5',film.title+' ('+film.year+')'));const meta=text('p',film.genre+' · '+(/British and American/.test(film.language)?'British & American English':/British/.test(film.language)?'British English':'American English'));meta.className='culture-film-meta';card.append(meta,text('p',film.brief.split(/(?<=[.!?])\s/)[0]));if(film.suitability?.note)card.append(text('p',film.suitability.note));return card;}
-  const filmShelf=fold('This week’s film picks');
+  const filmShelf=fold('Film picks · 3 recommendations');
   const filmContent=text('div','');
   filmShelf.append(filmContent);
   renderFilmShelf=()=>{
    const lineup=cultureFilmLineup(new win.Date(),filmSettings);
    const grid=doc.createElement('div');grid.className='culture-film-grid';
    for(const film of lineup.films)grid.append(movieCard(film,'culture-film-card'));
-   filmContent.replaceChildren(cadence('Film picks change Sundays · Next '+cycleDate(portalWeek(new win.Date(),0).next)),
+   filmContent.replaceChildren(cadence('New picks every two weeks · Next '+cycleDate(lineup.next)+' · Cairo time'),
     text('p','Watch with English subtitles and listen for an expression you could use.'),
     text('h4','From page to screen'),movieCard(lineup.adaptation,'culture-adaptation'),text('h4','More films'),grid);
   };
