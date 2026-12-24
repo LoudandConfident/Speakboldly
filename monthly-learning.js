@@ -1,4 +1,4 @@
-import {cultureFortnight,cycleDate,cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
+import {cairoPortalDay,cultureFortnight,cycleDate,cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
 import {learningIntro,learningIllustration} from './learning-editorial.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=learning-back-1';
 import {openSection} from './section-navigation.js?v=same-tab-112';
@@ -6,7 +6,7 @@ import {filmArtwork,filmPosterFallback} from './film-posters.js?v=fortnight-1';
 import {cultureFilmLineup,novelDetails} from './culture-corner-data.js?v=fortnight-2';
 import {createClearEnglishReading} from './clear-english-reading.js?v=natural-priority-21';
 import {createHumourCircle} from './real-english-extras.js?v=split-humour-1';
-import {createSceneDictation} from './scene-dictation.js?v=fortnight-2';
+import {createSceneDictation} from './scene-dictation.js?v=bbc-monthly-1';
 // Curated listening pages from different sources. Rotation uses Cairo calendar months, not elapsed days.
 export const MONTHLY_LEARNING_PAGES=[
   {
@@ -99,6 +99,21 @@ export function validateMonthlyPage(value){const page={};for(const [key,max]of [
 export function monthlyFeature(doc,page){ const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};const feature=doc.createElement('article');feature.className='monthly-learning-feature';const month=text('p',page.label);month.className='eyebrow';const source=text('p',page.source);source.className='monthly-learning-source';const link=text('a','Visit this month’s page');link.className='button';link.href=page.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Visit '+page.title+' on '+page.source+' (opens in a new tab)');feature.append(month,text('h4',page.title),source,text('p',page.brief),link);return feature;}
 import {MONTHLY_NOVELS} from './novels-catalog.js?v=complete-simplified-library-24';
 
+const bbcLessons=[
+ ['Upper-intermediate English','hard_course','Choose a lesson and listen for the main idea. Pick one expression you could use in a conversation.'],
+ ['English in a Minute','course/eiam','Choose a short lesson. Listen for the example, say it aloud and make your own sentence.'],
+ ['Pronunciation','features/pronunciation','Choose one sound or example of connected speech. Listen, pause and repeat the example aloud.'],
+ ['English You Need','course/english-you-need','Choose a lesson and explain one piece of advice in your own words.'],
+ ['Lower-intermediate English','course/lower-intermediate','Choose a short lesson. Listen for the situation and note one useful everyday phrase.'],
+ ['Towards Advanced','course/towards-advanced','Choose a lesson and listen for how the speaker signals a new point. Try the expression in a sentence.']
+];
+
+export function bbcMonthlyPick(now=new Date()){
+ const {index,next}=portalMonth(now);
+ const [title,path,brief]=bbcLessons[cycleIndex(index-(2026*12+11),bbcLessons.length)];
+ return {title,brief,next,url:'https://www.bbc.co.uk/learningenglish/english/'+path};
+}
+
 export function initializeMonthlyLearning(doc){
  const root=doc.querySelector('#portal-monthly');if(!root)return {open(){},lock(){}};
  const win=doc.defaultView,endpoint=doc.querySelector('#client-sheet-connect')?.elements.endpoint.defaultValue;let current='',stamp='',timer,ticket=0,pending=false,lastChecked=0,settings={},filmSettings={},view=0,filmCheck=0;
@@ -121,7 +136,8 @@ export function initializeMonthlyLearning(doc){
  const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};
  const cadence=value=>{const mark=text('small',value);mark.className='portal-content-cadence';return mark;};
  function render(page,message=''){
-  const selected=MONTHLY_NOVELS[page.novel||0],signature=JSON.stringify([{...page,key:undefined},selected,new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new win.Date()),cultureFortnight(new win.Date()).period]);current=page.key;if(signature===stamp){const note=root.querySelector(':scope>.culture-status');if(note)note.textContent=message;return;}stamp=signature;sceneDictation?.stop();root.querySelector('.novel-reader')?._closeReader?.();root.querySelector('.clear-english-reading')?.destroy?.();
+  const now=new win.Date(),readingDay=cairoPortalDay(now),bbc=bbcMonthlyPick(now);
+  const selected=MONTHLY_NOVELS[page.novel||0],signature=JSON.stringify([{...page,key:undefined},selected,readingDay,cultureFortnight(now).period]);current=page.key;if(signature===stamp){const note=root.querySelector(':scope>.culture-status');if(note)note.textContent=message;return;}stamp=signature;sceneDictation?.stop();root.querySelector('.novel-reader')?._closeReader?.();root.querySelector('.clear-english-reading')?.destroy?.();
   root.classList.add('culture-editorial');
   root.replaceChildren();
   const main=text('div','');main.className='culture-editorial-main';
@@ -137,9 +153,9 @@ export function initializeMonthlyLearning(doc){
   landing.append(learningIntro(doc,{title:'Culture Corner',description:'Optional enrichment outside your course syllabus. Explore real English through scenes, books, and short readings.',art:'culture'}));
   const choices=text('div','');choices.className='culture-editorial-choices';
   for(const [id,title,description,action,art,cycle] of [
-   [3,'Series & films','Pick a scene and listen for one line.','Choose a scene','screen','English captions when available'],
-   [2,'Monthly Novel','Pick the original or a simpler English edition.','Open the novel','novel',page.mode==='manual'?'Coach’s selection':'Monthly · First day'],
-   [1,'Today’s Reading','Read a short piece, or explore this month’s listening pick.','Read or listen','radio','Daily reading · Monthly listening']
+   [3,'Series & films','Pick a scene and listen for one line.','Choose a scene','screen','Next films '+cycleDate(cultureFortnight(now).next)],
+   [2,'Monthly Novel','Pick the original or a simpler English edition.','Open the novel','novel',page.mode==='manual'?'Coach’s selection':'Next novel '+cycleDate(page.novelNext)],
+   [1,'Reading & BBC Channel','Read a short passage or try a BBC Learning English lesson.','Read or listen','radio','Next BBC pick '+cycleDate(bbc.next)]
   ]){
    const card=text('button','');card.type='button';card.className='culture-editorial-card';
    const copy=text('span','');copy.className='culture-editorial-card-copy';
@@ -152,7 +168,28 @@ export function initializeMonthlyLearning(doc){
   }
   landing.append(choices);main.append(landing);sections.push(landing);
   const coachAction=()=>{const wrap=text('div','');wrap.className='culture-coach-action';const coach=text('button','Ask Your Coach');coach.type='button';coach.className='button small';coach.onclick=()=>openSection(doc,'students-portal/student/contact');wrap.append(text('p','Something unclear? Write to your coach.'),coach);return wrap;};
-  const listening=doc.createElement('section');listening.className='culture-page native-listening-part';listening.append(learningIntro(doc,{title:'Today’s Reading',description:'Start with a short read. If you prefer to listen, open the monthly pick below.',art:'radio'}));const resources=text('div','');resources.className='culture-editorial-resources';resources.append(createClearEnglishReading(doc),fold('This month’s listening pick',cadence(page.mode==='manual'?'Selected by your coach':'Next listening pick '+cycleDate(page.listeningNext)),monthlyFeature(doc,page)));const habit=text('section','');habit.className='culture-habit';habit.setAttribute('aria-label','Reflect on your reading or listening');habit.append(text('h4','Make it a small English habit'),text('p','Choose either the monthly resource or Today’s Reading. Then think about these questions:'));const questions=text('ul','');for(const question of ['What was the main idea? Summarise it in your own words.','Which new word or expression would you like to use? Make an example.','What caught your attention, surprised you, or connected with your own experience?','How did the speaker’s pronunciation or rhythm differ from yours? If you read instead, choose a sentence to practise aloud.','What would you like to explore or talk about next?'])questions.append(text('li',question));habit.append(questions);listening.append(resources,fold('Reflect on what you read or heard',habit));main.append(listening);sections.push(listening);
+  const listening=text('section','');listening.className='culture-page native-listening-part';
+  const resources=text('div','');resources.className='culture-resource-grid';
+  const reading=createClearEnglishReading(doc);
+  readingDay.setUTCDate(readingDay.getUTCDate()+1);
+  reading.querySelector('h4').after(cadence('Next reading '+cycleDate(readingDay)));
+  const bbcChannel=text('article','');bbcChannel.className='monthly-learning-feature';
+  const lesson=text('a','Open BBC lesson');lesson.className='button';lesson.href=bbc.url;lesson.target='_blank';lesson.rel='noopener noreferrer';
+  bbcChannel.append(text('h4','BBC Channel'),cadence('Next lesson '+cycleDate(bbc.next)),text('p',bbc.title),text('p',bbc.brief),lesson);
+  resources.append(reading,bbcChannel);
+  const list=(tag,items)=>{const group=text(tag,'');for(const item of items)group.append(text('li',item));return group;};
+  listening.append(learningIntro(doc,{title:'Reading & BBC Channel',description:'Choose a short reading or practise listening with BBC Learning English. Dates follow Cairo time.',art:'radio'}),resources,
+   fold('Follow-up questions',list('ul',[
+    'What was the main idea? Summarise it in your own words.',
+    'Which expression could you use in your own life? Say an example.',
+    'What did you learn or find surprising?'
+   ])),
+   fold('Reading & pronunciation tips',list('ol',[
+    'Read or listen once for the main idea.',
+    'Choose one line. Pause and read it aloud.',
+    'Replay the line and practise its rhythm. Which words are stressed?'
+   ])));
+  main.append(listening);sections.push(listening);
   const info=novelDetails(selected),novels=doc.createElement('section');novels.className='culture-page monthly-novels';
   novels.append(learningIntro(doc,{title:selected.title,description:'By '+selected.author,art:'novel'}),
    cadence(page.mode==='manual'?'Selected by your coach':'Next novel '+cycleDate(page.novelNext)+' · Cairo calendar'),
@@ -166,18 +203,20 @@ export function initializeMonthlyLearning(doc){
   sceneDictation=createSceneDictation(doc);movies.append(sceneDictation.root);
   function movieCard(film,cls){const card=doc.createElement('article');card.className=cls;const artwork=filmArtwork(film);if(film.suitability?.verified){const image=doc.createElement('img');image.className='culture-film-poster';image.src=artwork?.poster||filmPosterFallback(film);image.alt=film.title+' film artwork';image.loading='lazy';image.decoding='async';image.draggable=false;image.referrerPolicy='no-referrer';image.oncontextmenu=event=>event.preventDefault();image.onerror=()=>{image.onerror=null;image.src=filmPosterFallback(film);image.alt=film.title+' title artwork; movie poster unavailable';};card.append(image);}card.append(text('h5',film.title+' ('+film.year+')'));const meta=text('p',film.genre+' · '+(/British and American/.test(film.language)?'British & American English':/British/.test(film.language)?'British English':'American English'));meta.className='culture-film-meta';card.append(meta,text('p',film.brief.split(/(?<=[.!?])\s/)[0]));if(film.suitability?.note)card.append(text('p',film.suitability.note));return card;}
   const filmShelf=fold('Film picks · 3 recommendations');
+  const filmSchedule=cadence('');
   const filmContent=text('div','');
   filmShelf.append(filmContent);
   renderFilmShelf=()=>{
    const lineup=cultureFilmLineup(new win.Date(),filmSettings);
    const grid=doc.createElement('div');grid.className='culture-film-grid';
    for(const film of lineup.films)grid.append(movieCard(film,'culture-film-card'));
-   filmContent.replaceChildren(cadence('New picks every two weeks · Next '+cycleDate(lineup.next)+' · Cairo time'),
+   filmSchedule.textContent='Next film picks '+cycleDate(lineup.next)+' · Every two weeks · Cairo time';
+   filmContent.replaceChildren(
     text('p','Watch with English subtitles and listen for an expression you could use.'),
     text('h4','From page to screen'),movieCard(lineup.adaptation,'culture-adaptation'),text('h4','More films'),grid);
   };
   renderFilmShelf();
-  movies.append(filmShelf);
+  movies.append(filmSchedule,filmShelf);
   main.append(movies);sections.push(movies);
   function show(index){
    view=Math.max(0,Math.min(sections.length-1,index));

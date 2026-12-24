@@ -121,7 +121,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   const dates=[];
   if(rotation.nextSet)dates.push('Next scenes '+cycleDate(rotation.nextSet));
   if(rotation.nextMonth)dates.push('Next featured series '+cycleDate(rotation.nextMonth));
-  schedule.textContent=dates.length?[...dates,'Cairo time'].join(' · '):'';
+  schedule.textContent=dates.length?[...dates,'Cairo time'].join(' · '):'New scene sets and featured shows are pending clip review.';
  }
  series.onchange=showChoices;
  sceneSelect.onchange=()=>{

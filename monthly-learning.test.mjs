@@ -1,4 +1,15 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {MONTHLY_LEARNING_PAGES,monthlyLearningPage} from './monthly-learning.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {bbcMonthlyPick,MONTHLY_LEARNING_PAGES,monthlyLearningPage} from './monthly-learning.js';
+test('the BBC lesson changes on the first day of each Cairo month',()=>{
+ const december=bbcMonthlyPick(new Date('2026-12-31T21:59:59Z'));
+ const january=bbcMonthlyPick(new Date('2026-12-31T22:00:00Z'));
+ assert.equal(december.title,'Upper-intermediate English');
+ assert.equal(december.next.toISOString(),'2027-01-01T00:00:00.000Z');
+ assert.equal(january.title,'English in a Minute');
+ assert.equal(january.next.toISOString(),'2027-02-01T00:00:00.000Z');
+ const lessons=Array.from({length:6},(_,month)=>bbcMonthlyPick(new Date(Date.UTC(2027,month,15))));
+ assert.equal(new Set(lessons.map(lesson=>lesson.url)).size,6);
+ for(const lesson of lessons)assert.equal(new URL(lesson.url).origin,'https://www.bbc.co.uk');
+});
 test('novels rotate at the start of every Cairo month independently of the featured listening pick',()=>{
  const before=monthlyLearningPage(new Date('2026-12-31T21:59:59Z'));
  const january=monthlyLearningPage(new Date('2026-12-31T22:00:00Z'));
