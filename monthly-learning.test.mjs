@@ -17,17 +17,37 @@ test('twelve different pages include BBC first, mixed sources, and an original b
  assert.notEqual(monthlyLearningPage(new Date('2027-09-15T10:00:00Z')).url,monthlyLearningPage(new Date('2027-10-15T10:00:00Z')).url);
 });
 
-test('four scene choices refresh on Monday at Cairo midnight',async()=>{
- const {friendsSceneRotation}=await import('./scene-dictation-scenes.js');
- const first=friendsSceneRotation(new Date('2026-12-21T00:00:00Z'));
- const last=friendsSceneRotation(new Date('2026-12-27T21:59:59Z'));
- const next=friendsSceneRotation(new Date('2026-12-27T22:00:00Z'));
- assert.equal(first.scenes.length,4);
- assert.deepEqual(last.scenes,first.scenes);
- assert.equal(first.nextDate.toISOString(),'2026-12-28T00:00:00.000Z');
- assert.equal(next.scenes.length,4);
- assert(!next.scenes.some(scene=>first.scenes.some(old=>old.videoId===scene.videoId)));
- assert.equal(new Set([...first.scenes,...next.scenes].map(scene=>scene.videoId)).size,8);
+test('four captioned scenes per series rotate every second Monday and the feature changes on Cairo month boundaries',async()=>{
+ const {seriesSceneRotation,validScenePlaylist}=await import('./scene-dictation-scenes.js');
+ const set=prefix=>Array.from({length:8},(_,index)=>({
+  title:prefix+' '+(index+1),prompt:'Listen for a question.',
+  video:prefix+'-'+index+'.mp4',captions:prefix+'-'+index+'.en.vtt'
+ }));
+ const library={friends:set('friends'),brooklyn:set('brooklyn'),office:set('office')};
+ const before=seriesSceneRotation(new Date('2027-01-03T21:59:59Z'),library);
+ const after=seriesSceneRotation(new Date('2027-01-03T22:00:00Z'),library);
+ assert.equal(before.nextSet.toISOString(),'2027-01-04T00:00:00.000Z');
+ for(const series of Object.keys(library)){
+  assert.equal(before.playlists[series].length,4);
+  assert.equal(after.playlists[series].length,4);
+  assert(!after.playlists[series].some(scene=>before.playlists[series].some(old=>old.video===scene.video)));
+ }
+ const december=seriesSceneRotation(new Date('2026-12-31T21:59:59Z'),library);
+ const january=seriesSceneRotation(new Date('2026-12-31T22:00:00Z'),library);
+ assert.equal(december.featured,'friends');assert.equal(january.featured,'brooklyn');
+ assert.deepEqual(december.playlists,january.playlists);
+ assert.equal(seriesSceneRotation(new Date('2027-01-31T22:00:00Z'),library).featured,'office');
+ assert.equal(january.nextMonth.toISOString(),'2027-02-01T00:00:00.000Z');
+ assert(validScenePlaylist(library.friends.slice(0,4)));
+ assert(!validScenePlaylist([{...library.friends[0],captions:'https://example.net/test.en.vtt'},...library.friends.slice(1)]));
+  const live=seriesSceneRotation(new Date('2027-01-03T21:59:59Z'));
+ assert.equal(live.playlists.friends.length,2);
+ assert.equal(live.featured,'friends');
+ assert.equal(live.nextMonth,null);
+ assert.deepEqual(live.playlists.friends.map(scene=>scene.videoId),['QtY22npY-8M','dGLObch14e4']);
+ assert.equal(live.nextSet,null);
+ assert.deepEqual(live.playlists.brooklyn,[]);
+ assert.deepEqual(live.playlists.office,[]);
 });
 
 test('Story Room continues its monthly cycle after January and opens episodes on the 1st, 8th, 15th and 22nd',async()=>{

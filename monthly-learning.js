@@ -6,7 +6,7 @@ import {filmArtwork,filmPosterFallback} from './film-posters.js?v=fortnight-1';
 import {cultureFilmLineup,novelDetails,filmWeek} from './culture-corner-data.js?v=portal-cycle-1';
 import {createClearEnglishReading} from './clear-english-reading.js?v=natural-priority-21';
 import {createHumourCircle} from './real-english-extras.js?v=split-humour-1';
-import {createSceneDictation} from './scene-dictation.js?v=portal-cycle-1';
+import {createSceneDictation} from './scene-dictation.js?v=friends-embedded-1';
 // Curated listening pages from different sources. Rotation uses Cairo calendar months, not elapsed days.
 export const MONTHLY_LEARNING_PAGES=[
   {
@@ -137,7 +137,7 @@ export function initializeMonthlyLearning(doc){
   landing.append(learningIntro(doc,{title:'Culture Corner',description:'Optional enrichment outside your course syllabus. Explore real English through scenes, books, and short readings.',art:'culture'}));
   const choices=text('div','');choices.className='culture-editorial-choices';
   for(const [id,title,description,action,art,cycle] of [
-   [3,'Series & films','Pick a scene and listen for one line.','Choose a scene','screen','Scenes weekly · Monday'],
+   [3,'Series & films','Pick a scene and listen for one line.','Choose a scene','screen','English captions when available'],
    [2,'Monthly Novel','Pick the original or a simpler English edition.','Open the novel','novel',page.mode==='manual'?'Coach’s selection':'Monthly · First day'],
    [1,'Today’s Reading','Read a short piece, or explore this month’s listening pick.','Read or listen','radio','Daily reading · Monthly listening']
   ]){

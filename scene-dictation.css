@@ -36,3 +36,10 @@
  .scene-dictation-controls{grid-template-columns:minmax(0,1fr)}
  .scene-dictation-controls .button{justify-self:start}
 }
+
+.scene-dictation-player :is(video,iframe){
+ display:block;width:100%;max-width:46rem;aspect-ratio:16/9;
+ margin-top:1rem;border:0;border-radius:12px;background:#172632;
+}
+.scene-dictation-player video::cue{color:white;background:rgba(0,0,0,.82)}
+.scene-dictation-status:empty{display:none}
