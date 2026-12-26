@@ -216,4 +216,18 @@ for(const [file,section]of [
  if(!html.includes('/literatespace/beyond-shared.css?')){const link='<link rel="stylesheet" href="/literatespace/beyond-shared.css?v=back-controls-1">';html=html.includes('</head>')?html.replace('</head>',link+'</head>'):html.replace('<body',link+'<body');}
  writeFileSync(path,html);
 }
+// Retained Motivation and Beyond pages also use the current site typography.
+const siteTypeLink='<link rel="stylesheet" href="/site-type.css?v=rubik-phone-1">';
+const standaloneTypePages=['literatespace/index.html','literatespace/interpret-boldly/index.html',
+ 'literatespace/sign-language/index.html','literatespace/monthly-edit/index.html',
+ 'literatespace/monthly-edit/archive/2026-11/index.html','beyond-words/index.html'];
+for(const directory of ['motivation','motivation/share']){
+ for(const name of readdirSync(resolve(root,directory)).filter(name=>name.endsWith('.html')))standaloneTypePages.push(directory+'/'+name);
+}
+for(const file of standaloneTypePages){
+ const path=resolve(root,file),html=readFileSync(path,'utf8');
+ const clean=html.replace(/<link rel="stylesheet" href="\/site-type\.css[^"]*">/g,'');
+ const next=clean.includes('</head>')?clean.replace('</head>',siteTypeLink+'</head>'):clean.replace('<body',siteTypeLink+'<body');
+ if(next!==html)writeFileSync(path,next);
+}
 console.log('Built '+generated.length+' public pages; '+urls.length+' sitemap URLs. Blog articles: '+posts.length+'.');
