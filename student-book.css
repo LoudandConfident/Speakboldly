@@ -1516,3 +1516,11 @@
  color:#733e2d;font-size:.87em;
 }
 .method-badge-correction strong[data-corrected=true] {background:#e2efd9;color:#264b35}
+
+.method-leaf .method-page-art {
+ display:block;width:100%;height:auto;max-height:112px;aspect-ratio:480 / 145;
+ object-fit:cover;object-position:center;border-radius:.52em;margin:0 0 .46em;
+}
+@media(max-height:860px){
+ .method-leaf .method-page-art {max-height:88px}
+}

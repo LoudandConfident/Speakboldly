@@ -12,7 +12,7 @@ export function greetingScene(doc,{el,button,cards,dialogue}){
  const illustration=el('div',null,'method-greeting-art');
  illustration.setAttribute('aria-hidden','true');
  const desk=el('div','SIGN IN','method-greeting-desk');
- const names=cards.map(([title])=>title.split(' · ')[0]);
+ const names=(cards||[]).map(([title])=>title.split(' · ')[0]);
  const actors=names.map(name=>{
   const actor=el('div',null,'method-greeting-actor');
   const portrait=el('span',null,'method-greeting-portrait');
@@ -22,7 +22,10 @@ export function greetingScene(doc,{el,button,cards,dialogue}){
   actor.append(jacket,portrait,el('b',name));
   return actor;
  });
- illustration.append(actors[0],desk,actors[1]);
+ if(actors.length===2){
+  illustration.append(actors[0],desk,actors[1]);
+  stage.append(illustration);
+ }
  const caption=el('p',null,'method-greeting-caption');
  caption.setAttribute('role','status');
  const count=el('span',null,'method-greeting-count');
@@ -50,7 +53,7 @@ export function greetingScene(doc,{el,button,cards,dialogue}){
   }
  }
  controls.append(previous,count,next);
- stage.append(illustration,caption,controls);
+ stage.append(caption,controls);
  show(0);
  return {stage,stop};
 }
