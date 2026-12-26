@@ -1,4 +1,5 @@
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
+import {animateWordMove,badgeCorrection,greetingScene} from './method-motion.js?v=unit-one-motion-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
 import {activityPages,grammarRoles,revisionSections,studentPages} from './method.js?v=six-page-units-1';
@@ -88,21 +89,38 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   if(chapter.pattern?.length){
    const cells=el('div',null,'method-sentence');
    cells.setAttribute('aria-live','polite');
-   let example=0,cycle=0;
-   function show(){
-    cells.replaceChildren(...chapter.pattern[example].map(([role,value])=>{
-     const block=el('span');block.dataset.role=role;
-     block.append(el('small',grammarRoles[role]),el('strong',value));
-     return block;
-    }));
-    if(!win.matchMedia('(prefers-reduced-motion: reduce)').matches){
-     for(const [index,cell] of [...cells.children].entries())cell.animate([{opacity:.35,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,delay:index*40});
-    }
+   let example=0,cycle=0,animations=[];
+   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
+   const formNames=['Statement','Yes/no question','Negative statement'];
+   const formName=el('strong');
+   formName.setAttribute('role','status');
+   function stopMotion(){
+    for(const animation of animations)animation.cancel();
+    animations=[];
    }
-   const change=button('Change sentence form',()=>{example=(example+1)%chapter.pattern.length;show();});
+   register(leaf,stopMotion);
+   function show(){
+    stopMotion();
+    const old=new Map([...cells.children].map(block=>[block.dataset.role,{block,rect:block.getBoundingClientRect()}]));
+    const order=chapter.pattern[example].map(([role,value])=>{
+     const saved=old.get(role);
+     const block=saved?.block||el('span');
+     block.dataset.role=role;
+     block.replaceChildren(el('small',grammarRoles[role]),el('strong',value));
+     return block;
+    });
+    formName.textContent=formNames[example]||'Sentence form '+(example+1);
+    cells.replaceChildren(...order);
+    animations=order.map(block=>animateWordMove(block,old.get(block.dataset.role)?.rect,reduced.matches)).filter(Boolean);
+   }
+   const change=button('Show question',()=>{
+    example=(example+1)%chapter.pattern.length;
+    show();
+    change.textContent=['Show question','Show negative','Show statement'][example]||'Change sentence form';
+   });
    show();
    const builder=el('div');
-   builder.append(cells,change);
+   builder.append(formName,cells,change);
    const tokenSet=chapter.pattern[0].map(([,value],index)=>({value,index}));
    const controls=el('div',null,'method-word-bank');
    const arrangement=el('p'),status=el('p');status.setAttribute('role','status');
@@ -177,14 +195,6 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    leaf.append(img);
   }
   if(chapter.cards?.length){
-   const scene=el('div',null,'method-badge-scene');
-   scene.setAttribute('aria-hidden','true');
-   for(const [name] of chapter.cards){
-    const figure=el('span',null,'method-badge-person');
-    figure.append(el('i'),el('b',name.split(' · ')[0]));
-    scene.append(figure);
-   }
-   leaf.append(scene);
    const cards=el('div',null,'method-visual-options');
    cards.append(...chapter.cards.map(card=>fold(card[0],el('p',card[1]))));
    leaf.append(cards);
@@ -247,7 +257,12 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   case 1:
    const exchange=el('div',null,'method-exchange');
    paragraphs(exchange,chapter.greetingModel);
-   leaf.append(exchange,listeningTask(leaf,chapter.tracks[0],'At the sign-in desk'));
+   if(chapter.cards?.length===2&&chapter.greetingModel?.length>1){
+    const scene=greetingScene(doc,{el,button,cards:chapter.cards,dialogue:chapter.greetingModel});
+    register(leaf,scene.stop);
+    leaf.append(scene.stage,fold('Read all lines',exchange));
+   }else leaf.append(exchange);
+   leaf.append(listeningTask(leaf,chapter.tracks[0],'At the sign-in desk'));
    break;
   case 2:
    paragraphs(leaf,[chapter.wordContext]);
@@ -271,7 +286,13 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    break;
   case 8:
    paragraphs(leaf,[chapter.expressionContext]);
-   leaf.append(definitionList(chapter.expressions),fold('Culture Corner · Outside the curriculum',el('p',chapter.culture)));
+   leaf.append(definitionList(chapter.expressions));
+   if(chapter.badgeDemo){
+    const demo=badgeCorrection(doc,{el,button,...chapter.badgeDemo});
+    register(leaf,demo.stop);
+    leaf.append(fold('Try the badge correction',demo.row));
+   }
+   leaf.append(fold('Culture Corner · Outside the curriculum',el('p',chapter.culture)));
    break;
   case 9: speaking(leaf,chapter,chapter.mission);preparation(leaf,chapter);
   }
