@@ -1,3 +1,4 @@
+import {listeningIcon} from './listening-icon.js';
 import {createScenarioConversation} from './studio-activities-data.js?v=coaching-audio-1';
 import {STUDIO_TOPICS,STUDIO_LEVELS,createGuidedConversation} from './studio-roleplay-data.js?v=guided-room-1';
 
@@ -120,10 +121,13 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
 
  function bubble(text,learner=false,coaching=false){
   const row=el('div',null,'studio-conversation-line'+(learner?' is-learner':''));
-  row.append(el('small',learner?'You':coaching?'Coach':conversation.role),el('p',text));
+  const speaker=el('small',learner?'You':coaching?'Coach':conversation.role);
+  row.append(speaker,el('p',text));
   if(!learner&&speech){
    const listen=button('Read aloud','studio-line-listen');
    listen.title='Read this reply with your device voice';
+   listen.setAttribute('aria-label','Listen to '+speaker.textContent+'’s reply');
+   listen.replaceChildren(listeningIcon(doc));
    listen.onclick=()=>{
     releaseMic(true);
     speech.cancel();
@@ -132,7 +136,7 @@ export function createStudioRoleplay(doc,{scenario,cefr,challenge=false,onComple
     spoken.rate=cefr?(['A1','A2'].includes(cefr)?.85:1):level.value==='simplified'?.9:1;
     speech.speak(spoken);
    };
-   row.append(listen);
+   speaker.append(' ',listen);
   }
   log.append(row);
   log.scrollTop=log.scrollHeight;

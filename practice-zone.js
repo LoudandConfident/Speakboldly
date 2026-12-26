@@ -1,4 +1,4 @@
-import {createLearningDocumentCard} from './learning-document-cards.js?v=reading-tabs-2';
+import {createLearningDocumentCard} from './learning-document-cards.js?v=listening-title-1';
 
 export const practiceTitle=title=>String(title||'Practice activity').replace(/^level[\s_-]*(?:1[0-2]|[1-9])\s*[—–:-]\s*/i,'').replace(/^practice\s*[—–:-]\s*/i,'').replace(/\.(pdf|docx?|pptx?|png|jpe?g|webp)$/i,'').replace(/_+/g,' ').trim();
 export const PRACTICE_ACCESS_KEY='exercises:1';

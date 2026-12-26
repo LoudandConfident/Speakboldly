@@ -1,3 +1,4 @@
+import {listeningIcon} from './listening-icon.js';
 import {createStudioAudio,createStudioRecorder,studioElements} from './studio-activity-tools.js?v=coaching-audio-1';
 import {compareStudioWords} from './studio-word-comparison.js';
 
@@ -115,7 +116,11 @@ export function createShadowingFlow(doc){
   next.textContent=step===4?'Start again':step===3?'Review my recording':'Next step';
   if(step===0){
    const playback=el('div',null,'studio-button-row');
-   playback.append(button('Play the full model',()=>playModel('model')),button('Stop audio',audio.stop));
+   const listen=button('Play the full model',()=>playModel('model'));
+   listen.setAttribute('aria-label','Listen to the full model');
+   listen.replaceChildren(listeningIcon(doc));
+   title.append(' ',listen);
+   playback.append(button('Stop audio',audio.stop));
    page.append(el('p','Listen once. Then play each line and repeat it aloud.'),playback);
    const linePractice=el('details',null,'studio-line-practice');
    linePractice.append(el('summary','Practise line by line'),button('Listen slowly',()=>playModel('model',.8)));

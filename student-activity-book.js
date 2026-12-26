@@ -93,11 +93,11 @@ export function createActivityBook(doc,entries,{makeAudio,onTurn,onChapter,signa
    const reading=el('article',null,'book-activity-page');
    reading.dataset.bookStep=position===0?'Read or listen to the passage':'Continue reading';
    const passage=el('div',null,'book-practice-heading');
+   passage.append(el('h3',entry.readingTitle));
    if(position===0){
     const audio=makeAudio(entry.audioId,entry.readingTitle,entry.paragraphs.join(' '));
     if(audio)passage.append(audio);
    }
-   passage.append(el('h3',entry.readingTitle));
    reading.append(passage,el('p',paragraph));
    return reading;
   });

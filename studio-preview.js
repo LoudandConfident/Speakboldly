@@ -2,7 +2,7 @@ import {cycleDate,portalMonth} from './portal-content-cycle.js';
 import {learningIntro} from './learning-editorial.js';
 import {BACK_ARROW} from './back-control.js';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
-import {createRoomActivities} from './studio-room-activities.js?v=portal-cycle-1';
+import {createRoomActivities} from './studio-room-activities.js?v=listening-title-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
 const roomPurpose={
  voice:['Listen to a model, repeat it, and play back your recording.','Start listening'],

@@ -137,7 +137,11 @@ export function createEditionLayout(doc,level,lessons,{makeAudio,visuals=false}=
   }
   if(kind==='scene'){
    const icon=makeAudio?.(lesson.place,lesson.dialogue.join(' '),'chapter-'+lesson.start+'-scene');
-   if(icon){page.append(icon);icon.classList.add('book-edition-speaker');}
+   if(icon){
+    const heading=make('div',null,'book-practice-heading');
+    title.replaceWith(heading);
+    heading.append(title,icon);
+   }
    for(const line of lesson.dialogue)page.append(make('p',line,'book-edition-line'));
   }
   if(kind==='vocabulary'||(kind==='scene'&&!visuals)){
@@ -147,7 +151,11 @@ export function createEditionLayout(doc,level,lessons,{makeAudio,visuals=false}=
     page.append(make('p',lesson.pronunciation.word+' '+lesson.pronunciation.ipa,'book-edition-pronunciation'));
    }
    const sound=makeAudio?.('British pronunciation of '+lesson.pronunciation.word,lesson.pronunciation.word,'chapter-'+lesson.start+'-word','en-GB');
-   if(sound)page.append(sound);
+   if(sound){
+    const pronunciation=make('div',null,'book-practice-heading');
+    pronunciation.append(make('span','Pronunciation · '+lesson.pronunciation.word),sound);
+    page.append(pronunciation);
+   }
   }
   if(kind==='culture'){
    page.append(make('p',lesson.culture),make('h4','Compare with a place you know'),make('p','Share one similarity and one difference. Ask your partner a follow-up question.'));

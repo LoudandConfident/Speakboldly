@@ -1364,3 +1364,45 @@
  --wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc((100cqh - var(--book-page-tools-height, 0px) - 4px) * 210 / 297));
 }
 .book-fullscreen .book-spread-tools {width:min(100%,760px);margin-bottom:0}
+
+.student-book .book-listening-tab,
+.book-listening-label {
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+}
+.book-listening-label {max-width:100%;flex-wrap:wrap;font-size:.85rem;line-height:1.35}
+.book-listening-label > span:first-child {overflow-wrap:anywhere}
+.book-page-tool-slot .book-recorded-listening {min-width:0}
+.student-book .book-listening-label .book-recorded-play,
+.student-book .book-listening-label .book-inline-listen {
+ padding:5px;
+ min-width:40px;
+ min-height:40px;
+}
+.book-listening-tab svg {flex:none}
+.book-practice-heading {flex-wrap:wrap;align-items:center;gap:7px}
+
+@media (max-width:620px) {
+ .book-fullscreen-bar:not([hidden]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  padding-block:3px;
+  gap:3px;
+ }
+ .book-fullscreen-bar .instructor-book-tools {justify-content:flex-start}
+ .book-fullscreen-bar .instructor-book-tools button {min-height:32px}
+ .book-fullscreen-bar .book-fullscreen-exit {
+  grid-column:2;
+  width:44px;
+  min-height:44px;
+  padding:0;
+  font-size:0;
+ }
+ .book-fullscreen-exit::after {content:"×";font-size:1.35rem}
+ .student-book .book-fullscreen .book-flow-tools {padding-block:0}
+ .book-fullscreen .book-page-steps {margin-bottom:2px}
+ .student-book .book-listening-label .book-recorded-play,
+ .student-book .book-listening-label .book-inline-listen {min-width:44px;min-height:44px}
+}
