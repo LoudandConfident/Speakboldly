@@ -29,3 +29,22 @@ test('every report template uses Session Notes paper and dark green field text',
   assert.match(field.acroField.getDefaultAppearance(),/(?:^|\s)0?\.098\d*\s+0?\.235\d*\s+0?\.196\d*\s+rg\b/);
  }
 });
+
+test('final report paper variants have separate whole-mark fields and a single speaking mark out of 40',async()=>{
+ const variants=JSON.parse(readFileSync(new URL('./document-templates/final-report-templates.json',import.meta.url)));
+ const papers=JSON.parse(readFileSync(new URL('./document-templates/exam-report-layouts.json',import.meta.url)));
+ for(const [key,template] of Object.entries(variants)){
+  const fields=template.pages[0].fields.filter(field=>field.markMax);
+  assert.deepEqual(fields.map(({label,markMax})=>[label,markMax]),[
+   ...papers[key].sections,['Written total',60],['Speaking',40],['Final exam grade',100]
+  ]);
+  assert.equal(papers[key].sections.reduce((sum,[,max])=>sum+max,0),60);
+  const bytes=readFileSync(new URL(template.url,import.meta.url));
+  const saved=await PDFDocument.load(await fillTeacherPdf(bytes,{'Marks: Speaking':'34','Marks: Final exam grade':'77'},{fontBytes}));
+  assert.equal(saved.getForm().getTextField('Marks: Speaking').getText(),'34');
+  assert.equal(saved.getForm().getTextField('Marks: Final exam grade').getText(),'77');
+  assert(saved.getForm().getTextField('Marks: Final exam grade').isReadOnly());
+  const flattened=await PDFDocument.load(await fillTeacherPdf(bytes,{'Marks: Speaking':'34'},{fontBytes,flatten:true}));
+  assert.equal(flattened.getForm().getFields().length,0);
+ }
+});

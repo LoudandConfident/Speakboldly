@@ -1406,3 +1406,44 @@
  .student-book .book-listening-label .book-recorded-play,
  .student-book .book-listening-label .book-inline-listen {min-width:44px;min-height:44px}
 }
+
+.book-method-view {min-width:0;align-self:stretch;width:100%}
+.book-method-notice:empty {display:none}
+.method-leaf {font-family:Rubik,system-ui,sans-serif;overflow-wrap:anywhere}
+.method-leaf p,.method-leaf li,.method-leaf label,.method-leaf summary {font-size:clamp(.73rem,1.35cqw,1rem);line-height:1.35}
+.method-leaf h3,.method-leaf h4 {margin:.45em 0}
+.method-leaf p,.method-leaf ul,.method-leaf ol {margin:.35em 0}
+.method-leaf ul,.method-leaf ol {padding-inline-start:1.2em}
+.method-leaf details {margin-block:.25em}
+.method-leaf button {font:inherit;font-size:.84em;padding:.3em .55em;border:1px solid #9da990;border-radius:.55em;background:#f7f9f1;color:#193c32;cursor:pointer}
+.method-leaf button:disabled {opacity:.58;cursor:default}
+.method-worksheet {display:grid;grid-template-columns:1fr 1fr;gap:.3em}
+.method-worksheet label,.method-worksheet p {grid-column:1/-1}
+.method-worksheet input,.method-worksheet textarea {width:100%;font:inherit;padding:.3em;border:1px solid #9da990;border-radius:.4em;box-sizing:border-box}
+.method-answer-feedback:empty {display:none}
+.method-listen {border-left:2px solid #779073;padding-inline-start:.6em}
+.method-listen h4 svg {width:1em;height:1em;vertical-align:middle}
+.method-sentence,.method-word-bank {display:flex;flex-wrap:wrap;gap:.25em;margin:.35em 0}
+.method-sentence span {display:grid;padding:.25em .45em;border-radius:.4em;background:#e6eee2}
+.method-sentence [data-role="verb"] {background:#f4e8c8}
+.method-badge-scene {display:flex;justify-content:center;align-items:end;gap:2.5em;padding:.7em;background:#dce8e1;border-radius:.8em}
+.method-badge-person {display:grid;text-align:center;width:5.5em;background:#668870;border-radius:48% 48% .6em .6em;padding:.35em;animation:book-badge-arrive .65s ease-out both}
+.method-badge-person:nth-child(2) {background:#90775c;animation-delay:.17s}
+.method-badge-person i {justify-self:center;width:2em;aspect-ratio:1;border-radius:50%;background:#c58b68;border-top:.38em solid #2f271e}
+.method-badge-person:nth-child(2) i {background:#a76e51}
+.method-badge-person b {justify-self:center;background:#fffaf0;padding:.08em .4em;border-radius:.2em;color:#193c32}
+@keyframes book-badge-arrive {from{opacity:0;transform:translateY(.7em)}}
+@media(prefers-reduced-motion:reduce){.method-badge-person{animation:none}}
+
+.book-method-view:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
+.book-method-view .book-flow-scroll {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297),660px)}
+.student-book .book-method-view .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {
+ --wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc(100cqh * 210 / 297),660px)
+}
+.student-book .book-method-view .method-leaf {display:block;padding:clamp(10px,3cqw,18px)}
+.student-book .book-method-view .method-leaf h3 {font-size:1.1em;margin:.35em 0 .55em}
+.student-book .book-method-view .method-leaf h4 {font-size:.96em}
+.book-method-resources {box-sizing:border-box;width:min(92%,42rem);max-height:80dvh;overflow:auto;border:1px solid #b6c7b7;border-radius:.8rem;padding:1rem;background:#fafbf6;color:#193c32}
+.book-method-resources::backdrop {background:#193c3288}
+.book-method-resources summary {cursor:pointer}
+.book-method-resources button {margin-bottom:.6rem}

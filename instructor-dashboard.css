@@ -101,3 +101,13 @@
  #admin-dashboard .admin-dashboard-heading>.button{width:100%;max-width:none;margin:0!important;padding-inline:5px;overflow-wrap:normal}
  #admin-dashboard .admin-dashboard-heading>.instructor-shortcuts{grid-column:1/-1}
 }
+
+#admin-dashboard .admin-dashboard-heading > .instructor-french-button {order:10;align-self:start;margin-inline-start:auto}
+.instructor-finance-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1rem}
+.instructor-finance-grid h4 {margin:0 0 .5rem}
+.instructor-finance-grid dl {display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem;margin:0}
+.instructor-finance-grid dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ #admin-dashboard .admin-dashboard-heading > #instructor-french-button {grid-column:3;grid-row:1;z-index:1;justify-self:end;width:auto;padding-inline:.55rem}
+ #admin-dashboard .admin-dashboard-heading:has(>#instructor-french-button)>h3 {padding-inline-end:72px}
+}

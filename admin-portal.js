@@ -13,17 +13,17 @@ import {initializeMotivationMessages} from './motivation-message-editor.js?v=sha
 import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=shared-sheet-connection-1';
 import {refreshMotivationSettings} from './motivation-settings.js';
 import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
-import {initializeInstructorFrench} from './instructor-french.js?v=toolbar-v2';
+import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-payments-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=finance-periods-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=one-hour-reader-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
-import {initializeTeacherDocuments} from './teacher-documents.js?v=final-report-files-1';
+import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
 import {initializeAdminCalendar} from './admin-calendar.js?v=one-hour-reader-1';
@@ -81,7 +81,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=listening-title-1');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=method-chapter-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{

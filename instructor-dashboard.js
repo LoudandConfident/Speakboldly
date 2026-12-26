@@ -14,7 +14,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=client-payments-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=finance-periods-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -158,7 +158,35 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const expenseCard=el('section',null,'instructor-dashboard-card'),revenueCard=el('section',null,'instructor-dashboard-card');
  const expenseValue=el('p','—','instructor-dashboard-value'),revenueValue=el('p','—','instructor-dashboard-value');
  expenseCard.append(el('h3','Total expenses'),expenseValue);
- const expenses=initializeInstructorExpenses(doc,expenseCard,expenseValue,isUnlocked);
+ const financeKey='speak-boldly-instructor-revenue-changes-v1';
+ const periodCard=el('section',null,'instructor-dashboard-card instructor-finance-periods');
+ const financeSummary=el('div',null,'instructor-finance-grid'),financeStatus=el('p');
+ financeStatus.setAttribute('role','status');
+ periodCard.append(el('h3','Revenue and expenses'),financeSummary,
+  el('p','Dated expenses and payment changes on this browser. Edit older expenses to add their dates.'),financeStatus);
+ let expenseEntries=[];
+ function readPayments(){
+  const entries=JSON.parse(win.localStorage.getItem(financeKey)||'[]');
+  if(!Array.isArray(entries)||entries.some(entry=>!Number.isSafeInteger(entry.cents)||!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)))throw Error('Saved payment history could not be read.');
+  return entries;
+ }
+ function updateFinance(){
+  let payments;
+  try{payments=readPayments();}catch{financeStatus.textContent='This browser could not read the payment history.';return;}
+  const day=cairoToday();
+  const columns=[[monthTitle.format(localDate(day)),day.slice(0,7)],['Year to date',day.slice(0,4)]];
+  financeSummary.replaceChildren(...columns.map(([title,prefix])=>{
+   const dated=entries=>entries.filter(entry=>entry.date?.startsWith(prefix)&&entry.date<=day).reduce((sum,entry)=>sum+entry.cents,0);
+   const revenue=dated(payments),spending=dated(expenseEntries),group=el('section'),totals=el('dl');
+   for(const [label,cents] of [['Revenue',revenue],['Expenses',spending],['Net',revenue-spending]])totals.append(el('dt',label),el('dd',money.format(cents/100)));
+   group.append(el('h4',title),totals);
+   return group;
+  }));
+ }
+ const expenses=initializeInstructorExpenses(doc,expenseCard,expenseValue,isUnlocked,{
+  today:cairoToday,onChange(entries){expenseEntries=entries;updateFinance();}
+ });
+ win.addEventListener('storage',event=>{if(event.key===financeKey&&isUnlocked())updateFinance();});
  revenueCard.append(el('h3','Total revenue'),revenueValue,el('p','Sum of the paid amounts on your client records.'));
  stats.append(expenseCard,revenueCard);
  const payments=el('section',null,'instructor-dashboard-card');
@@ -207,7 +235,14 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    input.disabled=save.disabled=true;
    status.textContent='Saving…';
    try{
+    const change=Math.round(input.valueAsNumber*100)-Math.round(state.previous*100);
     await saveClientPaidAmount(id,input.value,state.previous);
+    if(change){
+     try{
+      win.localStorage.setItem(financeKey,JSON.stringify([...readPayments(),{date:cairoToday(),cents:change}]));
+      updateFinance();
+     }catch{financeStatus.textContent='The paid amount was saved. Its change could not be recorded in this browser.';}
+    }
     if(paymentRows.get(id)!==state)return;
     state.dirty=false;
     status.textContent='Saved.';
@@ -226,12 +261,13 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  lesson.lang=excerpt.lang='fr';
  const frenchButton=button('Open French practice',()=>doc.querySelector('#instructor-french-button')?.click());
  frenchCard.append(el('h3','French'),lesson,excerpt,frenchButton);
- daily.append(stats,payments,classes);
+ daily.append(periodCard,stats,payments,classes);
  const teachingMetrics=doc.querySelector('#admin-dashboard .admin-metrics');
  if(teachingMetrics)daily.append(teachingMetrics);
  daily.append(frenchCard);
 
  function updateDaily(){
+  updateFinance();
   const total=getClients().reduce((sum,client)=>sum+Math.round((Number(client.amountPaid)||0)*100),0)/100;
   revenueValue.textContent=revenueReady?money.format(total):'—';
   classDate.textContent=fullDate.format(localDate(today))+' · Cairo time';
@@ -285,7 +321,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   },
   clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden){updateDaily();updatePayments();}drawMonth();},
   lock(){
-   passwords.lock();expenses.lock();sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
+   passwords.lock();expenses.lock();expenseEntries=[];financeSummary.replaceChildren();financeStatus.textContent='';sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
    paymentRows.clear();paymentList.replaceChildren();paymentMessage.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';

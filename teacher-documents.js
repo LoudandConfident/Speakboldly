@@ -91,6 +91,11 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
   return doc.defaultView.btoa(binary);
  }
  recipientDialog.addEventListener('close',clearAttachments);
+ const layoutLabel=doc.createElement('label'),layoutSelect=doc.createElement('select');
+ layoutLabel.append('Exam paper',layoutSelect);
+ editor.querySelector('.teacher-pdf-tools').prepend(layoutLabel);
+ layoutLabel.style.display='none';
+ let finalTemplates=null,activeTemplate=null;
  const draftButton=editor.querySelector('#teacher-pdf-save'),downloadButton=editor.querySelector('#teacher-pdf-download');
  let targetClient=null,emailRequestId=null;let catalog=null,type=null,values={},templateBytes=null,fontBytes=null,pdf=null,renderGeneration=0,session=0,editingId=null,recipient=null,easy=false,busy=false;
  const inputs=new Map();let sharedLoading=false,sharedEpoch=0;const sharedVersions=new Map();
@@ -100,10 +105,41 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
  async function bytes(url){const response=await fetch(new URL(url+(url.includes('?')?'&':'?')+'v=report-type-2027-1',doc.baseURI));if(!response.ok)throw new Error('The PDF template could not be loaded. Please try again.');return new Uint8Array(await response.arrayBuffer());}
  async function getCatalog(){if(catalog)return catalog;const response=await fetch(new URL('./document-templates/templates.json?v=report-type-2027-1',doc.baseURI));if(!response.ok)throw new Error('Document templates could not load.');catalog=await response.json();for(const template of Object.values(catalog)){const url=new URL(template.url,doc.baseURI);url.searchParams.set('v','report-type-2027-1');template.url=url.href;}return catalog;}
  function setValue(name,value){values[name]=value;for(const input of inputs.get(name)||[]){if(input.value!==value)input.value=value;fitReportInput(input);}}
- function inputFor(field){const input=doc.createElement(field.multiline?'textarea':'input');if(!field.multiline)input.type='text';else{input.rows=3;input.wrap='soft';}input.name=field.name;input.maxLength=field.maxLength;input.value=values[field.name]||'';input.setAttribute('aria-label',field.label);input.autocomplete='off';input.spellcheck=true;input.oninput=()=>setValue(field.name,input.value);if(!inputs.has(field.name))inputs.set(field.name,[]);inputs.get(field.name).push(input);return input;}
+ function inputFor(field){
+  const input=doc.createElement(field.multiline?'textarea':'input');
+  if(field.multiline){input.rows=3;input.wrap='soft';}
+  else input.type='text';
+  input.name=field.name;
+  input.maxLength=field.maxLength;
+  input.value=values[field.name]||'';
+  input.setAttribute('aria-label',field.label+(field.markMax?' out of '+field.markMax:''));
+  input.autocomplete='off';
+  input.spellcheck=!field.markMax;
+  if(field.markMax)input.inputMode='numeric';
+  if(field.calculated)input.readOnly=true;
+  input.oninput=()=>{
+   if(field.markMax&&input.value&&(!/^\d+$/.test(input.value)||Number(input.value)>field.markMax)){
+    status.textContent='Enter a whole number from 0 to '+field.markMax+' for '+field.label+'.';
+    input.value=values[field.name]||'';
+    return;
+   }
+   setValue(field.name,input.value);
+   if(field.markMax){updateTotals();status.textContent='';}
+  };
+  if(!inputs.has(field.name))inputs.set(field.name,[]);
+  inputs.get(field.name).push(input);
+  return input;
+ }
+ function updateTotals(){
+  const sections=activeTemplate.pages[0].fields.filter(field=>field.markMax&&!field.calculated&&field.label!=='Speaking');
+  const written=sections.every(field=>values[field.name]!==undefined&&values[field.name]!=='')?sections.reduce((total,field)=>total+Number(values[field.name]),0):null;
+  setValue('Marks: Written total',written===null?'':String(written));
+  const speaking=values['Marks: Speaking'];
+  setValue('Marks: Final exam grade',written===null||speaking===undefined||speaking===''?'':String(written+Number(speaking)));
+ }
  function setMode(showFields){easy=showFields;pages.hidden=easy;fieldList.hidden=!easy;zoom.closest('label').hidden=easy;mode.textContent=easy?'PDF view':'Edit fields';if(!easy)for(const input of pages.querySelectorAll('.teacher-pdf-overlay'))fitReportInput(input);}
- function buildFields(){fieldList.replaceChildren();for(const [index,page]of catalog[type].pages.entries()){const group=doc.createElement('fieldset'),legend=doc.createElement('legend');legend.textContent='Page '+(index+1);group.append(legend);for(const field of page.fields){const label=doc.createElement('label');label.textContent=field.label;label.append(inputFor(field));group.append(label);}fieldList.append(group);}}
- async function draw(){if(!pdf||!type)return;const current=++renderGeneration;pages.replaceChildren();for(const [index,meta]of catalog[type].pages.entries()){const page=await pdf.getPage(index+1);if(current!==renderGeneration||!editor.open||!isUnlocked())return;const scale=zoom.value==='fit'?reportPageScale(meta.width,meta.height,Math.max(120,(pages.clientWidth||editor.clientWidth||850)-24),doc.defaultView.innerHeight||900):Number(zoom.value);const viewport=page.getViewport({scale}),wrapper=doc.createElement('div');wrapper.className='teacher-pdf-page';wrapper.style.width=viewport.width+'px';wrapper.style.height=viewport.height+'px';const canvas=doc.createElement('canvas');canvas.width=viewport.width*1.5;canvas.height=viewport.height*1.5;canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';wrapper.append(canvas);pages.append(wrapper);await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*1.5}),annotationMode:0}).promise;if(current!==renderGeneration)return;for(const field of meta.fields){const input=inputFor(field);input.className='teacher-pdf-overlay';Object.assign(input.style,{left:(field.x*100)+'%',top:(field.y*100)+'%',width:(field.width*100)+'%',height:(field.height*100)+'%',fontSize:(11*scale)+'px'});input.dataset.reportFont=String(11*scale);wrapper.append(input);fitReportInput(input);}}}
+ function buildFields(){fieldList.replaceChildren();for(const [index,page]of activeTemplate.pages.entries()){const group=doc.createElement('fieldset'),legend=doc.createElement('legend');legend.textContent='Page '+(index+1);group.append(legend);for(const field of page.fields){const label=doc.createElement('label');label.textContent=field.label+(field.markMax?' / '+field.markMax:'');label.append(inputFor(field));group.append(label);}fieldList.append(group);}}
+ async function draw(){if(!pdf||!type)return;const current=++renderGeneration;pages.replaceChildren();for(const [index,meta]of activeTemplate.pages.entries()){const page=await pdf.getPage(index+1);if(current!==renderGeneration||!editor.open||!isUnlocked())return;const scale=zoom.value==='fit'?reportPageScale(meta.width,meta.height,Math.max(120,(pages.clientWidth||editor.clientWidth||850)-24),doc.defaultView.innerHeight||900):Number(zoom.value);const viewport=page.getViewport({scale}),wrapper=doc.createElement('div');wrapper.className='teacher-pdf-page';wrapper.style.width=viewport.width+'px';wrapper.style.height=viewport.height+'px';const canvas=doc.createElement('canvas');canvas.width=viewport.width*1.5;canvas.height=viewport.height*1.5;canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';wrapper.append(canvas);pages.append(wrapper);await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*1.5}),annotationMode:0}).promise;if(current!==renderGeneration)return;for(const field of meta.fields){const input=inputFor(field);input.className='teacher-pdf-overlay';Object.assign(input.style,{left:(field.x*100)+'%',top:(field.y*100)+'%',width:(field.width*100)+'%',height:(field.height*100)+'%',fontSize:(11*scale)+'px'});input.dataset.reportFont=String(11*scale);wrapper.append(input);fitReportInput(input);}}}
  function applyShared(result){
   const drafts=read(DRAFT_KEY,{}),ready=read(READY_KEY,[]);const nextDrafts={...drafts},nextReady=Array.isArray(ready)?ready.slice():[];
   for(const item of result.records){if(isFreshReport(item.record.type))continue;sharedVersions.set(item.id,item.version);if(item.id.startsWith('draft:'))nextDrafts[item.record.type]=item.record.values;else{const record={...item.record,id:item.id.slice(9)},index=nextReady.findIndex(r=>r.id===record.id);if(index<0)nextReady.push(record);else nextReady[index]=record;}}
@@ -128,8 +164,76 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
   const epoch=sharedEpoch,result=await saveSheetTeacherDocument(record,sharedVersions.get(record.id)||0);
   if(!isUnlocked()||epoch!==sharedEpoch)return false;applyShared(result);return true;
  }
- async function openTemplate(key,record=null){if(!isUnlocked())return;const epoch=++session;type=key;targetClient ||= record?.client?{...record.client}:null;editingId=record?.id||null;values=isFreshReport(key)?{}:{...(record?.values||read(DRAFT_KEY,{})[key]||{})};if(isFreshReport(key))draftButton.remove();else downloadButton.before(draftButton);recipient=null;templateBytes=null;inputs.clear();fieldList.replaceChildren();pages.replaceChildren();editor.querySelector('h2').textContent=DOCUMENT_TEMPLATES[key].title;if(pageMode)editor.show();else editor.showModal();status.textContent='Loading editable PDF…';zoom.value='fit';busy=true;setButtons(true);try{await getCatalog();values=migrateReportValues(key,values,catalog[key]);if(targetClient)values=prefillStudentReport(key,values,targetClient,{replaceIdentity:!record});const loaded=await Promise.all([bytes(catalog[key].url),fontBytes?Promise.resolve(fontBytes):bytes('./document-templates/DejaVuSans.ttf'),import('./vendor/pdf.mjs')]);if(epoch!==session||!editor.open||!isUnlocked())return;templateBytes=loaded[0];fontBytes=loaded[1];loaded[2].GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.mjs',import.meta.url).href;const loadedPdf=await loaded[2].getDocument({data:templateBytes.slice(),isEvalSupported:false}).promise;if(epoch!==session||!editor.open){await loadedPdf.loadingTask.destroy();return;}pdf=loadedPdf;buildFields();setMode(false);await draw();status.textContent=record?'Editing saved PDF for '+record.client.name+'.':'';}catch(error){if(epoch===session)status.textContent=error.message||'PDF could not load. Please reopen the template.';}finally{if(epoch===session){busy=false;setButtons(false);}}}
- function setButtons(disabled){for(const button of editor.querySelectorAll('.teacher-document-actions button'))button.disabled=disabled;}
+ async function getFinalTemplates(){
+  if(finalTemplates)return finalTemplates;
+  const response=await fetch(new URL('./document-templates/final-report-templates.json?v=whole-marks-1',doc.baseURI));
+  if(!response.ok)throw Error('The final report templates could not load.');
+  finalTemplates=await response.json();
+  layoutSelect.replaceChildren(...Object.entries(finalTemplates).map(([key,template])=>new doc.defaultView.Option(template.label,key)));
+  return finalTemplates;
+ }
+ async function loadTemplate(template,epoch){
+  activeTemplate=template;
+  templateBytes=null;
+  inputs.clear();fieldList.replaceChildren();pages.replaceChildren();
+  const old=pdf;pdf=null;
+  if(old)await old.loadingTask.destroy();
+  const [data,font,pdfjs]=await Promise.all([bytes(template.url),fontBytes||bytes('./document-templates/DejaVuSans.ttf'),import('./vendor/pdf.mjs')]);
+  if(epoch!==session||!editor.open||!isUnlocked())return;
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.mjs',import.meta.url).href;
+  const loaded=await pdfjs.getDocument({data:data.slice(),isEvalSupported:false}).promise;
+  if(epoch!==session||!editor.open){await loaded.loadingTask.destroy();return;}
+  templateBytes=data;fontBytes=font;pdf=loaded;
+  buildFields();setMode(false);await draw();
+ }
+ async function openTemplate(key,record=null){
+  if(!isUnlocked())return;
+  const epoch=++session;
+  type=key;
+  targetClient ||= record?.client?{...record.client}:null;
+  editingId=record?.id||null;
+  values=isFreshReport(key)?{}:{...(record?.values||read(DRAFT_KEY,{})[key]||{})};
+  if(isFreshReport(key))draftButton.remove();else downloadButton.before(draftButton);
+  recipient=null;templateBytes=null;layoutLabel.style.display=key==='final'?'':'none';
+  editor.querySelector('h2').textContent=DOCUMENT_TEMPLATES[key].title;
+  if(pageMode)editor.show();else editor.showModal();
+  status.textContent='Loading editable PDF…';zoom.value='fit';busy=true;setButtons(true);
+  try{
+   let template;
+   if(key==='final'){
+    const templates=await getFinalTemplates();
+    const level=Number(String(targetClient?.level||'').match(/\d+/)?.[0]||0);
+    layoutSelect.value=/berlitz/i.test(targetClient?.program||'')?'berlitz':level>=9?'sb-advanced':'sb-foundation';
+    template=templates[layoutSelect.value];
+   }else{
+    const templates=await getCatalog();
+    template=templates[key];
+   }
+   if(epoch!==session||!editor.open)return;
+   values=migrateReportValues(key,values,template);
+   if(targetClient)values=prefillStudentReport(key,values,targetClient,{replaceIdentity:!record});
+   await loadTemplate(template,epoch);
+   if(epoch===session)status.textContent=record?'Editing saved PDF for '+record.client.name+'.':'';
+  }catch(error){if(epoch===session)status.textContent=error.message||'PDF could not load. Please reopen the template.';}
+  finally{if(epoch===session){busy=false;setButtons(false);}}
+ }
+ layoutSelect.onchange=async()=>{
+  if(type!=='final'||busy||!editor.open||!isUnlocked())return;
+  const epoch=++session;
+  busy=true;setButtons(true);
+  const fields=finalTemplates[layoutSelect.value].pages[0].fields;
+  values=Object.fromEntries(Object.entries(values).filter(([key])=>fields.some(field=>field.name===key&&!field.calculated&&(!field.markMax||key==='Marks: Speaking'))));
+  status.textContent='Loading exam paper…';
+  try{
+   await loadTemplate(finalTemplates[layoutSelect.value],epoch);
+   if(epoch===session){updateTotals();status.textContent='';}
+  }catch(error){if(epoch===session)status.textContent=error.message;}
+  finally{if(epoch===session){busy=false;setButtons(false);}}
+ };
+ function setButtons(disabled){
+  layoutSelect.disabled=mode.disabled=zoom.disabled=disabled;
+  for(const button of editor.querySelectorAll('.teacher-document-actions button'))button.disabled=disabled;
+ }
  async function makePdf(flatten){if(!isUnlocked()||!templateBytes)throw new Error('Open a PDF template first.');return fillTeacherPdf(templateBytes,values,{flatten,fontBytes});}
  async function action(work){if(busy||!isUnlocked())return;busy=true;setButtons(true);status.textContent='Preparing PDF…';const epoch=session;try{await work(epoch);}catch(error){if(epoch===session)status.textContent=error.message||'PDF could not be prepared.';}finally{if(epoch===session){busy=false;setButtons(false);}}}
  function download(data){const url=doc.defaultView.URL.createObjectURL(new Blob([data],{type:'application/pdf'})),link=doc.createElement('a');link.href=url;const client=targetClient||recipient;const studentName=client?.name||Object.entries(values).find(([key])=>/(?:Student|Client) name$/i.test(key))?.[1];link.download=studentDocumentFilename(studentName,DOCUMENT_TEMPLATES[type].title,{level:client?.level||''});doc.body.append(link);link.click();link.remove();doc.defaultView.setTimeout(()=>doc.defaultView.URL.revokeObjectURL(url),60000);}

@@ -1,0 +1,14 @@
+{
+  "berlitz": {
+    "label": "Berlitz-aligned · Levels 1–6",
+    "sections": [["A. Language in context", 15], ["B. Editing and rewriting", 15], ["C. Reading comprehension", 10], ["E. Writing", 20]]
+  },
+  "sb-foundation": {
+    "label": "Speak Boldly · Levels 1–8",
+    "sections": [["A. Vocabulary in meaning", 10], ["B. Grammar and intended meaning", 10], ["C. Reading", 20], ["E. Writing", 20]]
+  },
+  "sb-advanced": {
+    "label": "Speak Boldly · Levels 9–12",
+    "sections": [["A. Language in context and production", 15], ["B. Reading", 15], ["D. Writing", 30]]
+  }
+}

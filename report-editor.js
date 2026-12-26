@@ -1,7 +1,7 @@
 import {submissionReturnUrl} from './submission-success.js';
 import {initializeClientNotes} from './client-notes.js?v=session-notes-status-1';
 import {readReportTab} from './report-tabs.js?v=report-type-2027-1';
-import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=final-report-files-1';
+import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=shared-sheet-connection-1';
 const status=document.querySelector('#report-tab-status'),back=document.querySelector('#report-tab-return');
 const payload=readReportTab(window);

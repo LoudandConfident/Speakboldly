@@ -1,0 +1,404 @@
+{
+  "berlitz": {
+    "pages": [
+      {
+        "width": 595.2755905511812,
+        "height": 841.8897637795277,
+        "fields": [
+          {
+            "name": "Student name",
+            "label": "Student name",
+            "x": 0.0739153439153439,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Current level",
+            "label": "Current level",
+            "x": 0.5184788359788359,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Marks: A. Language in context",
+            "label": "A. Language in context",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 15,
+            "x": 0.7681746031746032,
+            "y": 0.3361485222596333,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: B. Editing and rewriting",
+            "label": "B. Editing and rewriting",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 15,
+            "x": 0.7681746031746032,
+            "y": 0.3705948372615039,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: C. Reading comprehension",
+            "label": "C. Reading comprehension",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 10,
+            "x": 0.7681746031746032,
+            "y": 0.4050411522633744,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: E. Writing",
+            "label": "E. Writing",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 20,
+            "x": 0.7681746031746032,
+            "y": 0.43948746726524496,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Written total",
+            "label": "Written total",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 60,
+            "x": 0.7681746031746032,
+            "y": 0.48224841002618773,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Marks: Speaking",
+            "label": "Speaking",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 40,
+            "x": 0.7681746031746032,
+            "y": 0.5202581369248035,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Final exam grade",
+            "label": "Final exam grade",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 100,
+            "x": 0.7681746031746032,
+            "y": 0.5606434717545827,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Development points",
+            "label": "Coach feedback and next steps",
+            "x": 0.0739153439153439,
+            "y": 0.6722970445192666,
+            "width": 0.8521693121693121,
+            "height": 0.16035353535353533,
+            "multiline": true,
+            "maxLength": 4000
+          },
+          {
+            "name": "Next level",
+            "label": "Next level",
+            "x": 0.0739153439153439,
+            "y": 0.8706603067714177,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          }
+        ]
+      }
+    ],
+    "title": "Final Exam Report",
+    "url": "./document-templates/final-report-berlitz.pdf",
+    "design": "session-notes-whiteboard-v2",
+    "label": "Berlitz-aligned · Levels 1–6"
+  },
+  "sb-foundation": {
+    "pages": [
+      {
+        "width": 595.2755905511812,
+        "height": 841.8897637795277,
+        "fields": [
+          {
+            "name": "Student name",
+            "label": "Student name",
+            "x": 0.0739153439153439,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Current level",
+            "label": "Current level",
+            "x": 0.5184788359788359,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Marks: A. Vocabulary in meaning",
+            "label": "A. Vocabulary in meaning",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 10,
+            "x": 0.7681746031746032,
+            "y": 0.3361485222596333,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: B. Grammar and intended meaning",
+            "label": "B. Grammar and intended meaning",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 10,
+            "x": 0.7681746031746032,
+            "y": 0.3705948372615039,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: C. Reading",
+            "label": "C. Reading",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 20,
+            "x": 0.7681746031746032,
+            "y": 0.4050411522633744,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: E. Writing",
+            "label": "E. Writing",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 20,
+            "x": 0.7681746031746032,
+            "y": 0.43948746726524496,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Written total",
+            "label": "Written total",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 60,
+            "x": 0.7681746031746032,
+            "y": 0.48224841002618773,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Marks: Speaking",
+            "label": "Speaking",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 40,
+            "x": 0.7681746031746032,
+            "y": 0.5202581369248035,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Final exam grade",
+            "label": "Final exam grade",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 100,
+            "x": 0.7681746031746032,
+            "y": 0.5606434717545827,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Development points",
+            "label": "Coach feedback and next steps",
+            "x": 0.0739153439153439,
+            "y": 0.6722970445192666,
+            "width": 0.8521693121693121,
+            "height": 0.16035353535353533,
+            "multiline": true,
+            "maxLength": 4000
+          },
+          {
+            "name": "Next level",
+            "label": "Next level",
+            "x": 0.0739153439153439,
+            "y": 0.8706603067714177,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          }
+        ]
+      }
+    ],
+    "title": "Final Exam Report",
+    "url": "./document-templates/final-report-sb-foundation.pdf",
+    "design": "session-notes-whiteboard-v2",
+    "label": "Speak Boldly · Levels 1–8"
+  },
+  "sb-advanced": {
+    "pages": [
+      {
+        "width": 595.2755905511812,
+        "height": 841.8897637795277,
+        "fields": [
+          {
+            "name": "Student name",
+            "label": "Student name",
+            "x": 0.0739153439153439,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Current level",
+            "label": "Current level",
+            "x": 0.5184788359788359,
+            "y": 0.23993640104751213,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          },
+          {
+            "name": "Marks: A. Language in context and production",
+            "label": "A. Language in context and production",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 15,
+            "x": 0.7681746031746032,
+            "y": 0.3361485222596333,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: B. Reading",
+            "label": "B. Reading",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 15,
+            "x": 0.7681746031746032,
+            "y": 0.3705948372615039,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: D. Writing",
+            "label": "D. Writing",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 30,
+            "x": 0.7681746031746032,
+            "y": 0.4050411522633744,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Written total",
+            "label": "Written total",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 60,
+            "x": 0.7681746031746032,
+            "y": 0.48224841002618773,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Marks: Speaking",
+            "label": "Speaking",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 40,
+            "x": 0.7681746031746032,
+            "y": 0.5202581369248035,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": false
+          },
+          {
+            "name": "Marks: Final exam grade",
+            "label": "Final exam grade",
+            "maxLength": 3,
+            "multiline": false,
+            "markMax": 100,
+            "x": 0.7681746031746032,
+            "y": 0.5606434717545827,
+            "width": 0.06887566137566137,
+            "height": 0.021380471380471378,
+            "calculated": true
+          },
+          {
+            "name": "Development points",
+            "label": "Coach feedback and next steps",
+            "x": 0.0739153439153439,
+            "y": 0.6722970445192666,
+            "width": 0.8521693121693121,
+            "height": 0.16035353535353533,
+            "multiline": true,
+            "maxLength": 4000
+          },
+          {
+            "name": "Next level",
+            "label": "Next level",
+            "x": 0.0739153439153439,
+            "y": 0.8706603067714177,
+            "width": 0.40760582010582014,
+            "height": 0.026131687242798348,
+            "multiline": false,
+            "maxLength": 300
+          }
+        ]
+      }
+    ],
+    "title": "Final Exam Report",
+    "url": "./document-templates/final-report-sb-advanced.pdf",
+    "design": "session-notes-whiteboard-v2",
+    "label": "Speak Boldly · Levels 9–12"
+  }
+}

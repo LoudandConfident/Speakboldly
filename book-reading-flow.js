@@ -1,6 +1,6 @@
 export const bookSinglePageQuery='(max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPrefix=kind.toLowerCase().replace(/ /g,'-'),onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false}){
  const win=doc.defaultView;
  const paged=preview||paginate;
  const mobile=win.matchMedia(bookSinglePageQuery);
@@ -88,7 +88,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
    image.setAttribute('aria-hidden','true');
    heading.prepend(image);
   }
-  heading.id=kind.toLowerCase().replace(/ /g,'-')+'-chapter-'+section.page;
+  heading.id=idPrefix+'-chapter-'+section.page;
   chapter.setAttribute('aria-labelledby',heading.id);
   const scroll=el('div',null,'book-flow-scroll');
   const pageTools=el('div',null,'book-spread-tools');

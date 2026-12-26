@@ -33,7 +33,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=listening-title-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=method-chapter-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -229,7 +229,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   control.onclick=()=>{
    const mobile=contents.getClientRects().length>0;
    setContents(false);
-   if(kind==='activity'&&workbook){showWorkbook(workbook.shell.hidden);return;}
+   if(kind==='activity'&&workbook){showWorkbook(methodActive?methodKind!=='activity':workbook.shell.hidden);return;}
    openTool(kind,mobile?contents:control);
   };
   if(kind==='activity')activityLink=control;
@@ -344,7 +344,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      decoratePage:(page,leaf,read)=>{decorateListening(page,leaf,read,null,true);presentation?.decoratePage('activity',Number(leaf.dataset.flowPage),leaf);},
      onNavigation:(entries,navigate,_texts,reopen,mapping)=>{
       restore=reopen;
-      presentation?.onNavigation('activity',navigate,mapping);
+      originalNavigation.activity={navigate,mapping};
+      if(!methodActive)presentation?.onNavigation('activity',navigate,mapping);
       for(const {title,page} of entries){
        const row=el('li');
        const link=button(title,'book-chapter-link');
@@ -373,8 +374,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  const viewButtons=[],railButtons=[];
  let activityPage=1;
+ const originalNavigation={};
+ let methodReader=null,methodView=null,methodActive=false,methodKind='student';
+
  function showWorkbook(open){
   stopInlineAudio();
+  if(methodActive){showMethod(open?'activity':'student');return;}
   workbook.dismiss();
   workbook.shell.hidden=!open;
   workbook.chapters.hidden=!open;
@@ -418,12 +423,66 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   }
   const materials=button('Resources','book-preview-tab');
   materials.setAttribute('aria-haspopup','dialog');
-  materials.onclick=()=>{setContents(false);openTool('glossary',materials);};
+  materials.onclick=()=>{setContents(false);if(methodActive)methodView.openResources('grammar');else openTool('glossary',materials);};
   primary.append(materials);
  const audio=button('Listening','book-preview-tab book-listening-tab');
   audio.prepend(listeningIcon(doc));
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
+  if(item.book.loadMethod){
+   const chapter=button('Interactive Chapter 1','book-preview-tab');
+   chapter.setAttribute('aria-pressed','false');
+   const notice=el('p',null,'book-method-notice');
+   notice.setAttribute('role','status');
+   heading.append(notice);
+   chapter.onclick=async()=>{
+    if(methodActive){
+     methodActive=false;
+     methodView.host.hidden=true;
+     for(const panel of Object.values(methodView.panels))panel.chapters.hidden=true;
+     methodReader.pause();
+     for(const [kind,{navigate,mapping}] of Object.entries(originalNavigation))presentation?.onNavigation(kind,navigate,mapping);
+     chapter.textContent='Interactive Chapter 1';
+     chapter.setAttribute('aria-pressed','false');
+     showWorkbook(methodKind==='activity');
+     return;
+    }
+    chapter.disabled=true;
+    notice.textContent='Opening Chapter 1…';
+    try{
+     if(!methodReader){
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js'),item.book.loadMethod(()=>!signal.aborted)]);
+      if(!edition||signal.aborted)return;
+      methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
+      main.insertBefore(methodView.host,contentsArea);
+      const resources=el('dialog',null,'book-method-resources');
+      resources.setAttribute('aria-label','Chapter 1 resources');
+      const resourcePanel=el('div');
+      const dismiss=button('Close resources');
+      dismiss.onclick=()=>resources.close();
+      resources.addEventListener('close',()=>resourcePanel.replaceChildren());
+      resources.append(dismiss,resourcePanel);
+      methodView.openResources=part=>{
+       methodReader.renderResources(resourcePanel,part);
+       resources.showModal();
+      };
+      methodView.host.prepend(resources);
+      methodReader=createMethodReader(doc,{...item,book:{...item.book,method:edition}},{
+       signal,presentation,stopAudio:stopInlineAudio,onChapter:()=>setContents(false),
+       onPageChange:(kind,page,pages)=>{if(methodActive&&kind===methodKind)presentation?.onPageChange(kind,page,pages);}
+      });
+     }
+     methodActive=true;
+     chapter.textContent='Return to full book';
+     chapter.setAttribute('aria-pressed','true');
+     showMethod(workbook.shell.hidden?'student':'activity');
+     notice.textContent='';
+    }catch(error){
+     notice.textContent=error.message||'Chapter 1 could not load.';
+    }finally{chapter.disabled=false;}
+   };
+   primary.append(chapter);
+  }
   if(item.book.loadGuide){
    const openGuide=createBookSessionGuide(doc,host,{
     signal,load:item.book.loadGuide,
@@ -455,7 +514,35 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   main.insertBefore(workbook.shell,contentsArea);
   showWorkbook(Boolean(item.book.openActivity));
  }
+ function showMethod(kind){
+  methodKind=kind;
+  stopInlineAudio();
+  methodReader.pause();
+  pageArea.hidden=true;
+  workbook.shell.hidden=true;
+  workbook.chapters.hidden=true;
+  recordLink.hidden=true;
+  chapterList.hidden=true;
+  methodView.host.hidden=false;
+  if(!methodView.panels[kind]){
+   const panel=el('section',null,'book-method-pages');
+   methodView.host.append(panel);
+   methodView.panels[kind]=methodReader.mount(panel,kind);
+   chapters.append(methodView.panels[kind].chapters);
+  }
+  for(const [name,panel] of Object.entries(methodView.panels)){
+   panel.shell.hidden=name!==kind;
+   panel.chapters.hidden=name!==kind;
+  }
+  const panel=methodView.panels[kind];
+  for(const controls of [viewButtons,railButtons])controls.forEach((control,index)=>control.setAttribute('aria-pressed',String(index===Number(kind==='activity'))));
+  bookType.textContent=(kind==='activity'?'Activity Book':'Student Book')+' · Level 1';
+  activityLink.textContent=kind==='activity'?'Student Book':'Activity Book';
+  presentation?.onView(kind);
+  panel.show();
+ }
  function openCurrentAudio(trigger){
+  if(methodActive){methodView.openResources('audio');return;}
   const controls=[...main.querySelectorAll('.book-recorded-play,.book-inline-listen')];
   const current=controls.find(control=>{
    const rect=control.getBoundingClientRect();
@@ -806,7 +893,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    decoratePage:(page,leaf,read)=>{decorateListening(page,leaf,read);presentation?.decoratePage('student',Number(leaf.dataset.flowPage),leaf);},
    onNavigation:(entries,navigate,texts,restore,mapping)=>{
     pageMap=mapping;
-    presentation?.onNavigation('student',navigate,mapping);
+    originalNavigation.student={navigate,mapping};
+    if(!methodActive)presentation?.onNavigation('student',navigate,mapping);
     visiblePages=visiblePages.map(mapping.toSource).filter(Boolean);
     restoreStudent=restore;
     goToPage=page=>navigate(mapping.fromSource(page));

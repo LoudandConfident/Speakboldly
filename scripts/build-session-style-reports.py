@@ -29,15 +29,22 @@ pdfmetrics.registerFont(TTFont('SBText', str(assets / 'DMSans-Regular.ttf')))
 pdfmetrics.registerFont(TTFont('SBBold', str(assets / 'DMSans-Bold.ttf')))
 parser = ArgumentParser(description=__doc__)
 parser.add_argument('--title-font', type=Path, default=Path('/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf'))
-pdfmetrics.registerFont(TTFont('SBTitle', str(parser.parse_args().title_font)))
+parser.add_argument('--marks-only', action='store_true')
+options = parser.parse_args()
+pdfmetrics.registerFont(TTFont('SBTitle', str(options.title_font)))
 
 
-def report(kind):
-    template = catalog[kind]
+def report(kind, layout=None, code=None):
+    template = catalog[kind] if layout is None else {'pages': [{'fields': []}]}
     fields = {f['name']: f for p in template['pages'] for f in p['fields']}
+    if layout:
+        fields = {name: field for name, field in (
+            (field['name'], field) for field in catalog['final']['pages'][0]['fields']
+        ) if name in ('Student name', 'Current level', 'Next level', 'Development points')}
     order = []
     title = 'Progress Report' if kind == 'progress' else 'Final Exam Report'
-    c = canvas.Canvas(str(assets / f'{kind}-report.pdf'), pagesize=A4, invariant=True)
+    filename = f'final-report-{code}.pdf' if layout else f'{kind}-report.pdf'
+    c = canvas.Canvas(str(assets / filename), pagesize=A4, invariant=True)
     c.setTitle(title)
     c.setAuthor('Speak Boldly')
     c.setKeywords('sb-session-notes-report-v2')
@@ -103,6 +110,33 @@ def report(kind):
         field('Comments_Strengths', LEFT, 549, WIDTH, 44)
         field('Comments_Areas for improvement', LEFT, 622, WIDTH, 45)
         field('Comments_Next steps', LEFT, 696, WIDTH, 51)
+    elif layout:
+        report_heading(layout['label'], dark, white, white)
+        columns('Student name', 'Current level', 184, 26)
+        section('Exam marks', 246)
+
+        def score(label, maximum, top, bold=False):
+            name = f'Marks: {label}'
+            text(label, LEFT + 9, top + 5, 11, bold=bold)
+            x = LEFT + WIDTH - 100
+            box(x, top, 45, 22, white, rule, 4)
+            c.acroForm.textfield(name=name, tooltip=f'{label} out of {maximum}',
+                                 x=x+2, y=H-top-20, width=41, height=18,
+                                 fontName='Helvetica', fontSize=10, borderWidth=0, fillColor=white,
+                                 textColor=ink, fieldFlags='readOnly' if bold else '', maxlen=3)
+            text(f'/ {maximum}', x + 54, top + 4, 11, bold=True)
+            fields[name] = {'name': name, 'label': label, 'maxLength': 3, 'multiline': False, 'markMax': maximum}
+            order.append({**fields[name], 'x': (x+2)/W, 'y': (top+2)/H, 'width': 41/W, 'height': 18/H,
+                          'calculated': bold})
+
+        for index, (label, maximum) in enumerate(layout['sections']):
+            score(label, maximum, 281 + index * 29)
+        score('Written total', 60, 404, True)
+        score('Speaking', 40, 436)
+        score('Final exam grade', 100, 470, True)
+        section('Coach feedback', 512, sand)
+        field('Development points', LEFT, 548, WIDTH, 139)
+        field('Next level', LEFT, 715, HALF, 26)
     else:
         report_heading('Assessment result and coach feedback', dark, white, white)
         field('Student name', LEFT, 184, WIDTH * .64, 27)
@@ -122,7 +156,15 @@ def report(kind):
     assert set(fields) == {f['name'] for f in order}
     template['pages'] = [{'width': W, 'height': H, 'fields': order}]
 
+    return {**template, 'title': title, 'url': './document-templates/' + filename,
+            'design': 'session-notes-whiteboard-v2'}
 
-for key in ('progress', 'final'):
-    report(key)
-catalog_file.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n')
+
+if not options.marks_only:
+    for key in ('progress', 'final'):
+        report(key)
+    catalog_file.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n')
+
+layouts = json.loads((assets / 'exam-report-layouts.json').read_text())
+templates = {code: {**report('final', layout, code), 'label': layout['label']} for code, layout in layouts.items()}
+(assets / 'final-report-templates.json').write_text(json.dumps(templates, ensure_ascii=False, indent=2) + '\n')
