@@ -4,7 +4,11 @@ import {createCipheriv,randomBytes} from 'node:crypto';
 const [source,keyFile]=process.argv.slice(2);
 if(!source||!keyFile)throw Error('Pass the chapter JSON and the existing Level 1 key file.');
 const edition=JSON.parse(await readFile(source));
-if(edition.level!==1||edition.version!=='method-v2'||edition.chapters?.length!==1||edition.chapters[0].number!==1)throw Error('Expected Level 1, Chapter 1.');
+const chapters=edition.chapters;
+if(edition.level!==1||edition.version!=='method-v2'||![1,12].includes(chapters?.length)||
+   chapters.some((chapter,index)=>chapter.number!==index+1)){
+ throw Error('Expected the Level 1 pilot or all twelve Level 1 units in order.');
+}
 const key=Buffer.from((await readFile(keyFile,'utf8')).trim(),'base64');
 const iv=randomBytes(12);
 const asset='first-steps-v1/method-v2';
