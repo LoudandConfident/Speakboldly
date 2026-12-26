@@ -3,20 +3,25 @@ import {createCipheriv,randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 
 const [source,keyFile,audioDirectory]=process.argv.slice(2);
-if(!source||!keyFile)throw Error('Pass the chapter JSON, existing Level 1 key file, and optional listening audio folder.');
+if(!source||!keyFile)throw Error('Pass the chapter JSON, the existing key source and an optional listening audio folder.');
 const edition=JSON.parse(await readFile(source));
 const chapters=edition.chapters;
-if(edition.level!==1||edition.version!=='method-v2'||![1,12].includes(chapters?.length)||
+const books={1:'first-steps-v1',2:'building-connections-v1'};
+const book=books[edition.level];
+if(!book||edition.version!=='method-v2'||!chapters?.length||chapters.length>12||
    chapters.some((chapter,index)=>chapter.number!==index+1)){
- throw Error('Expected the Level 1 pilot or all twelve Level 1 units in order.');
+ throw Error('Expected one to twelve consecutive chapters for a supported book.');
 }
-const key=Buffer.from((await readFile(keyFile,'utf8')).trim(),'base64');
-const root=new URL('../student-book-content/first-steps-v1/',import.meta.url);
+const keySource=(await readFile(keyFile,'utf8')).trim();
+const keyValue=keySource.startsWith('{')?JSON.parse(keySource)[book]:keySource;
+const key=Buffer.from(keyValue||'','base64');
+if(key.length!==32)throw Error('The existing key for this book is missing or invalid.');
+const root=new URL('../student-book-content/'+book+'/',import.meta.url);
 
 function encrypt(name,data){
  const iv=randomBytes(12);
  const cipher=createCipheriv('aes-256-gcm',key,iv);
- cipher.setAAD(Buffer.from('first-steps-v1/'+name));
+ cipher.setAAD(Buffer.from(book+'/'+name));
  return Buffer.concat([iv,cipher.update(data),cipher.final(),cipher.getAuthTag()]);
 }
 
@@ -26,7 +31,7 @@ if(audioDirectory){
  const files=[];
  for(const track of tracks){
   if(!/^(?:[1-9]|1[0-2])\.\d{2}$/.test(track.id)||seen.has(track.id)||!track.script?.length){
-   throw Error('Each listening activity needs a unique Level 1 track ID and a script.');
+   throw Error('Each listening activity needs a unique track ID and a script.');
   }
   seen.add(track.id);
   track.recordings={'en-GB':true,'en-US':true};

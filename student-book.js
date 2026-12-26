@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-workbooks-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-workbooks-2',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -435,7 +435,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
   if(item.book.loadMethod){
-   const chapter=button('Interactive Level 1','book-preview-tab');
+   const interactiveLabel=item.book.level===2?'Interactive Level 2 · Chapters 1–2':'Interactive Level 1';
+   const chapter=button(interactiveLabel,'book-preview-tab');
    chapter.setAttribute('aria-pressed','false');
    const notice=el('p',null,'book-method-notice');
    notice.setAttribute('role','status');
@@ -447,21 +448,21 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      for(const panel of Object.values(methodView.panels))panel.chapters.hidden=true;
      methodReader.pause();
      for(const [kind,{navigate,mapping}] of Object.entries(originalNavigation))presentation?.onNavigation(kind,navigate,mapping);
-     chapter.textContent='Interactive Level 1';
+     chapter.textContent=interactiveLabel;
      chapter.setAttribute('aria-pressed','false');
      showWorkbook(methodKind==='activity');
      return;
     }
     chapter.disabled=true;
-    notice.textContent='Opening First Steps…';
+    notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=chapter-workbooks-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=chapter-workbooks-2'),item.book.loadMethod(()=>!signal.aborted)]);
       if(!edition||signal.aborted)return;
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
       main.insertBefore(methodView.host,contentsArea);
       const resources=el('dialog',null,'book-method-resources');
-      resources.setAttribute('aria-label','First Steps resources');
+      resources.setAttribute('aria-label',item.book.series.name+' resources');
       const resourcePanel=el('div');
       const dismiss=button('Close resources');
       dismiss.onclick=()=>resources.close();

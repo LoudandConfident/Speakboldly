@@ -1,9 +1,9 @@
-import {createMethodListening} from './method-listening.js?v=chapter-workbooks-1';
+import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
-import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-1';
+import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=chapter-workbooks-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=chapter-workbooks-2';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -604,9 +604,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }
   const resources=edition.resources;
   const group=el('div',null,'method-resources');
-  if(edition.level===1){
+  if(edition.level===1||edition.photoCredits?.length){
    const sources=el('ul');
-   for(const [label,id] of [...unitPhotoCredits,...(edition.photoCredits||[]).map(photo=>['Chapter '+photo.unit+' · '+photo.book,photo.id])]){
+   for(const [label,id] of [...(edition.level===1?unitPhotoCredits:[]),...(edition.photoCredits||[]).map(photo=>['Chapter '+photo.unit+' · '+photo.book,photo.id])]){
     const link=el('a',label);
     link.href='https://www.pexels.com/photo/'+id+'/';
     link.target='_blank';
