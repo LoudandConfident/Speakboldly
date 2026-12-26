@@ -1,9 +1,9 @@
-import {createMethodListening} from './method-listening.js?v=method-listening-1';
+import {createMethodListening} from './method-listening.js?v=method-listening-click-1';
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
-import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=method-listening-1';
+import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=method-listening-click-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=method-listening-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=method-listening-click-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -17,12 +17,14 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  const completed=new Map();
  const expanded=new Set();
  let visibleLeaves=[];
- let stopListening=null,listeningDialog=null;
+ let stopListening=null,listeningDialog=null,playClickTimer;
+ const listeningAccents=new Map();
  function claimListening(stop){
   if(stopListening&&stopListening!==stop)stopListening();
   stopListening=stop;
  }
  function stopCurrentListening(){
+  win.clearTimeout(playClickTimer);
   stopListening?.();
   stopListening=null;
  }
@@ -181,18 +183,27 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   title.prepend(listeningIcon(doc),' ');
   audio.append(title);
   if(track.recordings&&item.book.loadMethodRecording){
-   const control=createMethodListening(doc,{el,button,track,load:item.book.loadMethodRecording,claim:claimListening});
+   const control=createMethodListening(doc,{
+    el,button,track,load:item.book.loadMethodRecording,claim:claimListening,
+    accentValue:listeningAccents.get(track.id),
+    onAccentChange:accent=>listeningAccents.set(track.id,accent)
+   });
    audio.append(control.tools);
    if(leaf.closest('.method-leaf'))register(leaf,control.stop);
   }else{
    audio.append(el('p','Recording pending · Your instructor can read this task aloud.','method-recording-pending'));
   }
-  if(track.script?.length)audio.append(fold('Read the listening script',dialogueText(track.script)));
+  if(track.script?.length){
+   const script=fold('Listening script',dialogueText(track.script));
+   script.open=true;
+   audio.append(script);
+  }
   for(const [title,questions] of [['Before listening',track.before],['Listen for the main idea',track.gist],['Listen for details',track.detail],['After listening',track.follow]])audio.append(el('strong',title),bullets(questions));
   return audio;
  }
  function listeningTask(leaf,track,label){
-  const trigger=button(label,()=>{
+  const row=el('div',null,'method-listening-row');
+  function openOptions(){
    if(!listeningDialog){
     const dialog=el('dialog',null,'book-method-resources method-listening-dialog');
     const close=button('Close listening',()=>dialog.close());
@@ -207,11 +218,44 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    listeningDialog.setAttribute('aria-label',track.title+' listening');
    listeningDialog.lastElementChild.replaceChildren(listen(listeningDialog,track));
    listeningDialog.showModal();
-  });
+  }
+  const options=button('Script & accent',openOptions);
+  options.classList.add('method-listening-options');
+  options.setAttribute('aria-label','Script and accent for '+label);
+  options.setAttribute('aria-haspopup','dialog');
+  const trigger=button(label,()=>{});
   trigger.classList.add('method-listening-link');
-  trigger.setAttribute('aria-haspopup','dialog');
   trigger.prepend(listeningIcon(doc),' ');
-  return trigger;
+  if(track.recordings&&item.book.loadMethodRecording){
+   let quick,pointerType;
+   function playNow(){
+    if(!trigger.isConnected)return;
+    if(!quick){
+     quick=createMethodListening(doc,{
+      el,button,track,load:item.book.loadMethodRecording,claim:claimListening,compact:true,
+      onPlaybackChange:playing=>trigger.setAttribute('aria-pressed',String(playing))
+     });
+     row.append(quick.tools);
+    }
+    void quick.playRecording({accent:listeningAccents.get(track.id)||'en-GB',toggle:true});
+   }
+   trigger.setAttribute('aria-label','Play or pause '+label);
+   trigger.setAttribute('aria-pressed','false');
+   trigger.title='Play or pause. Double-click for the script and accent.';
+   trigger.onpointerdown=event=>{pointerType=event.pointerType;};
+   trigger.onclick=event=>{
+    win.clearTimeout(playClickTimer);
+    if(event.detail===0||pointerType==='touch'||event.pointerType==='touch'){playNow();return;}
+    if(event.detail===1)playClickTimer=win.setTimeout(playNow,350);
+   };
+   trigger.ondblclick=event=>{if(pointerType!=='touch'){event.preventDefault();openOptions();}};
+   row.append(trigger,options);
+  }else{
+   trigger.onclick=openOptions;
+   trigger.setAttribute('aria-haspopup','dialog');
+   row.append(trigger);
+  }
+  return row;
  }
  function visual(leaf,chapter){
   if(chapter.photo){

@@ -1573,3 +1573,14 @@
 .method-listening-dialog .method-listen h4 {margin:.2rem 0 .5rem;font:650 1.05rem/1.3 Rubik,system-ui,sans-serif}
 .method-listening-dialog .method-exchange {margin:.42em 0}
 .method-listening-dialog .method-exchange p {margin:.24em 0}
+
+.method-listening-row {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .55em}
+.method-leaf .method-listening-options,.book-method-resources .method-listening-options {
+ margin:0;padding:0;border:0;background:none;color:#3b6252;cursor:pointer;
+ font:inherit;font-size:.74em;font-weight:550;line-height:1.3;text-decoration:underline;text-underline-offset:.14em;
+}
+.method-listening-link[aria-pressed="true"] {color:#22694c}
+.method-listening-link[aria-pressed="true"] svg {display:none}
+.method-listening-link[aria-pressed="true"]::before {content:"";width:.58em;height:.72em;border-inline:2px solid;box-sizing:border-box}
+.method-listening-quick {width:100%}
+.method-listening-quick audio {width:100%;max-width:32rem}
