@@ -1,6 +1,6 @@
 import {addBookChapterGuides,bookPageKind,bookPageStep} from './book-chapter-guide.js?v=chapter-motion-1';
 import {fileBytes} from './exam-api.js';
-import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=wide-paper-1';
+import {bookSinglePageQuery,createBookFlow} from './book-reading-flow.js?v=fullscreen-1';
 
 export async function renderPdf(doc,viewer,url,{signal,onPageChange,onNavigation,pageChooser=false,spread=false,controlsHost=viewer,initialPage=1,decoratePage,flow}={}){
  const status=doc.createElement('p');

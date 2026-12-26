@@ -19,14 +19,14 @@ import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sh
 import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-payments-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
-import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=duration-policy-1';
+import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=one-hour-reader-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=fresh-reports';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=session-notes-status-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=one-hour-reader-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-payments-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -81,7 +81,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=session-guide-1');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=one-hour-reader-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{

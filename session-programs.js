@@ -3,14 +3,13 @@ export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.fil
 export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&(!course.catalogHidden||course.id==='english-momentum')).map(({id,title})=>({id,title}));
 export const CLIENT_PACKAGE_SIZES=[8,12];
 export const sessionProgramLabel=title=>courses.find(course=>course.title===title)?.displayTitle||title;
-export function clientSessionMinutes(program){
- return program==='Trial session'||courses.find(course=>course.title===program)?.sessionMinutes===60?[60]:[60,90];
-}
+export const SESSION_MINUTES=60;
+export function clientSessionMinutes(){return [SESSION_MINUTES];}
 export const SESSION_TYPES=[{id:'session',title:'Session'},{id:'workshop',title:'Workshop'},{id:'assessment',title:'Placement test'}];
-export const INSTRUCTOR_APPOINTMENT_TYPES=[{id:'session',title:'Session — 60–90 minutes',duration:90},{id:'workshop',title:'Workshop — 60 minutes',duration:60},{id:'assessment',title:'Placement test — 30 minutes',duration:30}];
+export const INSTRUCTOR_APPOINTMENT_TYPES=[{id:'session',title:'Session — 60 minutes',duration:SESSION_MINUTES},{id:'workshop',title:'Workshop — 60 minutes',duration:SESSION_MINUTES},{id:'assessment',title:'Placement test — 60 minutes',duration:SESSION_MINUTES}];
 export function isWorkshopProgram(program){const course=courses.find(item=>item.title===program);return course?.category==='Workshops'||/workshop/i.test(program||'');}
 export function appointmentDurationForType(type){const item=INSTRUCTOR_APPOINTMENT_TYPES.find(item=>item.id===type);if(!item)throw new Error('Choose an appointment type.');return item.duration;}
-export function appointmentDurationChoices(type){appointmentDurationForType(type);return type==='session'?[60,90]:[appointmentDurationForType(type)];}
+export function appointmentDurationChoices(type){return [appointmentDurationForType(type)];}
 export function calendarProgramForType(type,program){
  if(type==='trial')return 'Trial session';
  if(type==='assessment')return 'Assessment';

@@ -1,4 +1,4 @@
-import {cairoToday} from './admin-calendar.js?v=dashboard-refine-1';
+import {cairoToday} from './admin-calendar.js?v=one-hour-reader-1';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
 import {initializeInstructorExpenses} from './instructor-expenses.js';

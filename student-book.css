@@ -1308,3 +1308,59 @@
 .book-session-guide-plan p{line-height:1.6;margin:.35rem 0}
 .book-session-guide-plan strong{font-weight:700}
 .book-session-guide-plan a{color:inherit;text-decoration:underline}
+
+.book-fullscreen-toggle,.book-fullscreen-exit {
+ border:1px solid var(--book-line);
+ border-radius:8px;
+ padding:6px 11px;
+ background:#fff;
+ color:var(--reader-deep,#193c32);
+ font:650 .85rem var(--book-type);
+ cursor:pointer;
+}
+.student-book .book-shell.book-fullscreen {
+ position:fixed;
+ z-index:10;
+ inset:0;
+ width:100%;
+ height:100dvh;
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr);
+ background:#e9eee7;
+}
+.book-fullscreen .book-header,
+.book-fullscreen .book-side-drawer,
+.book-fullscreen .book-layout > .book-contents {display:none!important}
+.book-fullscreen-bar:not([hidden]) {
+ display:flex;
+ align-items:center;
+ gap:5px 10px;
+ flex-wrap:wrap;
+ justify-content:flex-end;
+ padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));
+ background:#f8faf6;
+ border-bottom:1px solid var(--book-line);
+}
+.book-fullscreen-bar .instructor-book-tools {flex:1 1 auto;margin:0;padding:0;gap:4px}
+.student-book .book-fullscreen .book-layout {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr);
+ width:100%;
+ max-width:none;
+ padding:4px;
+}
+.student-book .book-fullscreen .book-layout > :is(.book-pages,.book-activity-reader) {
+ grid-column:1;
+ grid-row:1;
+}
+.book-fullscreen .book-flow-chapter-title {display:none}
+.student-book .book-fullscreen .book-flow-footer {margin-bottom:2px;padding:3px 6px}
+.book-fullscreen .book-flow-scroll {padding:0 3px 3px}
+.student-book .book-fullscreen .book-flow-sheet[data-page-count] {
+ --wide-leaf:min(100cqw,calc((100cqh - var(--book-page-tools-height, 0px) - 4px) * 210 / 297));
+}
+.student-book .book-fullscreen .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {
+ --wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc((100cqh - var(--book-page-tools-height, 0px) - 4px) * 210 / 297));
+}
+.book-fullscreen .book-spread-tools {width:min(100%,760px);margin-bottom:0}

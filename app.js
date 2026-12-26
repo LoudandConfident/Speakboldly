@@ -50,7 +50,7 @@ bookingDialog.insertAdjacentHTML('beforeend',
  '<p class="eyebrow" id="booking-program-name"></p>' +
  '<h2 id="program-booking-title">Book your placement test</h2>' +
  '<p id="booking-program-fee" class="course-pricing"></p>' +
- '<p>Your first appointment is a 30-minute Zoom placement test. Your coach will assess your spoken and written English, discuss your goals, and recommend where to start.</p>' +
+ '<p>Your first appointment is a 60-minute Zoom placement test. Your coach will assess your spoken and written English, discuss your goals, and recommend where to start.</p>' +
  '<p>Reserve a time now, then use <a class="email-link" href="/assessments/">both free online tests</a> to prepare for your appointment.</p>' +
  '<form id="program-booking-form"><label hidden>Weekly schedule <select name="schedule" class="input"></select></label><div class="detail-actions"><button class="button" type="submit">Choose a time</button></div></form>' +
  '<p class="course-enrolled-booking">Already enrolled? <button type="button" data-book-existing-session>Book a session →</button></p>');

@@ -115,6 +115,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
   host.closest('.book-shell')?.style.setProperty('--book-footer-height',height);
  });
  toolbarSize.observe(footer);
+ const pageToolsSize=new win.ResizeObserver(entries=>{
+  for(const {target} of entries){
+   target.parentElement.style.setProperty('--book-page-tools-height',target.offsetHeight+'px');
+  }
+ });
+ for(const section of starts)pageToolsSize.observe(section.pageTools);
  const near=onNear&&!paged?new win.IntersectionObserver(records=>{
   for(const {target,isIntersecting} of records)onNear(Number(target.dataset.flowPage),isIntersecting);
  },{rootMargin:'700px 0px'}):null;
@@ -269,7 +275,7 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,onCha
  }
  if(!paged)scrollHost.addEventListener('scroll',watch,{signal,passive:true});
  if(!paginate||spreadGuide)mobile.addEventListener('change',()=>{regroup();restore();},{signal});
- signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
+ signal.addEventListener('abort',()=>{near?.disconnect();toolbarSize.disconnect();pageToolsSize.disconnect();win.cancelAnimationFrame(frame);},{once:true});
  regroup();
  setZoom(0,{scroll:false});
  return {goTo,restore};

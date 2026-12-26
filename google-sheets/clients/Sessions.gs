@@ -41,7 +41,7 @@ function sbListSheetSessions(){
  const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
  return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),...(r[15]===true?{newRound:true}:{}),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
 }
-function sbRequestedSessionDuration(input){const duration=input.duration===undefined?(input.program==='Assessment'?30:['Trial session','English Momentum'].includes(input.program)?60:90):Number(input.duration);if(![30,60,90,120,150,180].includes(duration))throw new Error('Choose a valid session duration.');return duration;}
+function sbRequestedSessionDuration(){return 60;}
 function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
  const duration=sbRequestedSessionDuration(input),newRound=input.newRound===true;
@@ -136,4 +136,42 @@ function sbSaveSessionSeries(p){
  const first=p.sessions[0],planned=p.sessions.map((input,index)=>{const record={...input,clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||''),level:String(input.level||'')};const date=new Date(String(first.date)+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+index*7);if(record.clientId!==first.clientId||record.program!==first.program||record.time!==first.time||record.level!==String(first.level||'')||record.number!==Number(first.number)+index||record.date!==date.toISOString().slice(0,10))throw new Error('Use the same client, program, weekday and time with consecutive session numbers.');if(!ids.includes(record.clientId)||!Number.isInteger(record.number)||record.number<1||record.number>9999||!SB_SESSION_PROGRAMS.includes(record.program))throw new Error('Check the client, program and session numbers.');if(record.level&&!/^[1-9]\d{0,3}$/.test(record.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(record.level))throw new Error('Choose a valid session level.');if(record.course&&(!SB_SESSION_PROGRAMS.includes(record.course)||['Assessment','Trial session'].includes(record.course)))throw new Error('Choose a valid course.');const id=sbSessionId(record),start=sbCairoTimestamp(record.date,record.time),duration=sbRequestedSessionDuration(record);if(seen.has(id))throw new Error('Duplicate appointment.');seen.add(id);const saved=existing.find(row=>String(row[0])===id);if(saved){if(String(saved[7])==='cancelled')throw new Error('A planned appointment was cancelled. Refresh before booking this series.');if(sbSessionDuration(saved)!==duration)throw new Error('A planned appointment already has a different duration.');return record;}if(start<=Date.now()||sbCalendarDateBlocked(record.date))throw new Error(record.date+' is past or dimmed. No new appointments were added.');if(p.allowOverlap!==true&&existing.some(row=>String(row[7])!=='cancelled'&&start<Date.parse(row[5])+sbSessionDuration(row)*60000&&start+duration*60000>Date.parse(row[5])))throw new Error('An appointment overlaps on '+record.date+'. No new appointments were added.');if(existing.some(row=>String(row[1])===record.clientId&&Number(row[2])===record.number&&String(row[10])===record.program&&String(row[0])!==id&&String(row[7])!=='cancelled'))throw new Error('Session '+record.number+' already exists for this client and program.');return record;});
  // Complete validation happens before any write. Stable IDs make a retry safe after a partial Sheets failure.
  for(const record of planned)sbSaveSheetSession(record,false,p.allowOverlap===true);return planned.length;
+}
+
+/** Run once after deploying the one-hour booking rules. Safe to retry. */
+function standardizeUpcomingSessionsTo60Minutes(){
+ const lock=LockService.getScriptLock();
+ lock.waitLock(20000);
+ try{
+  const sheet=sbExamBook().getSheetByName('Sessions');
+  const updated=[],needsReview=[];
+  if(!sheet||sheet.getLastRow()<2)return {updated:0,needsReview};
+  const header=String(sheet.getRange(1,14).getValue()||'');
+  if(header&&header!=='Duration (minutes)')throw new Error('Check the Sessions duration column before running this update.');
+  const now=Date.now();
+  const appointments=sheet.getRange(2,1,sheet.getLastRow()-1,14).getValues()
+   .map((row,index)=>({row,index:index+2,start:Date.parse(row[5]),minutes:sbSessionDuration(row)}))
+   .filter(item=>item.row[0]&&item.row[7]!=='cancelled'&&Number.isFinite(item.start));
+  const candidates=appointments.filter(item=>item.start>now&&Number(item.row[13])!==60);
+  // Shorten first so extensions are checked against the actual remaining windows.
+  candidates.sort((a,b)=>b.minutes-a.minutes);
+  if(!header&&candidates.length)sheet.getRange(1,14).setValue('Duration (minutes)');
+  for(const item of candidates){
+   const currentEnd=item.start+item.minutes*60000;
+   const nextEnd=item.start+3600000;
+   const newOverlap=nextEnd>currentEnd&&appointments.some(other=>
+    other!==item&&other.start>=currentEnd&&other.start<nextEnd);
+   if(newOverlap||item.row[7]==='sending'){
+    needsReview.push({date:String(item.row[3]),time:String(item.row[4])});
+    continue;
+   }
+   sheet.getRange(item.index,14).setValue(60);
+   item.minutes=60;
+   updated.push(item.index);
+  }
+  SpreadsheetApp.flush();
+  const result={updated:updated.length,needsReview};
+  console.log(JSON.stringify(result));
+  return result;
+ }finally{lock.releaseLock();}
 }

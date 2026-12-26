@@ -94,7 +94,7 @@ function handleClientSync(e){
    const rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,17).getValues():[];
    const clients=rows.filter(row=>String(row[0]).trim()).map(row=>{
     let permissions=[];if(row[9]){permissions=JSON.parse(String(row[9]));if(!Array.isArray(permissions))throw new Error('Invalid Permissions column.');}
-    return {id:String(row[0]),name:String(row[1]),email:String(row[2]),code:String(row[3]).padStart(4,'0'),level:String(row[4]),payment:String(row[5]),amountPaid:Number(row[6]||0),hours:Number(row[7]||0),active:row[14]!==false&&String(row[14]).toLowerCase()!=='false',permissions,...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{}),...(row[15]?{packageSessions:Number(row[15]),sessionMinutes:Number(row[16])}:{})};
+    return {id:String(row[0]),name:String(row[1]),email:String(row[2]),code:String(row[3]).padStart(4,'0'),level:String(row[4]),payment:String(row[5]),amountPaid:Number(row[6]||0),hours:Number(row[7]||0),active:row[14]!==false&&String(row[14]).toLowerCase()!=='false',permissions,...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{}),...(row[15]?{packageSessions:Number(row[15]),sessionMinutes:60}:{})};
    });
    return clientSyncResponse({ok:true,clients});
   }
@@ -120,8 +120,8 @@ function handleClientSync(e){
   sheet.getRange(1,10).setValue('Permissions');
   const previous=rowNumber<=sheet.getLastRow()?sheet.getRange(rowNumber,1,1,12).getValues()[0]:null;
   const {program,enrollmentHistory}=sbClientEnrollmentChange(previous,c);
-  const packageSessions=c.packageSessions==null?null:Number(c.packageSessions),sessionMinutes=packageSessions?Number(c.sessionMinutes):null;
-  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)||![60,90].includes(sessionMinutes)))throw new Error('Choose a program, 8 or 12 sessions, and a duration of 60 or 90 minutes.');
+  const packageSessions=c.packageSessions==null?null:Number(c.packageSessions),sessionMinutes=packageSessions?60:null;
+  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)))throw new Error('Choose a program and 8 or 12 sessions.');
   if(typeof sbSetClientHours==='function')hours=sbSetClientHours(SpreadsheetApp.openById(props.getProperty('CLIENT_SHEET_ID')),sheet,rowNumber,c);
   sheet.getRange(1,11,1,2).setValues([['Level history','Program']]);
   const values=[id,name,email,code,String(c.level),c.payment,amount,hours,new Date().toISOString(),JSON.stringify(permissions),JSON.stringify(enrollmentHistory),program].map(v=>typeof v==='string'?safeSheetText(v):v);

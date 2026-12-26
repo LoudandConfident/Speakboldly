@@ -19,14 +19,14 @@ for(const file of ['UnifiedCode.gs','Clients.gs'])test(file+': Assessment is sav
  const item=owner({action:'listSessions'}).classes.find(item=>item.program==='Assessment');assert(item);assert.equal(item.level,'Not assessed');
 });
 
-test('instructor appointments use a session range, one-hour workshops and half-hour placement tests',async()=>{
+test('instructor appointments use one hour for sessions, workshops and placement tests',async()=>{
  const {INSTRUCTOR_APPOINTMENT_TYPES,appointmentDurationForType,appointmentDurationChoices,isWorkshopProgram}=await import('./session-programs.js');
- assert.deepEqual(INSTRUCTOR_APPOINTMENT_TYPES.map(item=>[item.title,item.duration]),[['Session — 60–90 minutes',90],['Workshop — 60 minutes',60],['Placement test — 30 minutes',30]]);
+ assert.deepEqual(INSTRUCTOR_APPOINTMENT_TYPES.map(item=>[item.title,item.duration]),[['Session — 60 minutes',60],['Workshop — 60 minutes',60],['Placement test — 60 minutes',60]]);
  const normal=SESSION_PROGRAMS.find(item=>item.id==='general-8').title;
  const workshop=SESSION_PROGRAMS.find(item=>item.id==='write-boldly').title;
  assert(isWorkshopProgram(workshop));assert(!isWorkshopProgram(normal));
  for(const item of INSTRUCTOR_APPOINTMENT_TYPES){const selected=item.id==='workshop'?workshop:normal,program=calendarProgramForType(item.id,selected);const record=validateSession({name:'Learner',clientId:'one',date:'2026-11-01',time:'18:00',number:1,program,duration:appointmentDurationForType(item.id)});assert.equal(record.duration,item.duration);assert.equal(program,item.id==='assessment'?'Assessment':selected);}
- assert.deepEqual(appointmentDurationChoices('session'),[60,90]);assert.deepEqual(appointmentDurationChoices('workshop'),[60]);assert.deepEqual(appointmentDurationChoices('assessment'),[30]);
+ assert.deepEqual(appointmentDurationChoices('session'),[60]);assert.deepEqual(appointmentDurationChoices('workshop'),[60]);assert.deepEqual(appointmentDurationChoices('assessment'),[60]);
  assert.throws(()=>calendarProgramForType('session',workshop));assert.throws(()=>calendarProgramForType('workshop',normal));
  for(const course of courses.filter(item=>isWorkshopProgram(item.title)))assert.equal(course.sessionDuration,'60 minutes');
  assert.throws(()=>appointmentDurationForType('session180'));

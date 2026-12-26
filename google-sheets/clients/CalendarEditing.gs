@@ -11,7 +11,9 @@ function sbEditSheetSession(p){
  if(!Number.isInteger(c.number)||c.number<1||c.number>9999)throw new Error('Enter a valid session number.');
  if(c.program&&c.program!=='Free session'&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
  if(c.level&&!/^[1-9]\d{0,3}$/.test(c.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(c.level))throw new Error('Choose a valid level.');
- const start=sbCairoTimestamp(c.date,c.time),snapshot=row=>({clientId:String(row[1]),number:Number(row[2]),date:String(row[3]),time:String(row[4]),program:String(row[10]||'').replace(/^'/,''),level:String(row[11]||'').replace(/^'/,''),duration:sbSessionDuration(row)}),previous=snapshot(old),same=(a,b)=>Object.keys(previous).every(key=>String(a[key])===String(b[key]));
+ const start=sbCairoTimestamp(c.date,c.time);
+ if(start<=Date.now()&&Date.parse(old[5])<=Date.now())c.duration=sbSessionDuration(old);
+ const snapshot=row=>({clientId:String(row[1]),number:Number(row[2]),date:String(row[3]),time:String(row[4]),program:String(row[10]||'').replace(/^'/,''),level:String(row[11]||'').replace(/^'/,''),duration:sbSessionDuration(row)}),previous=snapshot(old),same=(a,b)=>Object.keys(previous).every(key=>String(a[key])===String(b[key]));
  if(same(c,previous))return String(old[0]);
  if(!p.expectedSession||!same(p.expectedSession,previous))throw new Error('This session changed on another device. Refresh before editing.');
  if(c.date!==String(old[3])&&start>Date.now()&&typeof sbCalendarDateBlocked==='function'&&sbCalendarDateBlocked(c.date))throw new Error('This day is dimmed. Undim it before moving the session.');

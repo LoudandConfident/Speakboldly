@@ -1,6 +1,6 @@
 import {createSeriesCover,studentBookSeries} from './student-book-series.js?v=level-photos-1';
 import {loadNativeStudentBook} from './student-book-content.js?v=session-guide-1';
-import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=session-guide-1';
+import {learningDocumentSource,openStudentBook,studentBookStyle} from './learning-document-viewer.js?v=one-hour-reader-1';
 
 const storagePrefix='speak-boldly-instructor-book-notes:';
 const svgNS='http://www.w3.org/2000/svg';
@@ -127,7 +127,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
   function updateBookmarkButton(){
    if(bookmarkButton)bookmarkButton.disabled=!models[view].mapping;
   }
-  function mount({header,shelf,sidebar,heading}){
+  function mount({shell,header,shelf,sidebar,heading}){
    if(legacy){
     heading.append(el('span','instructor-edition-label','Earlier session edition'));
     const learner=button('Back to learner edition',()=>void render(false),'book-preview-rail-link');
@@ -150,6 +150,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    bookmarkButton=button('Bookmark…',()=>openNotes(view,models[view].page));
    toolbar.append(...presentationTools,clear,bookmarkButton);
    header.append(toolbar);
+   shell.append(pointer);
    for(const side of [shelf,sidebar]){
     const list=el('nav','instructor-reader-bookmarks');
     list.setAttribute('aria-label','Instructor bookmarks');
@@ -159,6 +160,7 @@ export function initializeInstructorStudentBooks(doc,unlocked,authorize){
    setMode(mode);
    updateBookmarkButton();
    refreshBookmarks();
+   return toolbar;
   }
   function openNotes(kind,target){
    const model=models[kind];

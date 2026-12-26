@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sessionInitials,validateSession,cairoToday,calendarSlots,orderedCalendarSlots} from './admin-calendar.js';
 test('recurring slots use evening weekdays and daytime Saturdays across months',()=>{
- for(const date of ['2026-10-13','2026-10-14','2026-10-15','2026-11-03'])assert.deepEqual(calendarSlots(date),[{time:'18:00',label:'6–7:30pm'},{time:'19:30',label:'7:30–9pm'}]);
- assert.deepEqual(calendarSlots('2026-10-17'),[{time:'10:00',label:'10–11:30am'},{time:'11:30',label:'11:30am–1pm'}]);
+ for(const date of ['2026-10-13','2026-10-14','2026-10-15','2026-11-03'])assert.deepEqual(calendarSlots(date),[{time:'18:00',endTime:'19:00',label:'6–7pm'},{time:'19:30',endTime:'20:30',label:'7:30–8:30pm'}]);
+ assert.deepEqual(calendarSlots('2026-10-17'),[{time:'10:00',endTime:'11:00',label:'10–11am'},{time:'11:30',endTime:'12:30',label:'11:30am–12:30pm'}]);
  for(const date of ['2026-10-12','2026-10-16','2026-10-18'])assert.deepEqual(calendarSlots(date),[]);
 });
 test('calendar derives initials and handles Cairo date boundaries',()=>{

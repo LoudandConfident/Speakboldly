@@ -3,7 +3,7 @@ import {bookingProgramLabel} from './booking-program-labels.js?v=faq-programs-12
 import {initializeSlotRequest} from './slot-request.js?v=1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {createBookingNotice} from './booking-notice.js?v=personalised-placement-1';
-import {CLIENT_PROGRAMS,isWorkshopProgram} from './session-programs.js?v=duration-policy-1';
+import {CLIENT_PROGRAMS,SESSION_MINUTES,isWorkshopProgram} from './session-programs.js?v=one-hour-reader-1';
 const bookableSessionPrograms=new Set(CLIENT_PROGRAMS.map(program=>program.title).filter(title=>!isWorkshopProgram(title)));
 export function bookingClock(value){const [hour,minute]=String(value).split(':').map(Number);return (hour%12||12)+':'+String(minute).padStart(2,'0')+' '+(hour<12?'AM':'PM');}
 const today=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=t=>p.find(x=>x.type===t).value;return get('year')+'-'+get('month')+'-'+get('day');};
@@ -11,7 +11,7 @@ export function initializeStudentBooking(doc){
  const root=doc.querySelector('#portal-calendar');if(!root)return{lock(){},open(){}};
  const win=doc.defaultView,endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
  const el=(tag,value)=>{const n=doc.createElement(tag);n.textContent=value;return n;};
- let token='',kind='',month=today().slice(0,7),epoch=0,loadId=0,requestId=null,busy=false,sent=false,programs=[],programDurations={},paymentEmail='',selectedDay,openPending=null,refreshing=false,preferredRoutine=null;
+ let token='',kind='',month=today().slice(0,7),epoch=0,loadId=0,requestId=null,busy=false,sent=false,programs=[],paymentEmail='',selectedDay,openPending=null,refreshing=false,preferredRoutine=null;
  const accessKey='sb-calendar-access-v1:'+endpoint;
  let accessPending=null;
  const monthRequests=new Map();
@@ -60,7 +60,7 @@ export function initializeStudentBooking(doc){
  const types=el('div','');types.className='booking-types';types.setAttribute('role','group');types.setAttribute('aria-label','What are you booking?');
  const courseLabel=el('label','Program'),courseChoice=el('select','');courseChoice.name='booking-course';courseLabel.className='booking-course-choice';courseLabel.hidden=true;courseLabel.append(courseChoice);courseChoice.onchange=()=>{const button=types.querySelector('[data-booking-type=session]');button.textContent=sessionTypeLabel();load();};
  const appointmentHeading=el('h3','Book your appointment');appointmentHeading.className='booking-start-title';
- const sessionTypeLabel=()=>courseChoice.value==='English Momentum'?'Session · 60 minutes':'Session · 60–90 minutes';
+ const sessionTypeLabel=()=>`Session · ${SESSION_MINUTES} minutes`;
  const chosenCourseNote=el('p','');chosenCourseNote.className='booking-selected-course';chosenCourseNote.hidden=true;
  const content=el('div','');content.className='student-booking-content';content.hidden=true;
  const toolbar=el('div','');toolbar.className='booking-month-toolbar';
@@ -68,8 +68,8 @@ export function initializeStudentBooking(doc){
  for(const b of [previous,next]){b.type='button';b.className='button light small';}
  previous.disabled=next.disabled=true;previous.setAttribute('aria-label','Previous booking month');next.setAttribute('aria-label','Next booking month');toolbar.append(previous,heading,next);
  const weekdays=el('div',''),grid=el('div','');weekdays.className='booking-weekdays';grid.className='booking-month-grid';for(const d of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])weekdays.append(el('span',d));const legend=el('p','A dot marks days with available times. All times are in Cairo.');legend.className='booking-month-legend';const agenda=el('section','');agenda.className='booking-day-agenda';agenda.setAttribute('aria-label','Times for your selected date');content.append(toolbar,weekdays,grid,legend,agenda);
- for(const [id,label,duration]of [['session','Session','60–90'],['placement','Placement test',30]]){const b=el('button',label+' · '+duration+' minutes');b.type='button';b.className='button light';b.dataset.bookingType=id;b.setAttribute('aria-pressed','false');b.onclick=()=>chooseType(id);types.append(b);}
- const guidance=el('p','');guidance.className='booking-start-guidance';guidance.innerHTML='<strong>New to General English?</strong> Choose Placement test · 30 minutes. Complete <a href="/assessments/">both free online tests</a> before your appointment. <strong>Already enrolled?</strong> Choose Session. All times are in Cairo.';
+ for(const [id,label,duration]of [['session','Session',SESSION_MINUTES],['placement','Placement test',SESSION_MINUTES]]){const b=el('button',label+' · '+duration+' minutes');b.type='button';b.className='button light';b.dataset.bookingType=id;b.setAttribute('aria-pressed','false');b.onclick=()=>chooseType(id);types.append(b);}
+ const guidance=el('p','');guidance.className='booking-start-guidance';guidance.innerHTML='<strong>New to General English?</strong> Choose Placement test · 60 minutes. Complete <a href="/assessments/">both free online tests</a> before your appointment. <strong>Already enrolled?</strong> Choose Session. All times are in Cairo.';
  root.replaceChildren(appointmentHeading,guidance,types,courseLabel,chosenCourseNote,status,retry,content);
  const slotRequest=initializeSlotRequest(doc,{endpoint,today,getKind:()=>kind});const alternative=el('div','');alternative.className='detail-actions';alternative.append(el('p','Can’t find a time that works?'),slotRequest.button);root.append(alternative);
  const dialog=el('dialog','');dialog.id='booking-registration-dialog';dialog.className='action-popup booking-registration-dialog';dialog.setAttribute('aria-labelledby','booking-registration-title');
@@ -87,7 +87,7 @@ export function initializeStudentBooking(doc){
   if(busy)return;selectedDay=day;requestId=null;sent=false;form.reset();form.querySelectorAll('input,select,button').forEach(n=>n.disabled=false);note.textContent='';submit.textContent='Send registration request';time.replaceChildren(new win.Option('Choose a start time',''));
   for(const slot of day.slots.filter(s=>!['past','unavailable'].includes(s.status))){const option=new win.Option(bookingClock(slot.time)+'–'+bookingClock(slot.endTime)+(slot.status==='taken'?' · Taken':''),slot.time);option.disabled=slot.status!=='available';time.append(option);}
   time.value=chosenSlot.time;time.closest('label').hidden=true;program.replaceChildren(new win.Option('Choose a program',''));for(const item of programs.filter(item=>kind==='session'||item!=='Make-up / revision session'))program.append(new win.Option(bookingProgramLabel(item),item));program.value=courseChoice.value;program.disabled=true;paid.closest('label').hidden=kind==='trial';paid.required=kind!=='trial';if(kind==='trial')paid.value='not-required';
-  title.textContent=kind==='session'?sessionTypeLabel():{placement:'Placement test · 30 minutes',trial:'Trial session · 60 minutes',workshop:'Workshop · 60 minutes'}[kind];summary.textContent=day.date+' · '+bookingClock(chosenSlot.time)+'–'+bookingClock(chosenSlot.endTime)+' Cairo time. Your instructor must accept your request before this time is reserved.';
+  title.textContent=kind==='session'?sessionTypeLabel():{placement:'Placement test · 60 minutes',trial:'Trial session · 60 minutes',workshop:'Workshop · 60 minutes'}[kind];summary.textContent=day.date+' · '+bookingClock(chosenSlot.time)+'–'+bookingClock(chosenSlot.endTime)+' Cairo time. Your instructor must accept your request before this time is reserved.';
   routineNote.hidden=kind!=='session'||!preferredRoutine;routineNote.textContent=preferredRoutine?'Preferred routine: '+routineLabel()+'. Agree your weekly plan with your coach; this request is for the selected appointment.':'';
   payment.replaceChildren(createBookingNotice(doc,kind));
   dialog.showModal();name.focus();
@@ -117,7 +117,7 @@ export function initializeStudentBooking(doc){
  }
  async function load({force=false}={}){
   if(!kind||!token||busy)return;
-  appointmentHeading.textContent=kind==='placement'?'Book your 30-minute placement':'Book your session';
+  appointmentHeading.textContent=kind==='placement'?'Book your 60-minute placement':'Book your session';
   types.querySelector('[data-booking-type=session]').textContent=sessionTypeLabel();
   chosenCourseNote.hidden=kind!=='session'||!courseChoice.value;
   chosenCourseNote.textContent=courseChoice.value?bookingProgramLabel(courseChoice.value)+(preferredRoutine?' · '+routineLabel()+' · preferred routine':''):'';
@@ -163,7 +163,6 @@ export function initializeStudentBooking(doc){
     if(current!==epoch)return;
     token=data.token;
     programs=(data.programs||[]).filter(item=>bookableSessionPrograms.has(item));
-    programDurations=data.programDurations||{};
     courseChoice.replaceChildren(new win.Option('',''));
     for(const item of programs)courseChoice.append(new win.Option(bookingProgramLabel(item),item));
     paymentEmail='billing@speakboldly.space';

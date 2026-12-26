@@ -51,6 +51,7 @@ export function createBookSessionGuide(doc, host, {signal, load, currentChapter,
   body.replaceChildren(
    el('p','Student Book pp. '+session.studentPages+' · Activity Book pp. '+session.activityPages),
    el('h3',session.title),
+   el('p','60-minute session · 5 min warm-up · 10 min model · 10 min listening · 15 min main task · 15 min independent practice · 5 min feedback'),
    text('Start',session.opening),text('Model',session.model),text('Listen for',session.listening),
    text('Main task',session.task),text('If it feels difficult',session.support),text('Try a different topic',session.swap),
    text('Independent attempt',session.transfer),text('Check',session.check),

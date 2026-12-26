@@ -14,7 +14,7 @@ export function cairoSessionTimestamp(date,time){
  if(matches.length!==1)throw new Error('This Cairo time is skipped or repeated by a daylight-saving change. Choose a different time.');
  return matches[0];
 }
-export function reminderMessage({name,number,startsAt,id,duration=90}){
+export function reminderMessage({name,number,startsAt,id,duration=60}){
  const date=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(startsAt));
  const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(startsAt));
  return {subject:`Your class confirmation — Session ${number} — Speak Boldly`,messageId:`<class-${id}@speakboldly.local>`,text:`Hello ${name},\n\nYour upcoming English class is confirmed.\n\nSession number: ${number}\nDate: ${date}\nTime: ${time} (Cairo time)\nDuration: ${duration} minutes\n\nJoin on Zoom:\n${ZOOM_URL}\nMeeting ID: ${CLASS_ZOOM_MEETING_ID}\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\n${DOCUMENT_BRAND.credentials}`};
@@ -36,7 +36,7 @@ export function createClassReminders({db,getClient,now=()=>Date.now(),sendEmail=
   const record=validateSession({...input,name:client.name});if(!record.time)throw new Error('Choose a class time for the reminder.');
   const startsAt=cairoSessionTimestamp(record.date,record.time);if(startsAt<=now())throw new Error('Choose a future class date and time.');
   if(db.prepare("SELECT id FROM class_sessions WHERE client_id=? AND number=? AND status!='cancelled'").get(client.id,record.number))throw new Error('This client already has that session number. Cancel the old entry before rescheduling.');
-  const duration=record.duration||defaultSessionDuration(record.program);
+  const duration=defaultSessionDuration(record.program);
   const id=randomUUID();db.prepare('INSERT INTO class_sessions(id,client_id,number,date,time,starts_at,remind_at,duration) VALUES(?,?,?,?,?,?,?,?)').run(id,client.id,record.number,record.date,record.time,startsAt,startsAt-day,duration);
   return list().find(row=>row.id===id);
  }

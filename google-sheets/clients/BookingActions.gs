@@ -24,8 +24,8 @@ function sbBookingSlots(date){
  const saved=PropertiesService.getScriptProperties().getProperty('SB_CALENDAR_SLOTS_'+date);if(saved!==null&&saved!==undefined)return JSON.parse(saved);
 
  const day=new Date(date+'T12:00:00Z').getUTCDay();
- if([2,3,4].includes(day))return[{time:'18:00',label:'6–7:30pm'},{time:'19:30',label:'7:30–9pm'}];
- if(day===6)return[{time:'10:00',label:'10–11:30am'},{time:'11:30',label:'11:30am–1pm'}];
+ if([2,3,4].includes(day))return[{time:'18:00',endTime:'19:00',label:'6–7pm'},{time:'19:30',endTime:'20:30',label:'7:30–8:30pm'}];
+ if(day===6)return[{time:'10:00',endTime:'11:00',label:'10–11am'},{time:'11:30',endTime:'12:30',label:'11:30am–12:30pm'}];
  return[];
 }
 function sbBookingRows(sheet,width){return sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues():[];}
@@ -49,7 +49,7 @@ function sbBookingBusy(book){
  for(const row of legacyPending)for(const item of JSON.parse(String(row[3])))if(!sessions.some(entry=>entry.id===item.id))sessions.push({start:item.starts,id:item.id});
  return sessions.filter(item=>Number.isFinite(item.start));
 }
-function sbBookingOverlap(start,busy,ownIds=[],duration=90){return busy.some(item=>!ownIds.includes(item.id)&&start<item.start+(item.duration||90)*60000&&start+duration*60000>item.start);}
+function sbBookingOverlap(start,busy,ownIds=[],duration=60){return busy.some(item=>!ownIds.includes(item.id)&&start<item.start+(item.duration||60)*60000&&start+duration*60000>item.start);}
 function sbBookingNotify(sheet,index,row){
  if(['sent','sending'].includes(String(row[7])))return;
  try{

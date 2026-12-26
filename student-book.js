@@ -1,4 +1,4 @@
-import {createBookSessionGuide} from './book-session-guide.js';
+import {createBookSessionGuide} from './book-session-guide.js?v=one-hour-reader-1';
 import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import {createEditionLayout} from './student-book-edition.js?v=chapter-spreads-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
@@ -32,7 +32,7 @@ async function loadReaderFont(doc){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=session-guide-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=fullscreen-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -164,7 +164,56 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  const actions=el('div',null,'book-header-actions');
  exit.replaceWith(actions);
- actions.append(contents,exit);
+ const fullscreen=button('Full screen','book-fullscreen-toggle');
+ const closeFullscreen=button('Exit full screen','book-fullscreen-exit');
+ fullscreen.setAttribute('aria-pressed','false');
+ closeFullscreen.hidden=true;
+ actions.append(contents,fullscreen,exit);
+ const fullscreenBar=el('div',null,'book-fullscreen-bar');
+ fullscreenBar.hidden=true;
+ fullscreenBar.append(closeFullscreen);
+ shell.prepend(fullscreenBar);
+ const applyFullscreen=active=>{
+  shell.classList.toggle('book-fullscreen',active);
+  fullscreenBar.hidden=!active;
+  closeFullscreen.hidden=!active;
+  fullscreen.setAttribute('aria-pressed',String(active));
+  (active?closeFullscreen:fullscreen).focus({preventScroll:true});
+ };
+ let nativeFullscreen=false;
+ fullscreen.onclick=async()=>{
+  applyFullscreen(true);
+  if(!shell.requestFullscreen||doc.fullscreenElement)return;
+  try{
+   await shell.requestFullscreen();
+   if(signal.aborted||!shell.classList.contains('book-fullscreen')){
+    if(doc.fullscreenElement===shell)await doc.exitFullscreen();
+    return;
+   }
+   nativeFullscreen=doc.fullscreenElement===shell;
+  }catch{/* Browsers without native fullscreen keep the viewport-sized reader. */}
+ };
+ const exitFullscreen=()=>{
+  applyFullscreen(false);
+  if(doc.fullscreenElement===shell)void doc.exitFullscreen().catch(()=>{});
+ };
+ closeFullscreen.onclick=exitFullscreen;
+ doc.addEventListener('fullscreenchange',()=>{
+  if(!nativeFullscreen||doc.fullscreenElement===shell)return;
+  nativeFullscreen=false;
+  if(shell.classList.contains('book-fullscreen'))applyFullscreen(false);
+ },{signal});
+ doc.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!shell.classList.contains('book-fullscreen'))return;
+  const activeDialog=event.target.closest?.('dialog[open]');
+  if(activeDialog&&activeDialog!==host)return;
+  event.preventDefault();
+  event.stopPropagation();
+  exitFullscreen();
+ },{capture:true,signal});
+ signal.addEventListener('abort',()=>{
+  if(doc.fullscreenElement===shell)void doc.exitFullscreen().catch(()=>{});
+ },{once:true});
  const recordLink=button('Record a response','book-contents-link');
  recordLink.hidden=true;
  recordLink.onclick=()=>{
@@ -213,7 +262,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  dialog.append(dialogHeader,tools);
  const contentsArea=preview?sideDrawer(sidebar,'Chapters', 'right'):sidebar;
  main.append(pageArea,contentsArea);
- shell.append(header,main);
+ shell.prepend(header);
+ shell.append(main);
  host.append(shell,dialog);
 
  const resources=item.book.companions.map(entry=>({
@@ -385,7 +435,17 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   header.append(primary);
   main.prepend(sideDrawer(shelf,'Book tools','left'));
  }
- presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
+  const presentationToolbar=presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
+ if(presentationToolbar){
+  // Use the same controls and annotation state in both layouts.
+  const moveTools=()=>{
+   if(shell.classList.contains('book-fullscreen'))fullscreenBar.prepend(presentationToolbar);
+   else header.append(presentationToolbar);
+  };
+  const observer=new doc.defaultView.MutationObserver(moveTools);
+  observer.observe(shell,{attributes:true,attributeFilter:['class']});
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+ }
  if(workbook){
   activityLink.removeAttribute('aria-haspopup');
   chapters.append(workbook.chapters);

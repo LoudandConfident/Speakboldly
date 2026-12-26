@@ -242,7 +242,7 @@ function sbListConnectedClients(sheetId, sheet, lock) {
     code: String(row[3]).padStart(4, '0'), level: String(row[4]),
     payment: String(row[5]), amountPaid: Number(row[6] || 0),
     hours: Number(row[7] || 0), active:row[14]!==false&&String(row[14]).toLowerCase()!=='false',
-    permissions: row[9] ? JSON.parse(String(row[9])) : [],...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{}),...(row[15]?{packageSessions:Number(row[15]),sessionMinutes:Number(row[16])}:{})
+    permissions: row[9] ? JSON.parse(String(row[9])) : [],...(row[11]?{program:String(row[11]).replace(/^'/,'')}:{}),...(row[10]?{enrollmentHistory:JSON.parse(String(row[10]))}:{}),...(row[15]?{packageSessions:Number(row[15]),sessionMinutes:60}:{})
   }));
   return response({ ok: true, clients });
 }
@@ -321,7 +321,7 @@ function sbUpsertConnectedClient(data, sheetId, sheet, lock) {
   const previous=targetRow<=sheet.getLastRow()?sheet.getRange(targetRow,1,1,12).getValues()[0]:null;
   const {program,enrollmentHistory,advanced}=sbClientEnrollmentChange(previous,client);
   const packageSessions=client.packageSessions==null?null:Number(client.packageSessions),sessionMinutes=packageSessions?Number(client.sessionMinutes):null;
-  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)||![60,90].includes(sessionMinutes)))throw new Error('Choose a program, 8 or 12 sessions, and a duration of 60 or 90 minutes.');
+  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)))throw new Error('Choose a program and 8 or 12 sessions.');
   if(advanced){
    const appointments=SpreadsheetApp.openById(sheetId).getSheetByName('Sessions');
    if(appointments&&appointments.getLastRow()>1){const saved=appointments.getRange(2,1,appointments.getLastRow()-1,12).getValues();for(let i=0;i<saved.length;i++)if(String(saved[i][1])===id&&!String(saved[i][11]||'').trim())appointments.getRange(i+2,12).setValue(String(previous[4]));}
@@ -414,7 +414,7 @@ function sbListSheetSessions(){
  const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
  return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),...(r[15]===true?{newRound:true}:{}),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
 }
-function sbRequestedSessionDuration(input){const duration=input.duration===undefined?(input.program==='Assessment'?30:['Trial session','English Momentum'].includes(input.program)?60:90):Number(input.duration);if(![30,60,90,120,150,180].includes(duration))throw new Error('Choose a valid session duration.');return duration;}
+function sbRequestedSessionDuration(){return 60;}
 function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
  const duration=sbRequestedSessionDuration(input),newRound=input.newRound===true;
@@ -973,8 +973,8 @@ function sbBookingSlots(date){
  const saved=PropertiesService.getScriptProperties().getProperty('SB_CALENDAR_SLOTS_'+date);if(saved!==null&&saved!==undefined)return JSON.parse(saved);
 
  const day=new Date(date+'T12:00:00Z').getUTCDay();
- if([2,3,4].includes(day))return[{time:'18:00',label:'6–7:30pm'},{time:'19:30',label:'7:30–9pm'}];
- if(day===6)return[{time:'10:00',label:'10–11:30am'},{time:'11:30',label:'11:30am–1pm'}];
+ if([2,3,4].includes(day))return[{time:'18:00',endTime:'19:00',label:'6–7pm'},{time:'19:30',endTime:'20:30',label:'7:30–8:30pm'}];
+ if(day===6)return[{time:'10:00',endTime:'11:00',label:'10–11am'},{time:'11:30',endTime:'12:30',label:'11:30am–12:30pm'}];
  return[];
 }
 function sbBookingRows(sheet,width){return sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues():[];}
@@ -998,7 +998,7 @@ function sbBookingBusy(book){
  for(const row of legacyPending)for(const item of JSON.parse(String(row[3])))if(!sessions.some(entry=>entry.id===item.id))sessions.push({start:item.starts,id:item.id});
  return sessions.filter(item=>Number.isFinite(item.start));
 }
-function sbBookingOverlap(start,busy,ownIds=[],duration=90){return busy.some(item=>!ownIds.includes(item.id)&&start<item.start+(item.duration||90)*60000&&start+duration*60000>item.start);}
+function sbBookingOverlap(start,busy,ownIds=[],duration=60){return busy.some(item=>!ownIds.includes(item.id)&&start<item.start+(item.duration||60)*60000&&start+duration*60000>item.start);}
 function sbBookingNotify(sheet,index,row){
  if(['sent','sending'].includes(String(row[7])))return;
  try{
@@ -1196,14 +1196,14 @@ function handleStudentInstructorContact(data) {
 const SB_REGISTRATION_HEADERS=['Request ID','Name','Email','Program','Payment claimed','Appointment type','Date (Cairo)','Time (Cairo)','Duration (minutes)','Status','Created at (UTC)','Client ID','Session ID','Decided at (UTC)','Notification status','Notification error'];
 const SB_PAYMENT_EMAIL='billing@speakboldly.space';
 function sbRegistrationType(kind,program){
- const types={placement:{title:'Placement test',duration:30,program:'Assessment'},session:{title:'Session',duration:90},workshop:{title:'Workshop',duration:90},trial:{title:'Trial session',duration:60,program:'Trial session'}};
+ const types={placement:{title:'Placement test',duration:60,program:'Assessment'},session:{title:'Session',duration:60},workshop:{title:'Workshop',duration:60},trial:{title:'Trial session',duration:60,program:'Trial session'}};
  if(!Object.prototype.hasOwnProperty.call(types,String(kind)))throw new Error('Choose Session, Workshop, Placement test, or Trial session.');
- return {...types[kind],...(kind==='session'&&program==='English Momentum'?{duration:60}:{})};
+ return types[kind];
 }
 function sbRegistrationSlots(date,kind,program){
  const type=sbRegistrationType(kind,program),slots=[];
  for(const slot of sbBookingSlots(date).filter(slot=>slot.enabled!==false)){
-  const [hour,minute]=slot.time.split(':').map(Number),first=hour*60+minute;const end=slot.endTime?Number(slot.endTime.slice(0,2))*60+Number(slot.endTime.slice(3)):first+90;
+  const [hour,minute]=slot.time.split(':').map(Number),first=hour*60+minute;const end=slot.endTime?Number(slot.endTime.slice(0,2))*60+Number(slot.endTime.slice(3)):first+60;
   for(let offset=0;offset+type.duration<=end-first;offset+=type.duration){const start=first+offset,end=start+type.duration,format=value=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');slots.push({time:format(start),endTime:format(end),label:format(start)+'–'+format(end),duration:type.duration});}
  }
  return slots;
@@ -1284,7 +1284,8 @@ function handleRegistrationOwner(data,book){
   if(data.decision==='decline'){if(row[9]==='accepting')throw new Error('Acceptance is in progress. Retry Accept to finish safely.');row[9]='declined';row[13]=new Date().toISOString();sheet.getRange(index+2,1,1,16).setValues([row]);return {ok:true,request:sbRegistrationView(row)};}
   const payment=String(data.payment||''),level=String(data.level||'Not assessed');if(!['Paid','Part paid','Unpaid'].includes(payment)||!(/^[1-9]\d{0,3}$/.test(level)||['Not assessed','A1','A2','B1','B2','C1','C2'].includes(level)))throw new Error('Choose the verified payment status and level.');
   const requestedCourse=String(row[3]).replace(/^'/,''),course=['Session','Workshop'].includes(requestedCourse)?String(data.program||''):requestedCourse;if(['session','workshop'].includes(String(row[5]))&&(!SB_SESSION_PROGRAMS.includes(course)||['Assessment','Trial session'].includes(course)))throw new Error('Choose the registered program before accepting this session.');if(String(row[5])==='workshop'&&!/workshop/i.test(course))throw new Error('Choose the registered workshop.');
-  const type=sbRegistrationType(String(row[5]),course);if(type.duration!==Number(row[8]))throw new Error('The program duration does not match this booking. Ask for a booking from the correct program.');const program=type.program||course,start=sbCairoTimestamp(String(row[6]),String(row[7])),sessions=sbSessionsSheet(),sessionRows=sbBookingRows(sessions,14),saved=row[12]?sessionRows.find(item=>String(item[0])===String(row[12])):null;
+  const type=sbRegistrationType(String(row[5]),course),program=type.program||course,start=sbCairoTimestamp(String(row[6]),String(row[7])),sessions=sbSessionsSheet(),sessionRows=sbBookingRows(sessions,14),saved=row[12]?sessionRows.find(item=>String(item[0])===String(row[12])):null;
+  row[8]=saved?sbSessionDuration(saved):type.duration;
   if(!saved){if(!sbRegistrationSlots(String(row[6]),String(row[5]),course).some(slot=>slot.time===String(row[7])))throw new Error('This availability window was removed or dimmed. Ask the student to choose another slot.');const window=sbBookingWindow();if(start<=Date.now()||String(row[6])>window.end||sbCalendarDateBlocked(String(row[6]),book))throw new Error('This date is no longer available. Ask the student to choose another slot.');if(sbBookingOverlap(start,sbBookingBusy(book),[],type.duration))throw new Error('This slot has been taken. Decline this request or ask the student to choose another slot.');}
   const client=sbRegistrationClient(book,row,data),number=sessionRows.filter(item=>String(item[1])===String(client.row[0])&&String(item[10]||'')===program).reduce((max,item)=>Math.max(max,Number(item[2])||0),0)+1;
   const plan={clientId:String(client.row[0]),number,date:String(row[6]),time:String(row[7]),program,course:['Assessment','Trial session'].includes(course)?'':course,level,duration:type.duration};
@@ -1581,7 +1582,9 @@ function sbEditSheetSession(p){
  if(!Number.isInteger(c.number)||c.number<1||c.number>9999)throw new Error('Enter a valid session number.');
  if(c.program&&c.program!=='Free session'&&!SB_SESSION_PROGRAMS.includes(c.program))throw new Error('Choose a valid program.');
  if(c.level&&!/^[1-9]\d{0,3}$/.test(c.level)&&!['Not assessed','A1','A2','B1','B2','C1','C2'].includes(c.level))throw new Error('Choose a valid level.');
- const start=sbCairoTimestamp(c.date,c.time),snapshot=row=>({clientId:String(row[1]),number:Number(row[2]),date:String(row[3]),time:String(row[4]),program:String(row[10]||'').replace(/^'/,''),level:String(row[11]||'').replace(/^'/,''),duration:sbSessionDuration(row)}),previous=snapshot(old),same=(a,b)=>Object.keys(previous).every(key=>String(a[key])===String(b[key]));
+ const start=sbCairoTimestamp(c.date,c.time);
+ if(start<=Date.now()&&Date.parse(old[5])<=Date.now())c.duration=sbSessionDuration(old);
+ const snapshot=row=>({clientId:String(row[1]),number:Number(row[2]),date:String(row[3]),time:String(row[4]),program:String(row[10]||'').replace(/^'/,''),level:String(row[11]||'').replace(/^'/,''),duration:sbSessionDuration(row)}),previous=snapshot(old),same=(a,b)=>Object.keys(previous).every(key=>String(a[key])===String(b[key]));
  if(same(c,previous))return String(old[0]);
  if(!p.expectedSession||!same(p.expectedSession,previous))throw new Error('This session changed on another device. Refresh before editing.');
  if(c.date!==String(old[3])&&start>Date.now()&&typeof sbCalendarDateBlocked==='function'&&sbCalendarDateBlocked(c.date))throw new Error('This day is dimmed. Undim it before moving the session.');
@@ -1641,4 +1644,42 @@ function checkSentCopySettings(){
  sbSentCopyOptions({});
  const status={enabled:Boolean(archive),archiveMailbox:archive,provider:'Existing Google delivery',sentFolderRuleRequired:true,emailsSent:0};
  console.log(JSON.stringify(status));return status;
+}
+
+/** Run once after deploying the one-hour booking rules. Safe to retry. */
+function standardizeUpcomingSessionsTo60Minutes(){
+ const lock=LockService.getScriptLock();
+ lock.waitLock(20000);
+ try{
+  const sheet=sbExamBook().getSheetByName('Sessions');
+  const updated=[],needsReview=[];
+  if(!sheet||sheet.getLastRow()<2)return {updated:0,needsReview};
+  const header=String(sheet.getRange(1,14).getValue()||'');
+  if(header&&header!=='Duration (minutes)')throw new Error('Check the Sessions duration column before running this update.');
+  const now=Date.now();
+  const appointments=sheet.getRange(2,1,sheet.getLastRow()-1,14).getValues()
+   .map((row,index)=>({row,index:index+2,start:Date.parse(row[5]),minutes:sbSessionDuration(row)}))
+   .filter(item=>item.row[0]&&item.row[7]!=='cancelled'&&Number.isFinite(item.start));
+  const candidates=appointments.filter(item=>item.start>now&&Number(item.row[13])!==60);
+  // Shorten first so extensions are checked against the actual remaining windows.
+  candidates.sort((a,b)=>b.minutes-a.minutes);
+  if(!header&&candidates.length)sheet.getRange(1,14).setValue('Duration (minutes)');
+  for(const item of candidates){
+   const currentEnd=item.start+item.minutes*60000;
+   const nextEnd=item.start+3600000;
+   const newOverlap=nextEnd>currentEnd&&appointments.some(other=>
+    other!==item&&other.start>=currentEnd&&other.start<nextEnd);
+   if(newOverlap||item.row[7]==='sending'){
+    needsReview.push({date:String(item.row[3]),time:String(item.row[4])});
+    continue;
+   }
+   sheet.getRange(item.index,14).setValue(60);
+   item.minutes=60;
+   updated.push(item.index);
+  }
+  SpreadsheetApp.flush();
+  const result={updated:updated.length,needsReview};
+  console.log(JSON.stringify(result));
+  return result;
+ }finally{lock.releaseLock();}
 }
