@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=first-steps-type-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=method-listening-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -456,7 +456,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening First Steps…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=first-steps-type-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=method-listening-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(!edition||signal.aborted)return;
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
       main.insertBefore(methodView.host,contentsArea);
@@ -465,7 +465,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
       const resourcePanel=el('div');
       const dismiss=button('Close resources');
       dismiss.onclick=()=>resources.close();
-      resources.addEventListener('close',()=>resourcePanel.replaceChildren());
+      resources.addEventListener('close',()=>{methodReader.stopCurrentListening();resourcePanel.replaceChildren();});
       resources.append(dismiss,resourcePanel);
       methodView.openResources=part=>{
        methodReader.renderResources(resourcePanel,part);

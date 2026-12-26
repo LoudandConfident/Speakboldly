@@ -1,8 +1,9 @@
+import {createMethodListening} from './method-listening.js?v=method-listening-1';
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
-import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=first-steps-type-1';
+import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=method-listening-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=first-steps-type-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=method-listening-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -16,6 +17,15 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  const completed=new Map();
  const expanded=new Set();
  let visibleLeaves=[];
+ let stopListening=null,listeningDialog=null;
+ function claimListening(stop){
+  if(stopListening&&stopListening!==stop)stopListening();
+  stopListening=stop;
+ }
+ function stopCurrentListening(){
+  stopListening?.();
+  stopListening=null;
+ }
  let current=edition.chapters[0];
  function register(leaf,stop){
   leaf=leaf.closest('.method-leaf')||leaf;
@@ -23,10 +33,11 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   cleanups.get(leaf).push(stop);
  }
  function pause(){
+  stopCurrentListening();
   for(const leaf of visibleLeaves)for(const stop of cleanups.get(leaf)||[])stop();
   visibleLeaves=[];
  }
- signal.addEventListener('abort',pause,{once:true});
+ signal.addEventListener('abort',()=>{pause();listeningDialog?.remove();},{once:true});
  function bullets(values,ordered=false){
   const list=el(ordered?'ol':'ul');
   list.append(...values.map(value=>el('li',value)));
@@ -169,40 +180,38 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   const title=el('h4',track.title+' · '+track.id);
   title.prepend(listeningIcon(doc),' ');
   audio.append(title);
-  if(track.recording&&item.book.loadMethodRecording){
-   const player=el('audio');player.controls=true;player.hidden=true;
-   const rate=el('select');rate.setAttribute('aria-label','Playback speed');
-   for(const speed of [.75,1,1.25])rate.add(new win.Option(speed+'×',speed,false,speed===1));
-   rate.onchange=()=>{player.playbackRate=Number(rate.value);};
-   const status=el('p');status.setAttribute('role','status');
-   const play=button('Load recording',async()=>{
-    play.disabled=true;
-    try{
-     if(!player.src){
-      const blob=await item.book.loadMethodRecording(track,()=>!signal.aborted&&leaf.isConnected&&!leaf.hidden);
-      if(!blob)return;
-      player.src=win.URL.createObjectURL(blob);
-     }
-     player.hidden=false;player.playbackRate=Number(rate.value);await player.play();
-     status.textContent='';
-    }catch{status.textContent='Recording unavailable. Try again later.';}
-    finally{play.disabled=false;}
-   });
-   const replay=button('Replay',()=>{if(player.src){player.currentTime=0;void player.play().catch(()=>{status.textContent='Tap play to retry.';});}});
-   audio.append(play,player,el('label','Playback speed'),rate,replay,status);
-   register(leaf,()=>player.pause());
-   signal.addEventListener('abort',()=>{if(player.src)win.URL.revokeObjectURL(player.src);},{once:true});
+  if(track.recordings&&item.book.loadMethodRecording){
+   const control=createMethodListening(doc,{el,button,track,load:item.book.loadMethodRecording,claim:claimListening});
+   audio.append(control.tools);
+   if(leaf.closest('.method-leaf'))register(leaf,control.stop);
   }else{
    audio.append(el('p','Recording pending · Your instructor can read this task aloud.','method-recording-pending'));
   }
+  if(track.script?.length)audio.append(fold('Read the listening script',dialogueText(track.script)));
   for(const [title,questions] of [['Before listening',track.before],['Listen for the main idea',track.gist],['Listen for details',track.detail],['After listening',track.follow]])audio.append(el('strong',title),bullets(questions));
-  if(track.script?.length&&track.recording)audio.append(fold('Transcript',...track.script.map(line=>el('p',line))));
   return audio;
  }
  function listeningTask(leaf,track,label){
-  const panel=fold(label,listen(leaf,track));
-  panel.firstElementChild.prepend(listeningIcon(doc),' ');
-  return panel;
+  const trigger=button(label,()=>{
+   if(!listeningDialog){
+    const dialog=el('dialog',null,'book-method-resources method-listening-dialog');
+    const close=button('Close listening',()=>dialog.close());
+    const content=el('div');
+    dialog.append(close,content);
+    dialog.addEventListener('close',()=>{stopCurrentListening();content.replaceChildren();});
+    (leaf.closest('.book-shell')||doc.body).append(dialog);
+    listeningDialog=dialog;
+   }
+   if(listeningDialog.open)return;
+   stopCurrentListening();
+   listeningDialog.setAttribute('aria-label',track.title+' listening');
+   listeningDialog.lastElementChild.replaceChildren(listen(listeningDialog,track));
+   listeningDialog.showModal();
+  });
+  trigger.classList.add('method-listening-link');
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.prepend(listeningIcon(doc),' ');
+  return trigger;
  }
  function visual(leaf,chapter){
   if(chapter.photo){
@@ -220,9 +229,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   const exchange=el('div',null,'method-exchange');
   for(const line of lines){
    const row=el('p');
-   const colon=line.indexOf(':');
-   if(colon<0)row.textContent=line;
-   else row.append(el('strong',line.slice(0,colon+1)),' ',el('em',line.slice(colon+1).trim()));
+   const speaker=line.match(/^[\p{L}][\p{L} .’'-]{0,23}:\s/u)?.[0];
+   if(!speaker)row.textContent=line;
+   else row.append(el('strong',speaker.trim()),' ',el('em',line.slice(speaker.length).trim()));
    exchange.append(row);
   }
   return exchange;
@@ -380,7 +389,10 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    if(activity.model)paragraphs(leaf,[activity.model]);
    const form=worksheet(leaf,activity.tasks,id);
    leaf.append(paired||index===3?fold('Open the exercises',form):form);
-  }else speaking(leaf,chapter,chapter.speaking[index-6],id,index===9,paired);
+  }else{
+   speaking(leaf,chapter,chapter.speaking[index-6],id,index===9,paired);
+   if(index===9&&chapter.tracks[3])leaf.append(listeningTask(leaf,chapter.tracks[3],'Listen to the sound model'));
+  }
   leaf.append(state);
  }
  function mount(host,kind){
@@ -478,7 +490,16 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }
   if(part==='audio'){
    const group=el('div');
-   for(const track of current.tracks)group.append(listen(group,track));
+   for(const track of current.tracks)group.append(listeningTask(group,track,track.title));
+   const credits=el('p');
+   const vctk=el('a','CSTR VCTK Corpus v0.92');
+   vctk.href='https://datashare.ed.ac.uk/handle/10283/3443';
+   const license=el('a','CC BY 4.0');
+   license.href='https://creativecommons.org/licenses/by/4.0/';
+   for(const link of [vctk,license]){link.target='_blank';link.rel='noopener noreferrer';}
+   credits.append('Synthesized model audio uses Piper voices Cori, VCTK, LJSpeech and John. VCTK source: ',vctk,
+    ' by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald (',license,'). Synthesized from the Speak Boldly scripts.');
+   group.append(fold('Voice credits',credits));
    container.append(group);
    return;
   }
@@ -522,5 +543,5 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   group.append(el('p',completed.size+' of '+written+' activities practised in this tab.'));
   container.append(group);
  }
- return {mount,renderResources,pause,currentUnit:()=>current.number};
+ return {mount,renderResources,pause,stopCurrentListening,currentUnit:()=>current.number};
 }

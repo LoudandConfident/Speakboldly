@@ -1556,3 +1556,20 @@
 @media(max-height:860px){
  .student-book .book-method-view .method-leaf .method-page-title {font-size:1.16em;margin:.24em 0 .36em}
 }
+
+.method-listening-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.42rem;margin:.35rem 0}
+.method-listening-controls label {display:grid;gap:.15rem;font-size:.82rem}
+.method-listening-controls select {min-height:32px;padding:.2rem .35rem;background:#fffef8;color:#193c32;border:1px solid #9da990;border-radius:.35em;font:inherit}
+.method-listening-controls audio {width:100%;max-width:32rem}
+.method-listening-controls p {flex:1 0 100%}
+.method-listening-controls [role="status"]:empty {display:none}
+
+.method-leaf .method-listening-link,.book-method-resources .method-listening-link {
+ display:flex;align-items:center;gap:.3em;margin:.15em 0;padding:0;border:0;background:none;
+ font:inherit;font-size:clamp(.85rem,1.06cqw,.94rem);font-weight:550;line-height:1.24;color:inherit;text-align:start;cursor:pointer;
+}
+.method-listening-link svg {width:1em;height:1em;flex:none}
+.method-listening-dialog .method-listen {border:0;padding:0}
+.method-listening-dialog .method-listen h4 {margin:.2rem 0 .5rem;font:650 1.05rem/1.3 Rubik,system-ui,sans-serif}
+.method-listening-dialog .method-exchange {margin:.42em 0}
+.method-listening-dialog .method-exchange p {margin:.24em 0}

@@ -23,7 +23,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  async function openFile(name,decryptionKey){
   const asset=new URL(name+'.enc',root);
-  if(name==='method-v2')asset.searchParams.set('v','first-steps-level-1');
+  if(name==='method-v2'||name.startsWith('method-listening/'))asset.searchParams.set('v','method-listening-1');
   if(name==='session-manifest')asset.searchParams.set('v','listening-1');
   if(name==='language-and-culture-manifest')asset.searchParams.set('v','chapter-audio-1');
   if(/^(?:session-(?:book|activity)|language-and-culture-book)$/.test(name))asset.searchParams.set('v','unified-type-1');
@@ -72,6 +72,14 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   const data=await openFile('method-v2',activeKey);
   return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
  }:null;
+ const loadMethodRecording=series.level===1?async (track,accent,selected)=>{
+  const suffix={'en-GB':'gb','en-US':'us'}[accent];
+  if(!suffix||!/^(?:[1-9]|1[0-2])\.\d{2}$/.test(track.id)||!track.recordings?.[accent]||!valid()||!selected())return null;
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const data=await openFile('method-listening/'+track.id+'-'+suffix,activeKey);
+  return valid()&&selected()?new win.Blob([data],{type:'audio/mpeg'}):null;
+ }:null;
  const loadGuide=reviewed?async selected=>{
   const activeKey=await key();
   if(!activeKey||!selected())return null;
@@ -86,6 +94,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,loadGuide,loadMethod,
+  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,loadGuide,loadMethod,loadMethodRecording,
    recordedAccents:track=>Object.keys(recordings[track]||{})}};
 }
