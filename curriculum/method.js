@@ -1,5 +1,5 @@
 export const grammarRoles={
- subject:'Subject',verb:'Verb',object:'Object',complement:'Complement',auxiliary:'Auxiliary',adjunct:'Time, place or manner'
+ subject:'Subject',verb:'Verb',object:'Object',complement:'Complement',auxiliary:'Auxiliary',negation:'Negative',adjunct:'Time, place or manner'
 };
 
 export const studentPages=[

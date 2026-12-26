@@ -1,13 +1,13 @@
-import {createMethodListening} from './method-listening.js?v=method-listening-click-1';
+import {createMethodListening} from './method-listening.js?v=chapter-workbooks-1';
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
-import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=method-listening-click-1';
+import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=method-listening-click-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=chapter-workbooks-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const chapterLabel=chapter=>'Unit '+chapter.number+' · '+chapter.title;
+const chapterLabel=chapter=>'Chapter '+chapter.number+' · '+chapter.title;
 
 export function createMethodReader(doc,item,{signal,presentation,stopAudio,onChapter,onPageChange}){
  const {el,button}=studioElements(doc);
@@ -17,7 +17,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  const completed=new Map();
  const expanded=new Set();
  let visibleLeaves=[];
- let stopListening=null,listeningDialog=null,playClickTimer;
+ let stopListening=null,listeningDialog=null,worksheetDialog=null,playClickTimer;
  const listeningAccents=new Map();
  function claimListening(stop){
   if(stopListening&&stopListening!==stop)stopListening();
@@ -39,7 +39,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   for(const leaf of visibleLeaves)for(const stop of cleanups.get(leaf)||[])stop();
   visibleLeaves=[];
  }
- signal.addEventListener('abort',()=>{pause();listeningDialog?.remove();},{once:true});
+ signal.addEventListener('abort',()=>{pause();listeningDialog?.remove();worksheetDialog?.remove();},{once:true});
  function bullets(values,ordered=false){
   const list=el(ordered?'ol':'ul');
   list.append(...values.map(value=>el('li',value)));
@@ -106,10 +106,27 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   form.append(check,retry,result);
   return form;
  }
+ function grammarBlock(role,value){
+  const block=el('span');
+  block.dataset.role=role;
+  block.append(el('small',grammarRoles[role]),el('strong',value));
+  return block;
+ }
  function grammar(leaf,chapter){
   const lab=el('div',null,'method-grammar');
   paragraphs(lab,[chapter.rule]);
-  if(chapter.structures)lab.append(definitionList(chapter.structures));
+  if(chapter.structures&&!chapter.grammarForms)lab.append(definitionList(chapter.structures));
+  if(chapter.grammarForms){
+   const forms=el('div',null,'method-grammar-forms');
+   for(const [index,[label,formula]] of chapter.grammarForms.entries()){
+    const row=el('section',null,'method-grammar-form');
+    const blocks=el('div',null,'method-sentence');
+    blocks.append(...chapter.pattern[index].map(([role,value])=>grammarBlock(role,value)));
+    row.append(el('h5',label),el('span',formula,'method-grammar-formula'),blocks);
+    forms.append(row);
+   }
+   lab.append(forms);
+  }
   if(chapter.pattern?.length){
    const cells=el('div',null,'method-sentence');
    cells.setAttribute('aria-live','polite');
@@ -411,7 +428,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   case 8:
    paragraphs(leaf,[chapter.expressionContext]);
    leaf.append(definitionList(chapter.expressions));
-   if(chapter.checkingDialogue)leaf.append(fold(chapter.number===1?'Read the conversation at the desk':'Read the second conversation',stepDialogue(leaf,chapter.checkingDialogue)));
+   if(chapter.checkingDialogue)leaf.append(fold('Read the second conversation',stepDialogue(leaf,chapter.checkingDialogue)));
    if(chapter.badgeDemo){
     const demo=badgeCorrection(doc,{el,button,...chapter.badgeDemo});
     register(leaf,demo.stop);
@@ -419,7 +436,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    }
    leaf.append(fold('Culture Corner · Outside the curriculum',el('p',chapter.culture)));
    break;
-  case 9: speaking(leaf,chapter,chapter.mission,null,false,true);preparation(leaf,chapter);
+  case 9: speaking(leaf,chapter,chapter.mission,null,false,!chapter.grammarForms);preparation(leaf,chapter);
   }
  }
  function activityPart(leaf,chapter,index,paired){
@@ -429,10 +446,39 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   if(index<6){
    const activity=chapter.written[index];
    paragraphs(leaf,activity.reading||[]);
-   if(activity.track!==undefined)leaf.append(listen(leaf,chapter.tracks[activity.track]));
+   if(activity.track!==undefined)leaf.append(listeningTask(leaf,chapter.tracks[activity.track],chapter.tracks[activity.track].title));
    if(activity.model)paragraphs(leaf,[activity.model]);
    const form=worksheet(leaf,activity.tasks,id);
-   leaf.append(paired||index===3?fold('Open the exercises',form):form);
+   if(chapter.grammarForms){
+    if(activity.wordBank)leaf.append(el('p',activity.wordBank.join('  ·  '),'method-exercise-bank'));
+    const exercises=el('ol',null,'method-exercise-preview');
+    for(const task of activity.tasks){
+     const question=el('li',task.prompt);
+     if(task.options&&!activity.wordBank){
+      question.append(el('span',task.options.join('  /  '),'method-exercise-options'));
+     }else if(!task.options){
+      const line=el('span',null,task.answer?'method-answer-line':'method-answer-line method-answer-line-long');
+      line.setAttribute('aria-hidden','true');
+      question.append(line);
+     }
+     exercises.append(question);
+    }
+    leaf.append(exercises);
+    const open=button('Do these exercises',()=>{
+     if(!worksheetDialog){
+      const dialog=el('dialog',null,'book-method-resources method-workbook-dialog');
+      dialog.append(button('Back to the page',()=>dialog.close()),el('div'));
+      dialog.addEventListener('close',()=>dialog.lastElementChild.replaceChildren());
+      (leaf.closest('.book-shell')||doc.body).append(dialog);
+      worksheetDialog=dialog;
+     }
+     worksheetDialog.setAttribute('aria-label','Chapter '+chapter.number+' exercises');
+     worksheetDialog.lastElementChild.replaceChildren(form);
+     worksheetDialog.showModal();
+    });
+    open.setAttribute('aria-haspopup','dialog');
+    leaf.append(open);
+   }else leaf.append(paired||index===3?fold('Open the exercises',form):form);
   }else{
    speaking(leaf,chapter,chapter.speaking[index-6],id,index===9,paired);
    if(index===9&&chapter.tracks[3])leaf.append(listeningTask(leaf,chapter.tracks[3],'Listen to the sound model'));
@@ -461,8 +507,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     const title=chapter.review&&!activeBook?revisionSections[partNumber]:page.title;
     leaf.dataset.bookStep=title;
     leaf.dataset.methodChapter=chapter.number;
+    if(chapter.grammarForms)leaf.classList.add('method-editorial-chapter');
     const folio=el('p',null,'method-page-meta');
-    folio.append(el('span','Unit '+String(chapter.number).padStart(2,'0')),el('span','Page '+(index+1)+' / '+layout.length));
+    folio.append(el('span','Chapter '+String(chapter.number).padStart(2,'0')),el('span','Page '+(index+1)+' / '+layout.length));
     leaf.append(folio,el('h3',title,'method-page-title'));
     if(page.art)pageArt(leaf,page.art);
     for(const [lessonStep,partTitle] of page.parts){
@@ -479,6 +526,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      if(activeBook)activityPart(block,chapter,step,page.parts.length>1);else addStudentPart(block,chapter,step);
      legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pages.length+1);
     }
+    if(page.game)leaf.append(fold(page.game.title,el('p',page.game.prompt)));
     pagePractice(leaf,practice[index]);
     pages.push(leaf);
    }
@@ -558,7 +606,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   const group=el('div',null,'method-resources');
   if(edition.level===1){
    const sources=el('ul');
-   for(const [label,id] of [...unitPhotoCredits,...(edition.photoCredits||[]).map(photo=>['Unit '+photo.unit+' · '+photo.book,photo.id])]){
+   for(const [label,id] of [...unitPhotoCredits,...(edition.photoCredits||[]).map(photo=>['Chapter '+photo.unit+' · '+photo.book,photo.id])]){
     const link=el('a',label);
     link.href='https://www.pexels.com/photo/'+id+'/';
     link.target='_blank';

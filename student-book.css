@@ -1424,8 +1424,32 @@
 .method-listen {border-left:2px solid #779073;padding-inline-start:.6em}
 .method-listen h4 svg {width:1em;height:1em;vertical-align:middle}
 .method-sentence,.method-word-bank {display:flex;flex-wrap:wrap;gap:.25em;margin:.35em 0}
-.method-sentence span {display:grid;padding:.25em .45em;border-radius:.4em;background:#e6eee2}
-.method-sentence [data-role="verb"] {background:#f4e8c8}
+.method-sentence span {
+ display:grid;padding:.25em .48em;border:1px solid var(--role-border,#c8d1cb);
+ border-radius:4px;background:var(--role-fill,#eff2ee);color:#233931
+}
+.method-sentence [data-role="subject"] {--role-fill:#dfece2;--role-border:#9dbda9}
+.method-sentence [data-role="verb"],.method-sentence [data-role="auxiliary"] {--role-fill:#f9e8bc;--role-border:#d4ae61}
+.method-sentence [data-role="object"] {--role-fill:#dfeafa;--role-border:#9bb5d4}
+.method-sentence [data-role="complement"] {--role-fill:#eee7f5;--role-border:#bdacd2}
+.method-sentence [data-role="negation"] {--role-fill:#fae0da;--role-border:#d1a29a}
+.method-grammar-forms {display:grid;gap:.3em;margin:.55em 0}
+.method-grammar-form {border-top:1px solid #d1ded4;padding-top:.28em}
+.method-grammar-form h5 {display:inline;font-size:.86em;margin:0 .5em 0 0;font-weight:650}
+.method-grammar-formula {font-size:.76em;font-style:italic}
+.method-grammar-form .method-sentence {margin:.22em 0 .12em}
+.method-editorial-chapter .method-page-practice {margin-top:.75em}
+.method-editorial-chapter .method-part > ol > li + li,
+.method-editorial-chapter .method-part > ul > li + li {margin-top:.35em}
+@media(min-width:1050px) and (min-height:875px) {
+ .method-editorial-chapter .method-part {margin-block:.65em;padding-top:.6em}
+ .method-editorial-chapter .method-part > p {line-height:1.5;margin-block:.5em}
+ .method-editorial-chapter .method-page-art-large {height:175px}
+ .method-editorial-chapter .method-page-art:not(.method-page-art-large) {height:145px}
+ .method-editorial-chapter .method-document {padding:.65em .75em}
+ .method-editorial-chapter .method-page-practice {padding:.55em .7em}
+}
+
 
 .book-method-view:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
 .book-method-view .book-flow-scroll {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297),660px)}
@@ -1584,3 +1608,18 @@
 .method-listening-link[aria-pressed="true"]::before {content:"";width:.58em;height:.72em;border-inline:2px solid;box-sizing:border-box}
 .method-listening-quick {width:100%}
 .method-listening-quick audio {width:100%;max-width:32rem}
+
+.method-exercise-bank {padding:.36em .55em;border:1px solid #bfcabd;background:#f4f3e9;font-weight:550}
+.method-exercise-options {display:block;margin-top:.11em;font-style:italic;color:#36584a}
+.method-answer-line {display:block;min-height:.9em;border-bottom:1px solid #bfcabd}
+.method-answer-line-long {height:4.7em;background:repeating-linear-gradient(transparent 0 calc(1.56em - 1px),#d2dcd3 calc(1.56em - 1px) 1.56em)}
+
+@media(max-width:520px) {
+ .method-editorial-chapter:has(.method-grammar-forms) .method-part {margin-block:.22em;padding-block-start:.24em}
+ .method-editorial-chapter:has(.method-grammar-forms) .method-page-practice {margin-top:.22em;padding:.3em .45em}
+ .method-editorial-chapter:has(.method-grammar-forms) .method-part-title {margin-bottom:.2em}
+ .method-editorial-chapter .method-grammar-forms {gap:.12em;margin:.25em 0 .35em}
+ .method-editorial-chapter .method-grammar-form {padding-top:.13em}
+ .method-editorial-chapter .method-grammar-form .method-sentence {margin:.13em 0 .07em}
+ .method-editorial-chapter .method-grammar-form .method-sentence span {padding:.16em .4em}
+}
