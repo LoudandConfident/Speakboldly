@@ -1410,7 +1410,7 @@
 .book-method-view {min-width:0;align-self:stretch;width:100%}
 .book-method-notice:empty {display:none}
 .method-leaf {font-family:Rubik,system-ui,sans-serif;overflow-wrap:anywhere}
-.method-leaf p,.method-leaf li,.method-leaf label,.method-leaf summary {font-size:clamp(.73rem,1.35cqw,1rem);line-height:1.35}
+.method-leaf p,.method-leaf li,.method-leaf label,.method-leaf summary {font-size:clamp(.85rem,1.06cqw,.94rem);line-height:1.29}
 .method-leaf h3,.method-leaf h4 {margin:.45em 0}
 .method-leaf p,.method-leaf ul,.method-leaf ol {margin:.35em 0}
 .method-leaf ul,.method-leaf ol {padding-inline-start:1.2em}
@@ -1447,3 +1447,38 @@
 .book-method-resources::backdrop {background:#193c3288}
 .book-method-resources summary {cursor:pointer}
 .book-method-resources button {margin-bottom:.6rem}
+
+.method-leaf .method-part {margin-block:.44em;padding-block-start:.4em;border-top:1px solid #cad8c9}
+.student-book .book-method-view .method-leaf .method-part-title {margin:0 0 .36em;font-size:.95em;text-decoration:none}
+.method-part-number {display:inline-block;margin-inline-end:.25em;padding:.06em .32em;border-radius:.26em;background:#e4ebd8;font-variant-numeric:tabular-nums}
+.method-leaf .method-definitions {display:grid;grid-template-columns:minmax(5.25em,30%) minmax(0,1fr);gap:.24em .48em;margin:.45em 0;font-size:.88em;line-height:1.32}
+.method-definitions dt {font-weight:650}
+.method-definitions dd {margin:0}
+.method-exchange {padding:.35em .55em;background:#f0f4ea;border-radius:.35em}
+.method-game-label {display:inline-block;padding:.12em .5em;border-radius:.18em;background:#f3e6bf;font-size:.78em}
+.method-leaf details > summary {font-weight:550;cursor:pointer}
+.method-leaf .method-badge-scene {padding:.35em}
+.method-leaf .method-badge-person {width:4em}
+.method-leaf .method-visual-options {display:flex;flex-wrap:wrap;gap:0 .6em}
+.method-leaf .method-worksheet label {display:grid;gap:.12em}
+.method-leaf .method-worksheet textarea {resize:vertical}
+.method-leaf summary svg {width:1em;height:1em;vertical-align:-.12em}
+
+@media(max-height:860px){
+ .student-book .book-method-view .book-flow-chapter-title {display:none}
+ .student-book .book-method-view .method-leaf {padding:12px}
+ .method-leaf .method-badge-person i {width:1.5em}
+ .method-leaf .method-badge-person {padding:.23em}
+ .method-leaf .method-part {margin-block:.3em;padding-block-start:.3em}
+ .method-leaf .method-exchange p {margin:.15em 0}
+}
+@media(max-width:899px) and (max-height:860px){
+ .student-book .book-method-view .book-page-steps {display:none}
+ .student-book .book-method-view .book-flow-footer {margin-bottom:3px}
+}
+
+@media(max-height:860px){
+ .method-leaf .method-definitions {font-size:.84em;line-height:1.25}
+ .method-leaf p,.method-leaf li,.method-leaf summary {line-height:1.24}
+ .method-leaf details {margin-block:.15em}
+}

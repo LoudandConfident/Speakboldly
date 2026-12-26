@@ -1,11 +1,11 @@
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activitySections,grammarRoles,revisionSections,teachingSections} from './method.js';
+import {activityPages,grammarRoles,revisionSections,studentPages} from './method.js?v=six-page-units-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const chapterLabel=chapter=>'Chapter '+chapter.number+' · '+chapter.title;
+const chapterLabel=chapter=>'Unit '+chapter.number+' · '+chapter.title;
 
 export function createMethodReader(doc,item,{signal,presentation,stopAudio,onChapter,onPageChange}){
  const {el,button}=studioElements(doc);
@@ -17,6 +17,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  let visibleLeaves=[];
  let current=edition.chapters[0];
  function register(leaf,stop){
+  leaf=leaf.closest('.method-leaf')||leaf;
   if(!cleanups.has(leaf))cleanups.set(leaf,[]);
   cleanups.get(leaf).push(stop);
  }
@@ -59,6 +60,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   check.type='submit';
   const retry=button('Try again',()=>{
    for(const {input,feedback} of fields){input.value='';feedback.textContent='';}
+   result.textContent='';
    fields[0]?.input.focus();
   });
   const result=el('p');result.setAttribute('role','status');
@@ -82,6 +84,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  function grammar(leaf,chapter){
   const lab=el('div',null,'method-grammar');
   paragraphs(lab,[chapter.rule]);
+  if(chapter.structures)lab.append(definitionList(chapter.structures));
   if(chapter.pattern?.length){
    const cells=el('div',null,'method-sentence');
    cells.setAttribute('aria-live','polite');
@@ -98,7 +101,8 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    }
    const change=button('Change sentence form',()=>{example=(example+1)%chapter.pattern.length;show();});
    show();
-   lab.append(cells,change);
+   const builder=el('div');
+   builder.append(cells,change);
    const tokenSet=chapter.pattern[0].map(([,value],index)=>({value,index}));
    const controls=el('div',null,'method-word-bank');
    const arrangement=el('p'),status=el('p');status.setAttribute('role','status');
@@ -113,13 +117,18 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     arrangement.textContent=selected.map(index=>tokenSet[index].value).join(' ');
    }
    draw();
-   lab.append(el('h4','Rebuild the model'),controls,arrangement,button('Check the order',()=>{
+   builder.append(el('h4','Rebuild the model'),controls,arrangement,button('Check the order',()=>{
     status.textContent=selected.length===tokenSet.length&&selected.every((value,index)=>value===index)?'Correct. Say the model aloud, then change one detail.':'Check the order of the words. Look at the coloured roles above.';
    }),button('Reset the words',()=>{cycle++;selected=[];status.textContent='';draw();}),status);
+   lab.append(fold('Try the animated sentence builder',builder));
   }
   if(chapter.edit)lab.append(fold('Common mistake',el('p',chapter.edit.before),el('p',chapter.edit.after),el('p',chapter.edit.why)));
-  lab.append(fold('Practise the grammar',worksheet(leaf,chapter.written[1].tasks)));
   return lab;
+ }
+ function definitionList(entries){
+  const list=el('dl',null,'method-definitions');
+  for(const [term,meaning] of entries)list.append(el('dt',term),el('dd',meaning));
+  return list;
  }
  function listen(leaf,track){
   const audio=el('section',null,'method-listen');
@@ -155,6 +164,11 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   for(const [title,questions] of [['Before listening',track.before],['Listen for the main idea',track.gist],['Listen for details',track.detail],['After listening',track.follow]])audio.append(el('strong',title),bullets(questions));
   if(track.script?.length&&track.recording)audio.append(fold('Transcript',...track.script.map(line=>el('p',line))));
   return audio;
+ }
+ function listeningTask(leaf,track,label){
+  const panel=fold(label,listen(leaf,track));
+  panel.firstElementChild.prepend(listeningIcon(doc),' ');
+  return panel;
  }
  function visual(leaf,chapter){
   if(chapter.photo){
@@ -214,7 +228,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   });
   leaf.append(fold('Prepare for Your Next Chapter',...rows.map(([label,values])=>fold(label,bullets(values))),download));
  }
- function addStudentPage(leaf,chapter,index){
+ function addStudentPart(leaf,chapter,index){
   if(chapter.review){
    const exercise=chapter.reviewSequences[index];
    paragraphs(leaf,exercise.intro||[]);
@@ -228,34 +242,41 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   case 0:
    paragraphs(leaf,[chapter.scene,'I can '+chapter.goal+'.']);
    visual(leaf,chapter);
-   section(leaf,'Warm up',bullets(chapter.warmup));
+   paragraphs(leaf,chapter.warmup);
    break;
-  case 1: leaf.append(listen(leaf,chapter.tracks[0]));break;
+  case 1:
+   const exchange=el('div',null,'method-exchange');
+   paragraphs(exchange,chapter.greetingModel);
+   leaf.append(exchange,listeningTask(leaf,chapter.tracks[0],'At the sign-in desk'));
+   break;
   case 2:
    paragraphs(leaf,[chapter.wordContext]);
-   for(const entry of chapter.words)leaf.append(fold(entry.term+(entry.ipa?' · '+entry.ipa:''),el('p',entry.definition),el('p',entry.example)));
+   leaf.append(definitionList(chapter.words.map(entry=>[entry.term,entry.definition])));
    leaf.append(fold('Use it',worksheet(leaf,chapter.written[0].tasks)));
-   if(chapter.tracks[2])leaf.append(fold('Extra listening',listen(leaf,chapter.tracks[2])));
+   if(chapter.tracks[2])leaf.append(listeningTask(leaf,chapter.tracks[2],'Extra listening'));
    break;
   case 3: leaf.append(grammar(leaf,chapter));break;
-  case 4: leaf.append(worksheet(leaf,chapter.guided));break;
+  case 4:
+   paragraphs(leaf,chapter.questionModel);
+   leaf.append(fold('Check your questions',worksheet(leaf,chapter.guided)));
+   break;
   case 5: game(leaf,chapter);break;
   case 6:
    paragraphs(leaf,chapter.reading.paragraphs);
-   leaf.append(worksheet(leaf,chapter.reading.tasks),fold('Listen to the reading',listen(leaf,chapter.tracks[1])));
+   leaf.append(fold('Check the reading',worksheet(leaf,chapter.reading.tasks)),listeningTask(leaf,chapter.tracks[1],'Listen to the reading'));
    break;
   case 7:
    paragraphs(leaf,[chapter.pronunciation.point,chapter.pronunciation.model,chapter.pronunciation.try]);
-   if(chapter.tracks[3])leaf.append(fold('Listen to the letters',listen(leaf,chapter.tracks[3])));
+   if(chapter.tracks[3])leaf.append(listeningTask(leaf,chapter.tracks[3],'Listen to the letters'));
    break;
   case 8:
-   for(const note of chapter.tips)section(leaf,note.title,el('p',note.body));
-   section(leaf,'Culture Corner',el('p',chapter.culture));
+   paragraphs(leaf,[chapter.expressionContext]);
+   leaf.append(definitionList(chapter.expressions),fold('Culture Corner · Outside the curriculum',el('p',chapter.culture)));
    break;
-  case 9: speaking(leaf,chapter,chapter.speaking[2]);preparation(leaf,chapter);
+  case 9: speaking(leaf,chapter,chapter.mission);preparation(leaf,chapter);
   }
  }
- function activityPage(leaf,chapter,index){
+ function activityPart(leaf,chapter,index,paired){
   const id=chapter.number+'-'+index;
   const state=el('p');state.dataset.methodComplete='1';state.setAttribute('role','status');
   if(completed.has(id))state.textContent='Practised in this reading tab.';
@@ -263,41 +284,62 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const activity=chapter.written[index];
    paragraphs(leaf,activity.reading||[]);
    if(activity.track!==undefined)leaf.append(listen(leaf,chapter.tracks[activity.track]));
-   leaf.append(worksheet(leaf,activity.tasks,id));
+   if(activity.model)paragraphs(leaf,[activity.model]);
+   const form=worksheet(leaf,activity.tasks,id);
+   leaf.append(paired||index===3?fold('Open the exercises',form):form);
   }else speaking(leaf,chapter,chapter.speaking[index-6],id,index===9);
   leaf.append(state);
  }
  function mount(host,kind){
   const activeBook=kind==='activity';
   const chapters=el('ul',null,activeBook?'book-activity-chapters':'book-method-chapters');
-  const cover=el('article',null,'book-edition-page method-leaf');
-  cover.dataset.bookPageKey=edition.version+'-'+kind+'-cover';
-  cover.append(el('p','Speak Boldly · '+item.book.series.band,'book-edition-kicker'),el('h3',item.title),el('p',activeBook?'Activity Book':'Student Book'),el('p','View '+(activeBook?'your practice activities':'your chapter lessons')+' from the chapter menu.'));
-  const pages=[cover],sections=[{page:1,title:'Start of book'}];
+  const pages=[],sections=[],legacyKeys=new Map();
+  const chapterByNumber=new Map(edition.chapters.map(chapter=>[chapter.number,chapter]));
   for(const chapter of edition.chapters){
-   sections.push({page:pages.length+1,title:chapterLabel(chapter)});
-   const headings=activeBook?activitySections:chapter.review?revisionSections:teachingSections;
-   for(const [index,title] of headings.entries()){
+   const start=pages.length+1;
+   sections.push({page:start,title:chapterLabel(chapter)});
+   const layout=activeBook?activityPages:studentPages;
+   let partNumber=0;
+   for(const [index,page] of layout.entries()){
     const leaf=el('article',null,activeBook?'book-activity-page method-leaf':'book-edition-page method-leaf');
-    leaf.dataset.bookPageKey=edition.version+'-'+kind+'-'+chapter.number+'-'+(index+1);
+    leaf.dataset.bookPageKey=edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1);
+    const title=chapter.review&&!activeBook?revisionSections[partNumber]:page.title;
     leaf.dataset.bookStep=title;
     leaf.dataset.methodChapter=chapter.number;
-    leaf.append(el('p',chapterLabel(chapter),'book-edition-kicker'),el('h3',String(index+1).padStart(2,'0')+' · '+title));
-    if(activeBook)activityPage(leaf,chapter,index);else addStudentPage(leaf,chapter,index);
+    leaf.append(el('p','Unit '+chapter.number+' · '+(index+1)+' / '+layout.length,'book-edition-kicker'),el('h3',title,'method-page-title'));
+    for(const [lessonStep,partTitle] of page.parts){
+     const review=chapter.review&&!activeBook;
+     const step=review?partNumber:lessonStep;
+     const title=review?revisionSections[step]:partTitle;
+     const block=el('section',null,'method-part');
+     block.dataset.methodPart=String(++partNumber);
+     const heading=el('h4',null,'method-part-title');
+     heading.append(el('span',String(partNumber).padStart(2,'0'),'method-part-number'),doc.createTextNode(' '+title));
+     block.append(heading);
+     if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
+     leaf.append(block);
+     if(activeBook)activityPart(block,chapter,step,page.parts.length>1);else addStudentPart(block,chapter,step);
+     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pages.length+1);
+    }
     pages.push(leaf);
    }
   }
   const byKey=new Map(pages.map((node,index)=>[node.dataset.bookPageKey,index+1]));
-  const mapping={key:page=>pages[page-1]?.dataset.bookPageKey,fromKey:key=>byKey.get(key),fromSource:page=>sections[page]?.page||1,toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0};
+  const mapping={
+   key:page=>pages[page-1]?.dataset.bookPageKey,
+   fromKey:key=>byKey.get(key)||legacyKeys.get(key),
+   fromSource:unit=>sections.find(section=>pages[section.page-1].dataset.methodChapter===String(unit))?.page||1,
+   toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0
+  };
   let activePage=1;
   const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,
-   initialPage:byKey.get(presentation?.initialKey(kind))||2,
+   initialPage:mapping.fromKey(presentation?.initialKey(kind))||1,
    onChange(page,visible){
     activePage=page;
     pause();
     stopAudio();
     visibleLeaves=visible.map(number=>pages[number-1]);
-    current=edition.chapters[(mapping.toSource(page)||1)-1];
+    current=chapterByNumber.get(mapping.toSource(page))||edition.chapters[0];
     onPageChange(kind,page,visible,current.number);
    }
   });
@@ -306,7 +348,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    link.className='book-chapter-link';row.append(link);chapters.append(row);
   }
   for(const [index,leaf] of pages.entries())presentation?.decoratePage(kind,index+1,leaf);
-  return {shell:host,chapters,show(){presentation?.onNavigation(kind,flow.goTo,mapping);current=edition.chapters[(mapping.toSource(activePage)||1)-1];flow.restore();},dismiss:pause};
+  return {shell:host,chapters,show(){presentation?.onNavigation(kind,flow.goTo,mapping);current=chapterByNumber.get(mapping.toSource(activePage))||edition.chapters[0];flow.restore();},dismiss:pause};
  }
  function renderResources(container,part){
   if(part==='audio'){
@@ -335,6 +377,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   list('Irregular verbs · V1 / V2 / V3',resources.irregular);
   list('Speaking revision',edition.chapters.map(chapter=>chapter.speaking[2].prompt));
   list('Self-assessment',resources.selfAssessment);
+  group.append(fold('More ways to check politely',definitionList(current.tips.map(note=>[note.title,note.body]))));
   group.append(fold('Listening transcript index',...edition.chapters.map(chapter=>fold(chapterLabel(chapter),...chapter.tracks.map(track=>el('p',track.id+' · '+track.title)),))));
   if(presentation){
    group.append(fold('Activity Book answer key',...edition.chapters.map(chapter=>fold(chapterLabel(chapter),...chapter.written.flatMap(activity=>activity.tasks.map(task=>el('p',task.prompt+' '+(task.answer?.join(' / ')||'Open response.')+' '+task.model)))))));
