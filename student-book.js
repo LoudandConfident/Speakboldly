@@ -19,21 +19,26 @@ export function bookResourcePages(item){
  return first>0&&last>=first?{first,last}:null;
 }
 
-let styleRequest,fontRequest;
-async function loadReaderFont(doc){
+let styleRequest;
+const fontRequests=new Map();
+async function loadReaderFont(doc,style='normal'){
+ if([...doc.fonts].some(face=>face.family==='Rubik'&&face.style===style&&face.status==='loaded'))return;
  try{
-  fontRequest ||= fetch(new URL('./fonts/rubik-latin-variable.woff2',import.meta.url)).then(response=>{
-   if(!response.ok)throw Error('The book font could not load.');
-   return response.arrayBuffer();
-  }).catch(error=>{fontRequest=null;throw error;});
-  const bytes=await fontRequest;
-  const font=new doc.defaultView.FontFace('Rubik',bytes,{weight:'300 900'});
+  if(!fontRequests.has(style)){
+   const filename=style==='italic'?'rubik-latin-italic-variable.woff2':'rubik-latin-variable.woff2';
+   fontRequests.set(style,fetch(new URL('./fonts/'+filename,import.meta.url)).then(response=>{
+    if(!response.ok)throw Error('The book font could not load.');
+    return response.arrayBuffer();
+   }).catch(error=>{fontRequests.delete(style);throw error;}));
+  }
+  const bytes=await fontRequests.get(style);
+  const font=new doc.defaultView.FontFace('Rubik',bytes,{weight:'300 900',style});
   doc.fonts.add(await font.load());
  }catch{/* The reader can use the browser's system font if the branded font is unavailable. */}
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=first-steps-level-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=first-steps-type-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -451,7 +456,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening First Steps…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=first-steps-level-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=first-steps-type-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(!edition||signal.aborted)return;
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
       main.insertBefore(methodView.host,contentsArea);
@@ -472,6 +477,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
        onPageChange:(kind,page,pages)=>{if(methodActive&&kind===methodKind)presentation?.onPageChange(kind,page,pages);}
       });
      }
+     void loadReaderFont(doc,'italic');
      methodActive=true;
      chapter.textContent='Return to PDF book';
      chapter.setAttribute('aria-pressed','true');

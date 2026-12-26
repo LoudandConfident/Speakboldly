@@ -1498,7 +1498,6 @@
 .method-leaf .method-page-practice {margin-top:.42em;padding:.35em .54em;border-top:1px solid #bfcabd;background:#f3f5eb}
 .method-page-practice > strong {font-size:.83em}
 .method-leaf .method-page-practice p {margin:.12em 0;line-height:1.25}
-.method-practice-example {font-style:italic}
 .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
  padding:17px 18px;
 }
@@ -1506,7 +1505,6 @@
  .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
   padding:10px 12px;
  }
- .student-book .book-method-view .method-leaf .book-edition-kicker {font-size:.83em;line-height:1.15}
  .student-book .book-method-view .method-leaf .method-page-title {margin:.28em 0 .36em}
  .method-leaf .method-page-art {height:75px}
  .method-leaf .method-page-art-large {height:102px}
@@ -1527,4 +1525,34 @@
 
 @media(max-width:380px) and (max-height:860px){
  .method-leaf[data-method-chapter]:not([data-method-chapter="1"]) .method-page-art-large {height:78px}
+}
+
+/* One type family connects the lesson photography and the workshop documents. */
+.student-book .book-method-view .method-leaf .method-page-meta {
+ display:flex;justify-content:space-between;align-items:baseline;gap:.75em;margin:0;
+ color:#3d5e51;font-size:.69em;font-weight:650;line-height:1.25;letter-spacing:.11em;text-transform:uppercase;
+}
+.method-page-meta span:last-child {font-weight:500;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.student-book .book-method-view .method-leaf .method-page-title {
+ margin:.3em 0 .46em;font-size:1.27em;font-weight:650;line-height:1.08;
+ letter-spacing:-.025em;text-align:start;text-decoration:none;text-wrap:balance;
+}
+.student-book .book-method-view .method-leaf .method-part-title {font-weight:650;line-height:1.22}
+.method-leaf .method-part-number {
+ padding:0;margin-inline-end:.33em;border:0;border-radius:0;background:none;
+ color:#44685a;font-size:.81em;letter-spacing:.055em;
+}
+.method-leaf .method-definitions dt,.method-leaf .method-greeting-caption strong,.method-leaf .method-exchange strong {
+ font-weight:650;
+}
+.method-leaf .method-document figcaption,.method-leaf .method-sentence small {
+ text-transform:uppercase;letter-spacing:.075em;font-weight:650;
+}
+.method-leaf .method-sentence small {font-size:.66em;color:#3d5e51}
+.method-leaf .method-greeting-caption em,.method-leaf .method-exchange em,.method-leaf .method-page-practice em {
+ color:#304c40;
+}
+.method-leaf .method-page-practice > strong {font-weight:650}
+@media(max-height:860px){
+ .student-book .book-method-view .method-leaf .method-page-title {font-size:1.16em;margin:.24em 0 .36em}
 }

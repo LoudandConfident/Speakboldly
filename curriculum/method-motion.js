@@ -24,7 +24,7 @@ export function dialoguePlayer(doc,{el,button,dialogue}){
   const line=dialogue[index];
   const colon=line.indexOf(':');
   if(colon<0)caption.textContent=line;
-  else caption.replaceChildren(el('strong',line.slice(0,colon+1)),doc.createTextNode(line.slice(colon+1)));
+  else caption.replaceChildren(el('strong',line.slice(0,colon+1)),' ',el('em',line.slice(colon+1).trim()));
   count.textContent=(index+1)+' / '+dialogue.length;
   previous.disabled=index===0;
   next.textContent=index===dialogue.length-1?'Replay dialogue':'Next line';
