@@ -23,9 +23,9 @@ function sbDriveFoldersHandleEvent(event){
   if(p.action==='savePortalAccess'){sbRequireClientConnection(p);const m=String(p.item.id).match(/^drive-folder:(library):([\w-]{10,200})$/);if(!m||typeof p.item.enabled!=='boolean')throw Error('Practice Zone uses its monthly password; choose a library file to change individual access.');const {item}=sbDriveFind(m[2],m[1]),key='SB_DRIVE_DIM_'+m[1]+'_'+m[2],props=PropertiesService.getScriptProperties();if(p.item.enabled)props.deleteProperty(key);else props.setProperty(key,'true');return json({ok:true,item:{...p.item,title:item.title,url:'',enabled:p.item.enabled}});}
   const owner=p.action==='listPortalAccess';if(owner)sbRequireClientConnection(p);
   const original=sbPortalItems(sbExamBook()),dynamic=sbDriveCatalog(),ids=new Set(dynamic.map(x=>x.driveFileId));
-  // Prefer the folder-backed copy of a registered Drive file, retaining its explicit dim setting.
+  // Practice files use folder sign-in. Library files can retain per-file settings.
   const registered=new Map();for(const item of original){const id=String(item.url||'').match(/drive\.google\.com\/file\/d\/([\w-]+)/)?.[1];if(id)registered.set(id,item);}
-  const extra=dynamic.map(item=>({...item,enabled:item.enabled&&(registered.get(item.driveFileId)||{}).enabled!==false}));
+  const extra=dynamic.map(item=>({...item,enabled:item.driveFolder==='practice'||(item.enabled&&(registered.get(item.driveFileId)||{}).enabled!==false)}));
   const items=original.filter(item=>!ids.has(String(item.url||'').match(/drive\.google\.com\/file\/d\/([\w-]+)/)?.[1])).concat(extra);
   if(owner)return json({ok:true,items,driveFolders:{enabled:true,maxBytes:SB_DRIVE_MAX}});
   return json({ok:true,passwordFreeFiles:true,hubAccess:sbHubSnapshot(false),items:items.map(item=>{
@@ -42,7 +42,7 @@ function sbDriveCatalog(){
  function walk(folder,kind,path,depth){if(depth>6)throw Error('Use no more than six nested material folders.');
   const files=folder.getFiles();while(files.hasNext()){const f=files.next();if(++scanned>1000)throw Error('The materials folders exceed 1,000 files. Please organise a smaller active collection.');if(f.isTrashed()||!sbDriveMime(f.getMimeType()))continue;
    const title=sbDriveTitle(kind,path,f.getName(),f.getMimeType());if(!title)continue;
-   items.push({id:'drive-folder:'+kind+':'+f.getId(),section:kind==='practice'?'exercises':'levels',title,url:'',enabled:settings['SB_DRIVE_DIM_'+kind+'_'+f.getId()]!=='true',driveFolder:kind,driveFileId:f.getId(),sourceName:f.getName(),mimeType:f.getMimeType(),size:f.getSize(),folderPath:path.join(' / ')});
+   items.push({id:'drive-folder:'+kind+':'+f.getId(),section:kind==='practice'?'exercises':'levels',title,url:'',enabled:kind==='practice'||settings['SB_DRIVE_DIM_'+kind+'_'+f.getId()]!=='true',driveFolder:kind,driveFileId:f.getId(),sourceName:f.getName(),mimeType:f.getMimeType(),size:f.getSize(),folderPath:path.join(' / ')});
   }
   const children=folder.getFolders();while(children.hasNext()){const child=children.next();if(!child.isTrashed())walk(child,kind,path.concat(child.getName()),depth+1);}
  }
@@ -74,9 +74,11 @@ function sbDriveRead(p){
  const match=String(p.itemId||'').match(/^drive-folder:(practice|library):([\w-]{10,200})$/);if(!match)throw Error('Unknown material.');
  const {file,item}=sbDriveFind(match[2],match[1]),key=sbDriveKey(item);
  if(!sbHubAllowed(key,(p.hubGrants||{})[key]))throw Error('Enter the current password before opening this file.');
- if(PropertiesService.getScriptProperties().getProperty('SB_DRIVE_DIM_'+match[1]+'_'+match[2])==='true')throw Error('This material is closed by your instructor.');
- const existing=sbPortalItems(sbExamBook()).find(x=>String(x.url||'').includes('/file/d/'+file.getId()+'/'));
- if(existing&&!existing.enabled)throw Error('This material is closed by your instructor.');
+ if(item.driveFolder==='library'){
+  if(PropertiesService.getScriptProperties().getProperty('SB_DRIVE_DIM_'+match[1]+'_'+match[2])==='true')throw Error('This material is closed by your instructor.');
+  const existing=sbPortalItems(sbExamBook()).find(x=>String(x.url||'').includes('/file/d/'+file.getId()+'/'));
+  if(existing&&!existing.enabled)throw Error('This material is closed by your instructor.');
+ }
  const mime=file.getMimeType(),size=file.getSize();if(!sbDriveMime(mime))throw Error('Use a PDF, image, audio or MP4/WebM video.');
  if(!size||size>SB_DRIVE_MAX)throw Error('Inline files must be between 1 byte and 100 MB. Split larger videos into smaller clips.');
  const revision=file.getLastUpdated().getTime()+':'+size;

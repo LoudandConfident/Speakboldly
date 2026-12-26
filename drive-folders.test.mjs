@@ -16,3 +16,15 @@ test('passwords, folder membership, level isolation, removal and file type are e
 test('chunks require valid offsets and stable revision; no oversized or unsafe file fallback',()=>{const h=harness();h.file('practicefile123','worksheet.pdf',h.roots.practice,2000003);let first=h.call(request);assert.equal(first.nextOffset,2000000);assert.equal(first.done,false);assert.equal(h.call({...request,offset:2000000,revision:first.revision}).done,true);assert.equal(h.call({...request,offset:1}).ok,false);assert.equal(h.call({...request,offset:2000000,revision:'changed'}).ok,false);h.file('practicefile123','huge.pdf',h.roots.practice,100000001);assert.equal(h.call(request).ok,false);h.file('practicefile123','unsafe.html',h.roots.practice,3,'text/html');assert.equal(h.call(request).ok,false);});
 test('library Dim/Undim is authenticated, persists and cannot add practice dim controls',()=>{const h=harness(),item={id:'drive-folder:library:libraryfile123',enabled:false};assert.equal(h.call({action:'savePortalAccess',item}).ok,false);assert.equal(h.call({action:'savePortalAccess',key:'owner-key',item}).ok,true);const read={action:'driveFolderRead',itemId:item.id,hubGrants:{'material:2':'material:2-grant'}};assert.equal(h.call(read).ok,false);assert.equal(h.call({action:'savePortalAccess',key:'owner-key',item:{...item,enabled:true}}).ok,true);assert.equal(h.call(read).ok,true);assert.equal(h.call({action:'savePortalAccess',key:'owner-key',item:{id:request.itemId,enabled:false}}).ok,false);assert.equal(h.call({action:'savePortalAccess',key:'owner-key',item:{id:'legacy-file'}}),null);});
 test('client builds a Blob with progress and stops on logout or corrupt chunks',async()=>{const parts=[{ok:true,size:6,offset:0,nextOffset:3,done:false,revision:'v1',mimeType:'application/pdf',base64:'QUFB'},{ok:true,size:6,offset:3,nextOffset:6,done:true,revision:'v1',mimeType:'application/pdf',base64:'QkJC'}],progress=[];let index=0;const result=await readDriveFolderFile(async(action,data)=>{assert.equal(action,'driveFolderRead');assert.equal(data.offset,index*3);return parts[index++];},{id:request.itemId},{progress:p=>progress.push(p)});assert.equal(await result.blob.text(),'AAABBB');assert.deepEqual(progress,[50,100]);let valid=true;assert.equal(await readDriveFolderFile(async()=>{valid=false;return parts[0];},{id:request.itemId},{valid:()=>valid}),null);await assert.rejects(readDriveFolderFile(async()=>({...parts[0],nextOffset:4}),{id:request.itemId}),/incomplete/);});
+
+test('old Practice Zone dim settings do not override a valid folder grant',()=>{
+ const h=harness();
+ h.props.SB_DRIVE_DIM_practice_practicefile123='true';
+ h.setRegistered([{id:'legacy-practice',section:'exercises',enabled:false,url:'https://drive.google.com/file/d/practicefile123/'}]);
+ const catalog=h.call({action:'studentPortalAccess'});
+ const practice=catalog.items.find(item=>item.id===request.itemId);
+ assert.equal(practice.enabled,true);
+ assert.equal(practice.url,'');
+ assert.equal(h.call({...request,hubGrants:{}}).ok,false);
+ assert.equal(h.call(request).ok,true);
+});
