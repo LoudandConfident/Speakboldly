@@ -1,8 +1,8 @@
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
-import {animateWordMove,badgeCorrection,greetingScene} from './method-motion.js?v=illustrated-unit-1';
+import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=editorial-unit-1';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages} from './method.js?v=illustrated-unit-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=editorial-unit-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -210,20 +210,33 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }
   return exchange;
  }
- function stepDialogue(leaf,lines,cards){
-  const scene=greetingScene(doc,{el,button,cards,dialogue:lines});
+ function stepDialogue(leaf,lines){
+  const scene=dialoguePlayer(doc,{el,button,dialogue:lines});
   register(leaf,scene.stop);
   return scene.stage;
  }
- function pageArt(leaf,[name,alt]){
-  const image=el('img',null,'method-page-art');
-  image.src=new URL('../images/first-steps-unit-one/'+name+'.webp',import.meta.url).href;
-  image.alt=alt;
-  image.width=1440;
-  image.height=435;
-  image.loading='lazy';
-  image.decoding='async';
-  leaf.append(image);
+ function pageArt(leaf,art){
+  if(art.photo){
+   const image=el('img',null,'method-page-art');
+   image.src=new URL('../images/first-steps-unit-one/photos/'+art.photo+'.jpg',import.meta.url).href;
+   image.alt=art.alt;
+   image.style.objectPosition=art.position;
+   image.loading='lazy';
+   image.decoding='async';
+   if(art.large)image.classList.add('method-page-art-large');
+   leaf.append(image);
+  }else{
+   const sheet=el('figure',null,'method-document');
+   sheet.append(el('figcaption',art.label),definitionList(art.rows));
+   leaf.append(sheet);
+  }
+ }
+ function pagePractice(leaf,practice){
+  if(!practice)return;
+  const block=el('aside',null,'method-page-practice');
+  block.append(el('strong',practice.title),el('p',practice.prompt));
+  if(practice.example)block.append(el('p',practice.example,'method-practice-example'));
+  leaf.append(block);
  }
  function speaking(leaf,chapter,task,id,record=false,compact=false){
   paragraphs(leaf,[task.prompt,compact?'':task.stimulus]);
@@ -291,8 +304,8 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    break;
   case 1:
    const exchange=dialogueText(chapter.greetingModel);
-   if(chapter.cards?.length===2&&chapter.greetingModel?.length>1){
-    leaf.append(stepDialogue(leaf,chapter.greetingModel,chapter.cards),fold('Read all lines',exchange));
+   if(chapter.greetingModel.length>1){
+    leaf.append(stepDialogue(leaf,chapter.greetingModel),fold('Read all lines',exchange));
    }else leaf.append(exchange);
    leaf.append(listeningTask(leaf,chapter.tracks[0],'At the sign-in desk'));
    break;
@@ -327,7 +340,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    }
    leaf.append(fold('Culture Corner · Outside the curriculum',el('p',chapter.culture)));
    break;
-  case 9: speaking(leaf,chapter,chapter.mission);preparation(leaf,chapter);
+  case 9: speaking(leaf,chapter,chapter.mission,null,false,true);preparation(leaf,chapter);
   }
  }
  function activityPart(leaf,chapter,index,paired){
@@ -353,13 +366,16 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const start=pages.length+1;
    sections.push({page:start,title:chapterLabel(chapter)});
    const layout=activeBook?activityPages:studentPages;
+   const practice=chapter.pagePractice?.[kind]||[];
    sixPageDestinations[kind].forEach((page,index)=>{
     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1),start+page-1);
    });
    let partNumber=0;
    for(const [index,page] of layout.entries()){
     const leaf=el('article',null,activeBook?'book-activity-page method-leaf':'book-edition-page method-leaf');
-    leaf.dataset.bookPageKey=edition.version+'-'+kind+'-'+chapter.number+'-illustrated-'+(index+1);
+    const pageKey=edition.version+'-'+kind+'-'+chapter.number;
+    leaf.dataset.bookPageKey=pageKey+'-editorial-'+(index+1);
+    legacyKeys.set(pageKey+'-illustrated-'+(index+1),pages.length+1);
     const title=chapter.review&&!activeBook?revisionSections[partNumber]:page.title;
     leaf.dataset.bookStep=title;
     leaf.dataset.methodChapter=chapter.number;
@@ -379,6 +395,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      if(activeBook)activityPart(block,chapter,step,page.parts.length>1);else addStudentPart(block,chapter,step);
      legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pages.length+1);
     }
+    pagePractice(leaf,practice[index]);
     pages.push(leaf);
    }
   }
@@ -424,6 +441,17 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }
   const resources=edition.resources;
   const group=el('div',null,'method-resources');
+  if(edition.level===1){
+   const sources=el('ul');
+   for(const [label,id] of unitPhotoCredits){
+    const link=el('a',label);
+    link.href='https://www.pexels.com/photo/'+id+'/';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    const entry=el('li');entry.append(link);sources.append(entry);
+   }
+   group.append(fold('Photo credits',sources));
+  }
   const allWords=edition.chapters.flatMap(chapter=>chapter.words);
   const words=[...new Map(allWords.map(word=>[word.term.toLocaleLowerCase('en'),word])).values()].sort((a,b)=>a.term.localeCompare(b.term,'en'));
   if(part==='grammar')group.append(fold('Grammar revision',...edition.chapters.filter(chapter=>!chapter.review).map(chapter=>el('p',chapterLabel(chapter)+' · '+chapter.rule))));

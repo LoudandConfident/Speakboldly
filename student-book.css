@@ -1472,41 +1472,7 @@
 }
 
 .method-greeting {overflow:hidden;border:1px solid #becdc0;border-radius:.6em;background:#f6f8ef}
-.method-greeting-art {
- display:grid;grid-template-columns:1fr minmax(3.2em,auto) 1fr;align-items:end;justify-items:center;
- gap:.5em;padding:.4em .55em 0;background:linear-gradient(#dbe9df 70%,#bbd1c4 70%);
-}
-.method-greeting-desk {
- padding:.65em .55em .35em;border-top:3px solid #a4825c;border-radius:.18em .18em 0 0;background:#e4d5b4;
- color:#463d2c;font-size:.63em;font-weight:750;letter-spacing:.08em;
-}
-.method-greeting-actor {position:relative;display:grid;justify-items:center;align-content:end;width:3.8em;height:3.8em;color:#254c42}
-.method-greeting-actor:last-child {color:#9b5642}
-.method-greeting-portrait {position:absolute;inset:.05em auto auto;width:1.7em;height:1.85em;isolation:isolate}
-.method-greeting-hair {position:absolute;inset:0 -.14em .15em;border-radius:47% 51% 31% 30%;background:#283934}
-.method-greeting-actor:last-child .method-greeting-hair {inset:0 -.05em .42em;border-radius:70% 54% 38% 38%;background:#392f2c}
-.method-greeting-face {
- position:absolute;inset:.33em .12em 0;border-radius:40% 40% 48% 48%;
- background:radial-gradient(circle at 33% 47%,#312a24 .045em,transparent .065em),
-  radial-gradient(circle at 67% 47%,#312a24 .045em,transparent .065em),#d29972;
-}
-.method-greeting-face::after {content:"";position:absolute;top:64%;left:38%;width:24%;height:14%;border-bottom:1px solid #793b31;border-radius:0 0 75% 75%}
-.method-greeting-actor:last-child .method-greeting-face {background-color:#ac6d52}
-.method-greeting-jacket {position:absolute;inset:auto .52em .5em;height:1.65em;border-radius:48% 48% .3em .3em;background:currentColor}
-.method-greeting-hand {
- position:absolute;right:-.46em;bottom:.36em;width:.74em;height:1.23em;border-radius:55% 55% 35% 35%;
- background:linear-gradient(#d29972 44%,#547565 44%);transform-origin:50% 85%;opacity:0;
-}
-.method-greeting-actor:last-child .method-greeting-hand {background:linear-gradient(#ac6d52 44%,#9b5642 44%)}
-.method-greeting-actor[data-speaking=true] .method-greeting-hand {opacity:1}
-.method-greeting-actor b {
- z-index:1;margin:0 0 .13em;padding:.1em .45em;border:1px solid #c1c9af;border-radius:.24em;background:#fffdf2;
- color:#234137;font-size:.67em;line-height:1.1;
-}
-.method-greeting-actor[data-speaking=true] b {border-color:#477e62;background:#e3f1cb}
-.method-leaf .method-greeting-caption {min-height:2.6em;margin:0;padding:.4em .6em .36em;background:#fffdf5;font-weight:550}
-.method-greeting-caption[data-speaker="0"] {border-inline-start:3px solid #4f8164}
-.method-greeting-caption[data-speaker="1"] {border-inline-start:3px solid #a45d49}
+.method-leaf .method-greeting-caption {min-height:2.6em;margin:0;padding:.4em .6em .36em;background:#fffdf5;border-inline-start:3px solid #6a8c7a;font-weight:400}
 .method-greeting-controls {display:flex;justify-content:space-between;align-items:center;gap:.3em;padding:.24em .4em}
 .method-greeting-count {font-size:.72em;font-variant-numeric:tabular-nums}
 .method-leaf .method-greeting-controls button {font-size:.73em}
@@ -1518,9 +1484,43 @@
 .method-badge-correction strong[data-corrected=true] {background:#e2efd9;color:#264b35}
 
 .method-leaf .method-page-art {
- display:block;width:100%;height:auto;max-height:112px;aspect-ratio:480 / 145;
- object-fit:cover;object-position:center;border-radius:.52em;margin:0 0 .46em;
+ display:block;width:100%;height:105px;object-fit:cover;object-position:center;
+ border-radius:.52em;margin:0 0 .46em;
+}
+.method-leaf .method-page-art-large {height:139px}
+.method-leaf .method-document {
+ margin:0 0 .6em;padding:.36em .55em;border:1px solid #bfcabd;border-radius:.3em;
+ border-left:3px solid #628477;background:#f4f3e9;
+}
+.method-document figcaption {font-size:.76em;font-weight:700;letter-spacing:.025em}
+.method-leaf .method-document dl {margin:.1em 0 0;font-size:.76em;line-height:1.32}
+.method-document dt {color:#3d6052}
+.method-leaf .method-page-practice {margin-top:.42em;padding:.35em .54em;border-top:1px solid #bfcabd;background:#f3f5eb}
+.method-page-practice > strong {font-size:.83em}
+.method-leaf .method-page-practice p {margin:.12em 0;line-height:1.25}
+.method-practice-example {font-style:italic}
+.student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
+ padding:17px 18px;
 }
 @media(max-height:860px){
- .method-leaf .method-page-art {max-height:88px}
+ .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
+  padding:10px 12px;
+ }
+ .student-book .book-method-view .method-leaf .book-edition-kicker {font-size:.83em;line-height:1.15}
+ .student-book .book-method-view .method-leaf .method-page-title {margin:.28em 0 .36em}
+ .method-leaf .method-page-art {height:75px}
+ .method-leaf .method-page-art-large {height:102px}
+ .method-leaf .method-part {margin-block:.22em;padding-block-start:.22em}
+ .method-leaf .method-page-practice {padding:.3em .48em}
+ .method-leaf .method-document {margin-bottom:.38em}
+}
+@media(max-width:380px) and (max-height:860px){
+ .method-leaf .method-page-art-large {height:92px}
+ .method-leaf .method-page-art:not(.method-page-art-large) {height:59px}
+ .method-leaf .method-page-art {margin-bottom:.3em}
+ .method-leaf .method-definitions {line-height:1.22;gap:.14em .4em}
+ .method-leaf .method-part p {margin-block:.26em}
+ .method-leaf .method-document {padding-block:.2em;margin-bottom:.3em}
+ .method-leaf .method-document figcaption {font-size:.71em;line-height:1.2}
+ .method-leaf .method-document dl {font-size:.73em;line-height:1.19;gap:.07em .4em}
 }
