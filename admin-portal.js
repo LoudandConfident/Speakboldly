@@ -23,7 +23,7 @@ import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './ses
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
-import {initializeTeacherDocuments} from './teacher-documents.js?v=fresh-reports';
+import {initializeTeacherDocuments} from './teacher-documents.js?v=final-report-files-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
 import {initializeAdminCalendar} from './admin-calendar.js?v=one-hour-reader-1';

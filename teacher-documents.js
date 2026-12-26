@@ -1,3 +1,4 @@
+import {sendFinalReportWithAttachments} from './final-report-email.js';
 import {migrateReportValues,prefillStudentReport} from './report-style.js?v=report-type-2027-1';
 import {finishSentReport} from './report-send-complete.js?v=success-return-1';
 import {fitReportInput,reportPageScale} from './report-field-fit.js?v=centered-small-report';
@@ -25,6 +26,71 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
  const previewDialog=doc.createElement('dialog');previewDialog.id='teacher-pdf-preview-dialog';previewDialog.className='action-popup teacher-pdf-preview-dialog';previewDialog.setAttribute('aria-label','Final PDF preview');previewDialog.innerHTML='<button type="button" class="popup-close" aria-label="Close PDF preview">×</button><div class="teacher-pdf-pages"></div><p role="status"></p>';doc.body.append(previewDialog);
  for(const dialog of [editor,recipientDialog,previewDialog])dialog.querySelector('.popup-close').onclick=()=>dialog.close();
  const pages=editor.querySelector('#teacher-pdf-pages'),fieldList=editor.querySelector('#teacher-pdf-fields'),status=editor.querySelector('[role=status]'),zoom=editor.querySelector('select'),mode=editor.querySelector('#teacher-pdf-mode'),savedDocuments=section.querySelector('.teacher-saved-documents'),prepare=recipientDialog.querySelector('#teacher-document-prepare'),note=recipientDialog.querySelector('[role=status]');
+ const attachmentGroup=doc.createElement('fieldset');
+ attachmentGroup.hidden=true;
+ const attachmentTitle=doc.createElement('legend');
+ attachmentTitle.textContent='Additional attachments';
+ const attachmentInput=doc.createElement('input');
+ attachmentInput.type='file';
+ attachmentInput.multiple=true;
+ attachmentInput.accept='.pdf,.png,.jpg,.jpeg';
+ attachmentInput.setAttribute('aria-label','Attach files to final report');
+ const attachmentHint=doc.createElement('p');
+ attachmentHint.textContent='Add up to five PDF, PNG or JPEG files. The email can include up to 5.5 MB in total, including the report.';
+ const attachmentList=doc.createElement('ul');
+ const attachmentStatus=doc.createElement('p');
+ attachmentStatus.setAttribute('role','status');
+ attachmentGroup.append(attachmentTitle,attachmentInput,attachmentHint,attachmentList,attachmentStatus);
+ prepare.before(attachmentGroup);
+ let extraFiles=[];
+ function showAttachments(){
+  attachmentList.replaceChildren();
+  for(const file of extraFiles){
+   const row=doc.createElement('li');
+   row.textContent=file.name+' ';
+   const remove=doc.createElement('button');
+   remove.type='button';
+   remove.className='button light small';
+   remove.textContent='Remove';
+   remove.setAttribute('aria-label','Remove '+file.name);
+   remove.onclick=()=>{
+    extraFiles=extraFiles.filter(item=>item!==file);
+    attachmentStatus.textContent='';
+    showAttachments();
+    attachmentInput.focus();
+   };
+   row.append(remove);
+   attachmentList.append(row);
+  }
+ }
+ function clearAttachments(){
+  attachmentInput.value='';
+  extraFiles=[];
+  attachmentStatus.textContent='';
+  showAttachments();
+ }
+ attachmentInput.onchange=()=>{
+  const files=[...extraFiles,...attachmentInput.files];
+  attachmentInput.value='';
+  if(files.length>5){attachmentStatus.textContent='You can attach up to five files.';return;}
+  if(files.some(file=>!/\.(pdf|png|jpe?g)$/i.test(file.name)||file.name.length>160||!file.size)){
+   attachmentStatus.textContent='Choose non-empty PDF, PNG or JPEG files with filenames up to 160 characters.';
+   return;
+  }
+  if(files.reduce((total,file)=>total+file.size,0)>5500000){
+   attachmentStatus.textContent='The report and attachments must total 5.5 MB or less.';
+   return;
+  }
+  extraFiles=files;
+  attachmentStatus.textContent='';
+  showAttachments();
+ };
+ function toBase64(data){
+  let binary='';
+  for(let offset=0;offset<data.length;offset+=32768)binary+=String.fromCharCode(...data.subarray(offset,offset+32768));
+  return doc.defaultView.btoa(binary);
+ }
+ recipientDialog.addEventListener('close',clearAttachments);
  const draftButton=editor.querySelector('#teacher-pdf-save'),downloadButton=editor.querySelector('#teacher-pdf-download');
  let targetClient=null,emailRequestId=null;let catalog=null,type=null,values={},templateBytes=null,fontBytes=null,pdf=null,renderGeneration=0,session=0,editingId=null,recipient=null,easy=false,busy=false;
  const inputs=new Map();let sharedLoading=false,sharedEpoch=0;const sharedVersions=new Map();
@@ -70,8 +136,15 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
  draftButton.onclick=async()=>{if(!isUnlocked()||!templateBytes||busy||isFreshReport(type))return;busy=true;setButtons(true);try{const snapshot={...values};if(clientSheetConnected()){await saveSharedRecord({id:'draft:'+type,type,values:snapshot});status.textContent='Draft saved to your sheet and available on connected devices.';}else{save(DRAFT_KEY,{...read(DRAFT_KEY,{}),[type]:snapshot});status.textContent='Draft saved on this device only. Connect your sheet to sync it.';}}catch(error){status.textContent=error.message||'Draft could not be saved. Keep the editor open.';}finally{busy=false;setButtons(false);}};
  downloadButton.onclick=()=>action(async epoch=>{const output=await makePdf(false);if(epoch!==session||!editor.open||!isUnlocked())return;download(output);status.textContent='Editable PDF downloaded.';});
  editor.querySelector('#teacher-pdf-preview').onclick=()=>action(async epoch=>{const output=await makePdf(true);if(epoch!==session||!editor.open||!isUnlocked())return;const container=previewDialog.querySelector('div');container.replaceChildren();previewDialog.showModal();const pdfjs=await import('./vendor/pdf.mjs');const preview=await pdfjs.getDocument({data:output,isEvalSupported:false}).promise;try{for(let i=1;i<=preview.numPages;i++){if(!previewDialog.open||!isUnlocked())return;const page=await preview.getPage(i),viewport=page.getViewport({scale:1.25}),canvas=doc.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;container.append(canvas);await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;}}finally{await preview.loadingTask.destroy();}status.textContent='Final PDF preview ready.';});
- editor.querySelector('#teacher-pdf-send').onclick=()=>{if(!isUnlocked()||!templateBytes)return;const choices=recipientDialog.querySelector('#teacher-document-clients');choices.replaceChildren();recipient=null;prepare.hidden=true;prepare.disabled=false;recipientDialog.querySelector('#teacher-document-recipient').textContent='';note.textContent='';for(const client of getClients().filter(c=>!targetClient||c.id===targetClient.id)){const button=doc.createElement('button');button.type='button';button.className='button light teacher-document-client';const name=doc.createElement('strong'),email=doc.createElement('span');name.textContent=client.name;email.textContent=client.email;button.append(name,email);button.onclick=()=>{if(!isUnlocked())return;recipient={id:client.id,name:client.name,email:client.email,level:client.level,program:client.program};choices.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));recipientDialog.querySelector('#teacher-document-recipient').textContent=DOCUMENT_TEMPLATES[type].title+' → '+client.name+' · '+client.email;prepare.hidden=false;emailRequestId=null;note.textContent=clientSheetConnected()?'The completed PDF will be emailed to this client.':'Connect your Clients sheet to send this PDF.';};choices.append(button);}if(!choices.children.length)note.textContent='No clients are saved on this device yet.';recipientDialog.showModal();if(targetClient)choices.querySelector('button')?.click();};
- prepare.onclick=async()=>{if(!isUnlocked()||!recipient||!type||prepare.disabled)return;if(!await confirmClientEmail(doc,'Send '+DOCUMENT_TEMPLATES[type].title.toLowerCase()+' to the client '+recipient.name+' ('+recipient.email+')?')||!isUnlocked())return;prepare.disabled=true;const epoch=session,target={...recipient},selectedType=type,selectedTemplate=templateBytes,snapshot=prefillStudentReport(type,values,target);try{
+ editor.querySelector('#teacher-pdf-send').onclick=()=>{if(!isUnlocked()||!templateBytes)return;const choices=recipientDialog.querySelector('#teacher-document-clients');choices.replaceChildren();clearAttachments();attachmentGroup.hidden=type!=='final';recipient=null;prepare.hidden=true;prepare.disabled=false;recipientDialog.querySelector('#teacher-document-recipient').textContent='';note.textContent='';for(const client of getClients().filter(c=>!targetClient||c.id===targetClient.id)){const button=doc.createElement('button');button.type='button';button.className='button light teacher-document-client';const name=doc.createElement('strong'),email=doc.createElement('span');name.textContent=client.name;email.textContent=client.email;button.append(name,email);button.onclick=()=>{if(!isUnlocked())return;if(recipient&&recipient.id!==client.id)clearAttachments();recipient={id:client.id,name:client.name,email:client.email,level:client.level,program:client.program};choices.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));recipientDialog.querySelector('#teacher-document-recipient').textContent=DOCUMENT_TEMPLATES[type].title+' → '+client.name+' · '+client.email;prepare.hidden=false;emailRequestId=null;note.textContent=clientSheetConnected()?'The completed PDF will be emailed to this client.':'Connect your Clients sheet to send this PDF.';};choices.append(button);}if(!choices.children.length)note.textContent='No clients are saved on this device yet.';recipientDialog.showModal();if(targetClient)choices.querySelector('button')?.click();};
+ prepare.onclick=async()=>{if(!isUnlocked()||!recipient||!type||prepare.disabled)return;
+ const epoch=session,target={...recipient},selectedType=type,selectedTemplate=templateBytes,snapshot=prefillStudentReport(type,values,target);
+ const files=selectedType==='final'?[...extraFiles]:[];
+ const included=files.length?' with '+files.length+' additional '+(files.length===1?'attachment':'attachments'):'';
+ if(!await confirmClientEmail(doc,'Send '+DOCUMENT_TEMPLATES[selectedType].title.toLowerCase()+included+' to '+target.name+' ('+target.email+')?')||!isUnlocked()||epoch!==session||!recipientDialog.open)return;
+ prepare.disabled=true;
+ attachmentGroup.disabled=true;
+ try{
   if(isFreshReport(selectedType)){
    if(!clientSheetConnected())throw new Error('Connect your Clients sheet to email this report.');
   }else{
@@ -82,8 +155,25 @@ export function initializeTeacherDocuments(doc,isUnlocked,getClients,loader,{pag
    editingId=record.id;renderSaved();
    if(!clientSheetConnected())throw new Error('The document is saved locally. Connect your Clients sheet to email it.');
   }
-  const data=await fillTeacherPdf(selectedTemplate,snapshot,{flatten:true,fontBytes});let binary='';for(let offset=0;offset<data.length;offset+=32768)binary+=String.fromCharCode(...data.subarray(offset,offset+32768));
-emailRequestId ||= doc.defaultView.crypto.randomUUID();note.textContent='Sending completed PDF…';const sent=await sendSheetClientEmail(target.id,selectedType,{pdfBase64:doc.defaultView.btoa(binary),requestId:emailRequestId});if(epoch===session&&isUnlocked()){note.textContent='Email sent to '+sent.recipient+'.';finishSentReport(doc.defaultView,sent,returnUrl);}}catch(error){if(epoch===session){note.textContent=error.message||'Document could not be sent.';prepare.disabled=false;}}};
+  const data=await fillTeacherPdf(selectedTemplate,snapshot,{flatten:true,fontBytes});
+  if(files.length&&data.length+files.reduce((total,file)=>total+file.size,0)>5500000)throw new Error('The report and attachments must total 5.5 MB or less.');
+  const additionalAttachments=await Promise.all(files.map(async file=>({name:file.name,base64:toBase64(new Uint8Array(await file.arrayBuffer()))})));
+  if(epoch!==session||!isUnlocked()||!recipientDialog.open||recipient?.id!==target.id)return;
+  emailRequestId ||= doc.defaultView.crypto.randomUUID();
+  note.textContent=files.length?'Sending report and attachments…':'Sending completed PDF…';
+  const pdfBase64=toBase64(data);
+  const sent=files.length
+   ?await sendFinalReportWithAttachments(target.id,pdfBase64,additionalAttachments,emailRequestId)
+   :await sendSheetClientEmail(target.id,selectedType,{pdfBase64,requestId:emailRequestId});
+  if(epoch===session&&isUnlocked()){
+   note.textContent='Email sent to '+sent.recipient+'.';
+   finishSentReport(doc.defaultView,sent,returnUrl);
+  }
+ }catch(error){
+  if(epoch===session)note.textContent=error.message||'Document could not be sent.';
+ }finally{
+  if(epoch===session){prepare.disabled=false;attachmentGroup.disabled=false;}
+ }};
  function renderSaved(){const container=section.querySelector('.teacher-saved-documents');container.replaceChildren();if(!isUnlocked())return;const records=read(READY_KEY,[]);if(!Array.isArray(records))return;const valid=records.filter(record=>record&&DOCUMENT_TEMPLATES[record.type]&&!isFreshReport(record.type)&&record.values&&record.client);if(!valid.length)return;const heading=doc.createElement('h4');heading.textContent='Saved documents — not sent';container.append(heading);for(const record of valid.slice().reverse()){const button=doc.createElement('button');button.type='button';button.className='button light small';button.textContent=DOCUMENT_TEMPLATES[record.type].title+' · '+record.client.name;button.onclick=()=>openTemplate(record.type,record);container.append(button);}}
  for(const [key,template]of Object.entries(DOCUMENT_TEMPLATES)){const button=doc.createElement('button');button.type='button';button.className='teacher-template-folder button light';const title=doc.createElement('strong'),hint=doc.createElement('span');title.textContent=template.title;hint.textContent='Editable PDF · 1 page';button.append(title,hint);button.onclick=()=>openTemplate(key);section.querySelector('.teacher-document-types').append(button);}
  mode.onclick=()=>setMode(!easy);zoom.onchange=()=>{inputs.clear();buildFields();draw().catch(()=>{status.textContent='PDF view could not render. Use Edit fields to continue.';});};

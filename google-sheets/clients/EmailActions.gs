@@ -58,6 +58,31 @@ function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
 }
 
 // Owner-authorized individual emails. Recipients come from Clients, never from browser input.
+function sbFinalReportAttachments(p,kind,reportSize){
+ const files=p.additionalAttachments;
+ if(files===undefined)return [];
+ if(kind!=='final'||!Array.isArray(files)||files.length>5)throw new Error('Choose up to five attachments for a final report.');
+ const formats={
+  pdf:{type:'application/pdf',signature:[37,80,68,70,45]},
+  png:{type:'image/png',signature:[137,80,78,71,13,10,26,10]},
+  jpg:{type:'image/jpeg',signature:[255,216,255]},
+  jpeg:{type:'image/jpeg',signature:[255,216,255]}
+ };
+ let total=reportSize;
+ return files.map(file=>{
+  const name=String(file?.name||'').normalize('NFKC').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'-').trim();
+  const extension=name.split('.').pop().toLowerCase(),format=Object.hasOwn(formats,extension)?formats[extension]:null;
+  if(!name.includes('.')||name.length>160||!format)throw new Error('Choose a PDF, PNG or JPEG attachment with a filename under 161 characters.');
+  const encoded=file.base64;
+  if(typeof encoded!=='string'||!encoded.length||encoded.length>7500000||encoded.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('An attachment could not be read.');
+  const bytes=Utilities.base64Decode(encoded);
+  total+=bytes.length;
+  if(total>5500000)throw new Error('The report and attachments must total 5.5 MB or less.');
+  if(!format.signature.every((byte,index)=>(bytes[index]&255)===byte))throw new Error('An attachment does not match its file type.');
+  return Utilities.newBlob(bytes,format.type,name);
+ });
+}
+
 function handleClientEmail(p){
  const respond=typeof response==='function'?response:clientSyncResponse;
  const id=String(p.clientId||''),kind=String(p.kind||''),requestId=String(p.requestId||'');
@@ -67,12 +92,13 @@ function handleClientEmail(p){
  const rows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,12).getValues():[],savedClient=rows.find(r=>String(r[0])===id);
  let client=savedClient;
  if(!client||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(client[2])))throw new Error('Client email missing or invalid.');
- let attachment=null;
+ let attachment=null,reportSize=0;
  if(!['confirmation','paymentReminder','survey'].includes(kind)){
   const word=kind==='notes'&&typeof p.pdfBase64!=='string',encoded=word?p.docxBase64:p.pdfBase64;
   if(typeof encoded!=='string'||encoded.length>7500000||! /^[A-Za-z0-9+/]*={0,2}$/.test(encoded))throw new Error(word?'A valid Word attachment is required.':'A valid completed PDF is required.');
   const bytes=Utilities.base64Decode(encoded);
   if(bytes.length>5500000)throw new Error('Attachment is too large.');
+  reportSize=bytes.length;
   if(word){
    if(bytes.length<4||(bytes[0]&255)!==80||(bytes[1]&255)!==75)throw new Error('Invalid Word attachment.');
    let parts;try{parts=Utilities.unzip(Utilities.newBlob(bytes,'application/zip'));}catch{throw new Error('Invalid Word attachment.');}
@@ -83,6 +109,7 @@ function handleClientEmail(p){
   const filename=[safeName(client[1])||'Student',levelLabel,title,Utilities.formatDate(new Date(),'Africa/Cairo','yyyy-MM-dd')].filter(Boolean).join(' — ')+(word?'.docx':'.pdf');
   attachment=Utilities.newBlob(bytes,word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/pdf',filename);
  }
+ const attachments=[...(attachment?[attachment]:[]),...sbFinalReportAttachments(p,kind,reportSize)];
  const lock=LockService.getScriptLock();lock.waitLock(20000);
  try{
   let log=book.getSheetByName('EmailLog');
@@ -152,7 +179,7 @@ function handleClientEmail(p){
    entry.push(/^[=+\-@]/.test(surveyLevel)?"'"+surveyLevel:surveyLevel);
   }
   log.getRange(row,1,1,entry.length).setValues([entry]);SpreadsheetApp.flush();
-  try{sbSendDomainEmail({to:String(client[2]),subject:(kind==='confirmation'?'Your class confirmation':labels[kind])+' — Speak Boldly',...message,name:'Speak Boldly',replyTo:sender.replyTo,...(attachment?{attachments:[attachment]}:{})},verifiedFrom);log.getRange(row,5,1,3).setValues([['sent',new Date().toISOString(),'']]);return respond({ok:true,status:'sent',recipient:String(client[2])});}
+  try{sbSendDomainEmail({to:String(client[2]),subject:(kind==='confirmation'?'Your class confirmation':labels[kind])+' — Speak Boldly',...message,name:'Speak Boldly',replyTo:sender.replyTo,...(attachments.length?{attachments}:{})},verifiedFrom);log.getRange(row,5,1,3).setValues([['sent',new Date().toISOString(),'']]);return respond({ok:true,status:'sent',recipient:String(client[2])});}
   catch(error){log.getRange(row,5).setValue('delivery_unknown');log.getRange(row,7).setValue(String(error.message||error));throw new Error('Email delivery could not be confirmed. Check EmailLog before trying another send.');}
  }finally{lock.releaseLock();}
 }

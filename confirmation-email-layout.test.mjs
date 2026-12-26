@@ -124,3 +124,28 @@ test('a saved first session sends the new-round email once and stays as session 
   assert.doesNotMatch(message,/free session/i);
  }
 });
+
+test('a final report sends the report and both corrections in a single email and rejects invalid files',()=>{
+ const {context,request,emails}=createSheetExamFixture();
+ const encode=bytes=>Buffer.from(bytes).toString('base64');
+ const pdf=encode('%PDF-1.4');
+ context.Utilities.base64Decode=value=>Buffer.from(value,'base64');
+ context.Utilities.newBlob=(bytes,type,name)=>({bytes,type,name});
+ context.GmailApp={getAliases:()=>['noreply@speakboldly.space','billing@speakboldly.space'],sendEmail:(to,subject,body,options)=>emails.push({to,subject,body,...options})};
+ const owner=data=>request({key:'private-test-key',...data});
+ assert.equal(owner({action:'emailRoutingSettings'}).finalReportAttachments,true);
+ const files=[{name:'First attempt.pdf',base64:pdf},{name:'Retake.pdf',base64:pdf}];
+ const payload={action:'sendClientEmail',clientId:'student-1',kind:'final',pdfBase64:pdf,additionalAttachments:files,requestId:'final-with-corrections'};
+ assert.equal(owner({...payload,kind:'progress'}).ok,false);
+ assert.equal(owner({...payload,additionalAttachments:[{name:'File.png',base64:pdf}]}).ok,false);
+ assert.equal(owner({...payload,additionalAttachments:[{name:'Large.pdf',base64:encode(Buffer.concat([Buffer.from('%PDF-'),Buffer.alloc(5500000)]))}]}).ok,false);
+ assert.equal(emails.length,0);
+ const sent=owner(payload);
+ assert.equal(sent.status,'sent',sent.error);
+ assert.equal(owner(payload).status,'sent');
+ assert.equal(emails.length,1);
+ assert.equal(emails[0].to,'private@example.com');
+ const attachments=Array.from(emails[0].attachments);
+ assert.match(attachments[0].name,/Final exam report/);
+ assert.deepEqual(attachments.slice(1).map(file=>file.name),files.map(file=>file.name));
+});

@@ -31,5 +31,5 @@ function sbEnsureDomainMailSettings(){
 function sbDomainEmailRoutingStatus(){
  const routes={};for(const kind of ['confirmation','progress','final','registration','notes','actionplan','paymentReminder','motivation'])routes[kind]=sbDomainEmailRoute(kind);
  sbVerifiedFrom(SB_DOMAIN_EMAILS.billing);sbVerifiedFrom(SB_DOMAIN_EMAILS.automated);
- return {ok:true,version:'domain-email-2026-10-24',routes};
+ return {ok:true,version:'domain-email-2026-10-24',routes,finalReportAttachments:true};
 }
