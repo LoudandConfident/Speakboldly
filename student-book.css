@@ -1643,3 +1643,7 @@
  .method-editorial-chapter .method-exercise-options {margin-top:0}
  .method-editorial-chapter .method-answer-line-long {height:3.75em;background-size:100% 1.25em}
 }
+
+.method-art-frame {position:relative;margin:0}
+.method-art-play {position:absolute;inset:.35em .35em auto auto;background:#fffdf5}
+.method-scene-dialog canvas {display:block;width:100%;height:auto;border-radius:.42em;margin-bottom:.55em}

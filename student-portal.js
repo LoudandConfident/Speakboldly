@@ -1,4 +1,4 @@
-import {initializeStudentAssessment} from './student-assessment.js?v=full-chapter-books-1';
+import {initializeStudentAssessment} from './student-assessment.js?v=complete-series-1';
 import {renderPdf} from './portal-document.js?v=embedded-books';
 import {openPopup} from './popups.js?v=same-tab-112';
 import {takeStudentAttempt} from './student-attempts.js';

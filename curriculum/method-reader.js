@@ -1,3 +1,4 @@
+import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
 import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
@@ -17,7 +18,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  const completed=new Map();
  const expanded=new Set();
  let visibleLeaves=[];
- let stopListening=null,listeningDialog=null,worksheetDialog=null,playClickTimer;
+ let stopListening=null,listeningDialog=null,worksheetDialog=null,sceneDialog=null,sceneSignal=null,playClickTimer;
  const listeningAccents=new Map();
  function claimListening(stop){
   if(stopListening&&stopListening!==stop)stopListening();
@@ -39,7 +40,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   for(const leaf of visibleLeaves)for(const stop of cleanups.get(leaf)||[])stop();
   visibleLeaves=[];
  }
- signal.addEventListener('abort',()=>{pause();listeningDialog?.remove();worksheetDialog?.remove();},{once:true});
+ signal.addEventListener('abort',()=>{pause();listeningDialog?.remove();worksheetDialog?.remove();sceneSignal?.abort();sceneDialog?.remove();},{once:true});
  function bullets(values,ordered=false){
   const list=el(ordered?'ol':'ul');
   list.append(...values.map(value=>el('li',value)));
@@ -308,16 +309,47 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   register(leaf,scene.stop);
   return scene.stage;
  }
- function pageArt(leaf,art){
-  if(art.photo){
+ function openScene(leaf,chapter){
+  if(!sceneDialog){
+   const dialog=el('dialog',null,'book-method-resources method-scene-dialog');
+   dialog.append(button('Back to the page',()=>dialog.close()),el('div'));
+   dialog.addEventListener('close',()=>{sceneSignal?.abort();dialog.lastElementChild.replaceChildren();});
+   (leaf.closest('.book-shell')||doc.body).append(dialog);
+   sceneDialog=dialog;
+  }
+  if(sceneDialog.open)return;
+  sceneSignal=new win.AbortController();
+  const canvas=el('canvas');
+  const theme=chapter.motion==='auto'?chapterMotionTheme(chapter.title):chapter.motion;
+  const first=chapter.greetingModel[0],firstSpeaker=first.split(':',1)[0];
+  const second=chapter.greetingModel.find(line=>line.split(':',1)[0]!==firstSpeaker);
+  const turns=[first,second].filter(Boolean).map(line=>{
+   const colon=line.indexOf(':');
+   return colon<0?['Speaker',line]:[line.slice(0,colon),line.slice(colon+1).trim()];
+  });
+  sceneDialog.setAttribute('aria-label','Animated scene · '+chapter.title);
+  const play=mountChapterMotion(canvas,theme,sceneSignal.signal,turns);
+  sceneDialog.lastElementChild.replaceChildren(canvas,button('Replay scene',play));
+  sceneDialog.showModal();
+ }
+ function pageArt(leaf,art,chapter){
+  if(art.photo||art.assetPhoto){
    const image=el('img',null,'method-page-art');
-   image.src=new URL('../images/first-steps-unit-one/photos/'+art.photo+'.jpg',import.meta.url).href;
+   image.src=art.assetPhoto?new URL('../images/'+art.assetPhoto,import.meta.url).href:
+    new URL('../images/first-steps-unit-one/photos/'+art.photo+'.jpg',import.meta.url).href;
    image.alt=art.alt;
    image.style.objectPosition=art.position;
    image.loading='lazy';
    image.decoding='async';
    if(art.large)image.classList.add('method-page-art-large');
-   leaf.append(image);
+   if(chapter.motion){
+    const frame=el('figure',null,'method-art-frame');
+    const animate=button('Play scene',()=>openScene(leaf,chapter));
+    animate.classList.add('method-art-play');
+    animate.setAttribute('aria-haspopup','dialog');
+    frame.append(image,animate);
+    leaf.append(frame);
+   }else leaf.append(image);
   }else{
    const sheet=el('figure',null,'method-document');
    sheet.append(el('figcaption',art.label),definitionList(art.rows));
@@ -517,7 +549,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     const folio=el('p',null,'method-page-meta');
     folio.append(el('span','Chapter '+String(chapter.number).padStart(2,'0')),el('span','Page '+(index+1)+' / '+layout.length));
     leaf.append(folio,el('h3',title,'method-page-title'));
-    if(page.art)pageArt(leaf,page.art);
+    if(page.art)pageArt(leaf,page.art,chapter);
     for(const [lessonStep,partTitle] of page.parts){
      const review=chapter.review&&!activeBook;
      const step=review?partNumber:lessonStep;
@@ -595,7 +627,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const license=el('a','CC BY 4.0');
    license.href='https://creativecommons.org/licenses/by/4.0/';
    for(const link of [vctk,license]){link.target='_blank';link.rel='noopener noreferrer';}
-   credits.append('Synthesized model audio uses Piper voices Cori, VCTK, LJSpeech and John. VCTK source: ',vctk,
+   credits.append('The model recordings use synthesized Piper voices. VCTK source for First Steps and Building Connections: ',vctk,
     ' by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald (',license,'). Synthesized from the Speak Boldly scripts.');
    group.append(fold('Voice credits',credits));
    container.append(group);

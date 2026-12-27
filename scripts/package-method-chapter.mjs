@@ -1,16 +1,17 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createCipheriv,randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
+import {studentBookSeries} from '../student-book-series.js';
 
 const [source,keyFile,audioDirectory]=process.argv.slice(2);
 if(!source||!keyFile)throw Error('Pass the chapter JSON, the existing key source and an optional listening audio folder.');
 const edition=JSON.parse(await readFile(source));
 const chapters=edition.chapters;
-const books={1:'first-steps-v1',2:'building-connections-v1'};
-const book=books[edition.level];
-if(!book||edition.version!=='method-v2'||!chapters?.length||chapters.length>12||
+const series=studentBookSeries.find(entry=>entry.level===edition.level);
+const book=series&&series.id+'-v1';
+if(!book||edition.version!=='method-v2'||!chapters?.length||chapters.length>13||
    chapters.some((chapter,index)=>chapter.number!==index+1)){
- throw Error('Expected one to twelve consecutive chapters for a supported book.');
+ throw Error('Expected one to thirteen consecutive chapters for a supported book.');
 }
 const keySource=(await readFile(keyFile,'utf8')).trim();
 const keyValue=keySource.startsWith('{')?JSON.parse(keySource)[book]:keySource;
@@ -30,7 +31,7 @@ if(audioDirectory){
  const seen=new Set();
  const files=[];
  for(const track of tracks){
-  if(!/^(?:[1-9]|1[0-2])\.\d{2}$/.test(track.id)||seen.has(track.id)||!track.script?.length){
+  if(!/^(?:[1-9]|1[0-3])\.\d{2}$/.test(track.id)||seen.has(track.id)||!track.script?.length){
    throw Error('Each listening activity needs a unique track ID and a script.');
   }
   seen.add(track.id);
