@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=complete-series-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=student-reading-only-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -75,7 +75,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  (host===doc.body?doc.head:host).append(readerStyle);
  host.classList.add('student-book','book-paginated-reader');
  void loadReaderFont(doc);
- const preview=Boolean(item.book.series);
+ const preview=Boolean(item.book.series),readingOnly=item.book.readingOnly===true;
  const shell=el('div',null,'book-shell'+(preview?' book-preview-shell':''));
  if(preview){host.classList.add('book-preview');host.dataset.readerLevel=item.book.series.id;}
 
@@ -234,7 +234,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   control.onclick=()=>{
    const mobile=contents.getClientRects().length>0;
    setContents(false);
-   if(kind==='activity'&&workbook){showWorkbook(methodActive?methodKind!=='activity':workbook.shell.hidden);return;}
+   if(kind==='activity'&&(workbook||readingOnly)){showWorkbook(methodActive||readingOnly?methodKind!=='activity':workbook.shell.hidden);return;}
    openTool(kind,mobile?contents:control);
   };
   if(kind==='activity')activityLink=control;
@@ -387,6 +387,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   stopInlineAudio();
   if(methodActive){showMethod(open?'activity':'student');return;}
   if(pendingMethodKind){pendingMethodKind=open?'activity':'student';return;}
+  if(readingOnly){void openInteractiveBook(open?'activity':'student');return;}
   workbook.dismiss();
   workbook.shell.hidden=!open;
   workbook.chapters.hidden=!open;
@@ -413,8 +414,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    const glyph=el('span',icon,'book-preview-glyph');glyph.setAttribute('aria-hidden','true');
    entry.append(kind==='audio'?listeningIcon(doc):glyph,el('span',name));
    entry.onclick=()=>{
-    if(kind==='student'){if(workbook)showWorkbook(false);}
-    else if(kind==='activity'&&workbook)showWorkbook(true);
+    if(kind==='student'){if(workbook||readingOnly)showWorkbook(false);}
+    else if(kind==='activity'&&(workbook||readingOnly))showWorkbook(true);
     else if(kind==='audio')openCurrentAudio(entry);
     else openTool(kind,entry);
    };
@@ -423,7 +424,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   }
   for(const [index,name] of ['Student Book','Activity Book'].entries()){
    const control=button(name,'book-preview-tab');
-   control.onclick=()=>{if(workbook)showWorkbook(Boolean(index));else if(index)openTool('activity',control);};
+   control.onclick=()=>{if(workbook||readingOnly)showWorkbook(Boolean(index));else if(index)openTool('activity',control);};
    control.setAttribute('aria-pressed',String(index===0));
    viewButtons.push(control);
    primary.append(control);
@@ -438,7 +439,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   primary.append(audio);
   if(item.book.loadMethod){
    const interactiveLabel='Interactive book';
-   const chapter=button(interactiveLabel,'book-preview-tab');
+   const chapter=button(readingOnly?'Retry opening book':interactiveLabel,'book-preview-tab');
+   chapter.hidden=readingOnly;
    chapter.setAttribute('aria-pressed','false');
    const notice=el('p',null,'book-method-notice');
    notice.setAttribute('role','status');
@@ -455,7 +457,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      showWorkbook(methodKind==='activity');
      return;
     }
-    void openInteractiveBook(workbook.shell.hidden?'student':'activity');
+    void openInteractiveBook(readingOnly?(item.book.openActivity?'activity':'student'):(workbook.shell.hidden?'student':'activity'));
    };
    openInteractiveBook=async(kind,initial=false)=>{
     chapter.disabled=true;
@@ -463,7 +465,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=complete-series-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=student-reading-only-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
@@ -487,13 +489,15 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      }
      void loadReaderFont(doc,'italic');
      methodActive=true;
-     chapter.textContent='PDF edition';
+     if(readingOnly)chapter.hidden=true;
+     else chapter.textContent='PDF edition';
      chapter.setAttribute('aria-pressed','true');
      showMethod(pendingMethodKind);
      notice.textContent='';
     }catch{
-     notice.textContent='The interactive book could not load. The PDF edition is available.';
-     if(initial&&!signal.aborted){
+     notice.textContent=readingOnly?'The book could not load. Please try again.':'The interactive book could not load. The PDF edition is available.';
+     if(readingOnly)chapter.hidden=false;
+     else if(initial&&!signal.aborted){
       const showActivity=pendingMethodKind==='activity';
       pendingMethodKind=null;
       showWorkbook(showActivity);
@@ -544,8 +548,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   stopInlineAudio();
   methodReader.pause();
   pageArea.hidden=true;
-  workbook.shell.hidden=true;
-  workbook.chapters.hidden=true;
+  if(workbook){workbook.shell.hidden=true;workbook.chapters.hidden=true;}
   recordLink.hidden=true;
   chapterList.hidden=true;
   methodView.host.hidden=false;
@@ -558,8 +561,10 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   for(const [name,panel] of Object.entries(methodView.panels)){
    panel.shell.hidden=name!==kind;
    panel.chapters.hidden=name!==kind;
+   if(readingOnly&&name!==kind)panel.shell.remove();
   }
   const panel=methodView.panels[kind];
+  if(readingOnly&&!panel.shell.isConnected)methodView.host.append(panel.shell);
   for(const controls of [viewButtons,railButtons])controls.forEach((control,index)=>control.setAttribute('aria-pressed',String(index===Number(kind==='activity'))));
   bookType.textContent=(kind==='activity'?'Activity Book':'Student Book')+' · Level '+level;
   activityLink.textContent=kind==='activity'?'Student Book':'Activity Book';
@@ -906,7 +911,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    else chapter.control.removeAttribute('aria-current');
   }
  }
- if(source.kind==='pdf'){
+ if(readingOnly){
+  pageArea.hidden=true;
+  chapterList.hidden=true;
+  void openInteractiveBook(item.book.openActivity?'activity':'student',true);
+ }else if(source.kind==='pdf'){
   void renderPdf(doc,pageArea,source.url,{
    signal,flow:{level,preview,paginate:true,spreadGuide:true,a4:preview,prepared:item.book.reviewed,sections:item.book.reviewed?item.book.sections:null,lessonEdition:item.book.lessonEdition,cover:item.book.series&&!item.book.reviewed?createSeriesCover(doc,item.book.series):null,
     readParagraph,

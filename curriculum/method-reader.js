@@ -1,6 +1,6 @@
 import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
-import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
+import {createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
@@ -407,6 +407,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   if(!chapter.preparation)return;
   const kit=chapter.preparation;
   const rows=[['Vocabulary',kit.words],['Read before class',[kit.text]],['Grammar preview',[kit.grammar]],['Conversation',kit.questions],['Prepare one thing',[kit.task]]];
+  const contents=fold('Prepare for Your Next Chapter',...rows.map(([label,values])=>fold(label,bullets(values))));
+  leaf.append(contents);
+  if(item.book.readingOnly)return;
   const download=button('Download preparation kit',()=>{
    const title='Prepare for Chapter '+kit.number+' · '+kit.title;
    const html='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+escape(title)+'</title><style>body{max-width:44rem;margin:2rem auto;padding:0 1rem;font:1rem/1.55 system-ui;color:#193c32}li{margin:.4rem 0}</style><main><p>Speak Boldly</p><h1>'+escape(title)+'</h1>'+rows.map(([label,values])=>'<h2>'+escape(label)+'</h2><ul>'+values.map(value=>'<li>'+escape(value)+'</li>').join('')+'</ul>').join('')+'</main></html>';
@@ -414,7 +417,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const link=el('a');link.href=url;link.download='Speak Boldly Level '+edition.level+' Chapter '+kit.number+' Preparation.html';
    doc.body.append(link);link.click();link.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
   });
-  leaf.append(fold('Prepare for Your Next Chapter',...rows.map(([label,values])=>fold(label,bullets(values))),download));
+  contents.append(download);
  }
  function addStudentPart(leaf,chapter,index){
   if(chapter.review){
@@ -577,7 +580,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0
   };
   let activePage=1;
-  const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,
+  const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,visibleOnly:item.book.readingOnly,
    initialPage:mapping.fromKey(presentation?.initialKey(kind))||1,
    onChange(page,visible){
     activePage=page;

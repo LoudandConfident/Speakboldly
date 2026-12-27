@@ -1,6 +1,7 @@
+import {protectStudentReading} from './student-reading-guard.js';
 import {BACK_ARROW} from './back-control.js';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=complete-series-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=student-reading-only-1';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
@@ -11,7 +12,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=complete-series-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=student-reading-only-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
@@ -33,6 +34,10 @@ const STUDENT_EXAMS_WEB_APP="https://script.google.com/macros/s/AKfycbz6CwMAv4mo
 
 export function initializeStudentAssessment(doc) {
  const root=doc.querySelector('#students-portal'),content=root.querySelector('#portal-content'),status=root.querySelector('#portal-access-status'),panel=root.querySelector('#portal-exams');
+ protectStudentReading(doc,root,{
+  documentShortcuts:true,
+  active:()=>!root.hidden&&doc.defaultView.location.hash.startsWith('#students-portal')
+ });
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
  const booking=deferredController(()=>import('./student-booking.js?v=one-hour-reader-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session Calendar',methods:['open','warm']});
  const mission=deferredController(()=>import('./daily-mission.js?v=inside-pages-2').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
@@ -240,8 +245,7 @@ export function initializeStudentAssessment(doc) {
    return inline?{...item,inline}:null;
   }
   if(!item.url)throw Error('This file isn’t available for your current access.');
-  if(/^https:\/\/drive\.google\.com\/file\/d\//.test(item.url)&&
-    /^Level[\s_-]*(?:1[0-2]|[1-9])\s*[—:-]\s*(Main Book|Book|Activity|Audio|Practice)\s*[—:-]/i.test(item.title)){
+  if(/^https:\/\/drive\.google\.com\/file\/d\//.test(item.url)&&['levels','exercises'].includes(item.section)){
    const inline=await call('studentLibraryRead',{itemId:item.id});
    return valid()?{...item,inline}:null;
   }
@@ -281,7 +285,7 @@ export function initializeStudentAssessment(doc) {
     const available=()=>current===epoch&&(!bookWindow||!bookWindow.closed)&&(opened?hasHubGrant('material:'+item.series.level):reading===documentRequest);
     const [native,style]=await Promise.all([
      loadNativeStudentBook(win,authorizeStudentBook,available,{
-      series:item.series,openActivity:item.openActivity,languageAndCulture:true
+      series:item.series,openActivity:item.openActivity,readingOnly:true
      }),
      documentViewer.studentBookStyle(win)
     ]);
@@ -318,7 +322,7 @@ export function initializeStudentAssessment(doc) {
     if(!valid())return;
     book={level:scope.level,companions,load,style};
    }
-   openLearningDocument(doc,{...file,title:learningDocumentTitle(fresh.title),bookWindow,book,enrolledReading:['material','listening','exercises'].includes(activeLearningSection)});
+   openLearningDocument(doc,{...file,title:learningDocumentTitle(fresh.title),bookWindow,book,studentReading:isBook||['material','exercises'].includes(activeLearningSection),enrolledReading:['material','listening','exercises'].includes(activeLearningSection)});
    opened=true;
    status.textContent='';
   }catch(error){if(valid())status.textContent=error.message;}

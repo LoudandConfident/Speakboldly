@@ -11,7 +11,7 @@ export function studentBookForLevel(level){
 }
 export function studentBookVersion(book){return book.id+'-v1';}
 
-export async function loadNativeStudentBook(win,authorize,valid,{series,openActivity=false,languageAndCulture=false}){
+export async function loadNativeStudentBook(win,authorize,valid,{series,openActivity=false,languageAndCulture=false,readingOnly=false}){
  const version=studentBookVersion(series);
  const root=new URL('./student-book-content/'+version+'/',import.meta.url);
  async function key(){
@@ -35,6 +35,25 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
    name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(version+'/'+name)
   },decryptionKey,bytes.subarray(12));
  }
+ const decoder=new TextDecoder();
+ const loadMethod=async selected=>{
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const data=await openFile('method-v2',activeKey);
+  return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
+ };
+ const loadMethodRecording=async (track,accent,selected)=>{
+  const suffix={'en-GB':'gb','en-US':'us'}[accent];
+  if(!suffix||!/^(?:[1-9]|1[0-3])\.\d{2}$/.test(track.id)||!track.recordings?.[accent]||!valid()||!selected())return null;
+  const activeKey=await key();
+  if(!activeKey||!selected())return null;
+  const data=await openFile('method-listening/'+track.id+'-'+suffix,activeKey);
+  return valid()&&selected()?new win.Blob([data],{type:'audio/mpeg'}):null;
+ };
+ if(readingOnly){
+  return {...studentBookCards(series)[openActivity?1:0],title:series.name,studentReading:true,
+   book:{level:series.level,series,openActivity,readingOnly:true,companions:[],loadMethod,loadMethodRecording}};
+ }
  const cipher=await key();
  if(!cipher)return null;
  const reviewed=languageAndCulture;
@@ -45,7 +64,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   reviewed?null:openFile(editionPrefix+'-chapter-edition',cipher)
  ]);
  if(!valid())return null;
- const decoder=new TextDecoder();
  const {sections,companions,activityPdf,activitySections,illustrations,recordings={},listeningPages={}}=JSON.parse(decoder.decode(manifest));
  const lessons=edition?JSON.parse(decoder.decode(edition)):[];
  const readRecording=async(track,accent,selected)=>{
@@ -66,20 +84,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   if(!valid()||!selected())return null;
   const mimeType='audio/mpeg';
   return {inline:{blob:new win.Blob([audio],{type:mimeType}),mimeType}};
- };
- const loadMethod=async selected=>{
-  const activeKey=await key();
-  if(!activeKey||!selected())return null;
-  const data=await openFile('method-v2',activeKey);
-  return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
- };
- const loadMethodRecording=async (track,accent,selected)=>{
-  const suffix={'en-GB':'gb','en-US':'us'}[accent];
-  if(!suffix||!/^(?:[1-9]|1[0-3])\.\d{2}$/.test(track.id)||!track.recordings?.[accent]||!valid()||!selected())return null;
-  const activeKey=await key();
-  if(!activeKey||!selected())return null;
-  const data=await openFile('method-listening/'+track.id+'-'+suffix,activeKey);
-  return valid()&&selected()?new win.Blob([data],{type:'audio/mpeg'}):null;
  };
  const loadGuide=reviewed?async selected=>{
   const activeKey=await key();

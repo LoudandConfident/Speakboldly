@@ -1,8 +1,9 @@
 export const bookSinglePageQuery='(max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPrefix=kind.toLowerCase().replace(/ /g,'-'),onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPrefix=kind.toLowerCase().replace(/ /g,'-'),onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false,visibleOnly=false}){
  const win=doc.defaultView;
  const paged=preview||paginate;
+ const mountSpread=paged&&visibleOnly;
  const mobile=win.matchMedia(bookSinglePageQuery);
  const zoomLevels=[100,125,150,175,200];
  const el=(tag,text,cls)=>{
@@ -94,12 +95,12 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPre
   const pageTools=el('div',null,'book-spread-tools');
   pageTools.hidden=true;
   const sheet=el('div',null,'book-flow-sheet');
-  sheet.append(...pages.slice(section.page-1,section.end));
+  if(!mountSpread)sheet.append(...pages.slice(section.page-1,section.end));
   scroll.append(pageTools,sheet);
   const steps=el('div',null,'book-page-steps');
   if(spreadGuide){steps.setAttribute('role','status');chapter.append(heading,steps,scroll);}
   else chapter.append(heading,scroll);
-  content.append(chapter);
+  if(!mountSpread)content.append(chapter);
   section.heading=heading;
   section.node=chapter;
   section.sheet=sheet;
@@ -159,7 +160,13 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPre
   groupIndex=index;
   current=page;
   if(paged){
-   if(shownSection&&shownSection!==section)shownSection.node.hidden=true;
+   if(mountSpread){
+    if(shownSection!==section){
+     if(shownSection)shownSection.sheet.replaceChildren();
+     content.replaceChildren(section.node);
+    }
+    section.sheet.replaceChildren(...spread.map(number=>pages[number-1]));
+   }else if(shownSection&&shownSection!==section)shownSection.node.hidden=true;
    section.node.hidden=false;
    section.sheet.dataset.pageCount=String(spread.length);
    for(const number of shown){
