@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=direct-chapter-books-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=direct-chapter-books-2',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -442,7 +442,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    chapter.setAttribute('aria-pressed','false');
    const notice=el('p',null,'book-method-notice');
    notice.setAttribute('role','status');
-   heading.append(notice);
+   header.append(notice);
    chapter.onclick=()=>{
     if(methodActive){
      methodActive=false;
@@ -463,7 +463,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=direct-chapter-books-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=direct-chapter-books-2'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
@@ -491,8 +491,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      chapter.setAttribute('aria-pressed','true');
      showMethod(pendingMethodKind);
      notice.textContent='';
-    }catch(error){
-     notice.textContent=error.message||'The interactive book could not load.';
+    }catch{
+     notice.textContent='The interactive book could not load. The PDF edition is available.';
      if(initial&&!signal.aborted){
       const showActivity=pendingMethodKind==='activity';
       pendingMethodKind=null;
