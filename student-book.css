@@ -1627,3 +1627,19 @@
  .method-editorial-chapter .method-grammar-form .method-sentence {margin:.13em 0 .07em}
  .method-editorial-chapter .method-grammar-form .method-sentence span {font-size:.88em;padding:.16em .35em}
 }
+
+@media(max-width:375px) {
+ .student-book .book-method-view .method-editorial-chapter .method-page-title {margin:.2em 0 .3em}
+ .method-editorial-chapter .method-part {margin-block:.14em;padding-block-start:.15em}
+ .method-editorial-chapter .method-part p {margin-block:.18em}
+ .method-editorial-chapter .method-page-art-large {height:75px}
+ .method-editorial-chapter .method-document {margin-bottom:.24em}
+ .method-editorial-chapter .method-page-practice {margin-top:.26em;padding:.26em .45em}
+ .method-editorial-chapter .method-part > ol > li + li,
+ .method-editorial-chapter .method-part > ul > li + li {margin-top:.2em}
+ .method-editorial-chapter .method-grammar-form .method-sentence span {padding:.07em .24em;line-height:1.12}
+ .method-editorial-chapter:has(.method-grammar-forms) .method-grammar-forms {gap:.05em;margin:.13em 0 .18em}
+ .method-editorial-chapter .method-part details {margin-block:.09em}
+ .method-editorial-chapter .method-exercise-options {margin-top:0}
+ .method-editorial-chapter .method-answer-line-long {height:3.75em;background-size:100% 1.25em}
+}

@@ -3,7 +3,7 @@ import {createBookFlow} from '../book-reading-flow.js?v=method-chapter-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=chapter-workbooks-2';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=full-chapter-books-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -132,7 +132,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    cells.setAttribute('aria-live','polite');
    let example=0,cycle=0,animations=[];
    const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
-   const formNames=chapter.number===1?['Statement','Yes/no question','Negative statement']:[];
+   const formNames=chapter.grammarForms?.map(([label])=>label)||[];
    const formName=el('strong');
    formName.setAttribute('role','status');
    function stopMotion(){
@@ -142,10 +142,15 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    register(leaf,stopMotion);
    function show(){
     stopMotion();
-    const old=new Map([...cells.children].map(block=>[block.dataset.role,{block,rect:block.getBoundingClientRect(),value:block.lastElementChild.textContent}]));
+    const old=new Map([...cells.children].map(block=>[block.dataset.motionKey,{block,rect:block.getBoundingClientRect(),value:block.lastElementChild.textContent}]));
+    const usedRoles=new Map();
     const order=chapter.pattern[example].map(([role,value])=>{
-     const saved=old.get(role);
+     const count=usedRoles.get(role)||0;
+     usedRoles.set(role,count+1);
+     const motionKey=role+':'+count;
+     const saved=old.get(motionKey);
      const block=saved?.block||el('span');
+     block.dataset.motionKey=motionKey;
      block.dataset.role=role;
      block.replaceChildren(el('small',grammarRoles[role]),el('strong',value));
      return block;
@@ -153,16 +158,17 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     formName.textContent=formNames[example]||'Sentence form '+(example+1);
     cells.replaceChildren(...order);
     animations=order.map(block=>{
-     const previous=old.get(block.dataset.role);
+     const previous=old.get(block.dataset.motionKey);
      const move=animateWordMove(block,previous?.rect,reduced.matches);
      if(move||reduced.matches||!previous||previous.value===block.lastElementChild.textContent)return move;
      return block.animate([{opacity:.4},{opacity:1}],{duration:300,easing:'ease-out'});
     }).filter(Boolean);
    }
-   const change=button(formNames.length?'Show question':'Next example',()=>{
+   const nextLabel=()=>formNames.length?'Show '+formNames[(example+1)%chapter.pattern.length].toLowerCase():'Next example';
+   const change=button(nextLabel(),()=>{
     example=(example+1)%chapter.pattern.length;
     show();
-    if(formNames.length)change.textContent=['Show question','Show negative','Show statement'][example]||'Next example';
+    change.textContent=nextLabel();
    });
    show();
    const builder=el('div');
@@ -454,7 +460,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     const exercises=el('ol',null,'method-exercise-preview');
     for(const task of activity.tasks){
      const question=el('li',task.prompt);
-     if(task.options&&!activity.wordBank){
+     if(task.options&&!task.options.every(option=>activity.wordBank?.includes(option))){
       question.append(el('span',task.options.join('  /  '),'method-exercise-options'));
      }else if(!task.options){
       const line=el('span',null,task.answer?'method-answer-line':'method-answer-line method-answer-line-long');

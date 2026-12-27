@@ -1,4 +1,4 @@
-"""Render both accents from the private First Steps scripts with local Piper voices."""
+"""Render both accents from the private chapter scripts with local Piper voices."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import io
@@ -10,7 +10,7 @@ import wave
 
 SPEAKER = re.compile(r"^([\w][\w ’'-]{0,24}):\s+(.+)$")
 LETTER_RUN = re.compile(r"\b[A-ZÍ](?:[–-][A-ZÍ]){2,}\b")
-MALE_NAMES = {"Diego", "Mateo", "Ken", "Samir", "Server", "Assistant", "Pharmacist"}
+MALE_NAMES = {"Diego", "Ravi", "Mateo", "Ken", "Samir", "Server", "Assistant", "Pharmacist"}
 SAMPLE_RATE = 22050
 PAUSE = b"\x00\x00" * round(SAMPLE_RATE * .26)
 
