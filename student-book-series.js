@@ -17,7 +17,7 @@ export function loadSeriesStyles(doc){
  if(!doc.querySelector('[data-series-cover-style="level-photos-1"]')){
   const stylesheet=doc.createElement('link');
   stylesheet.rel='stylesheet';
-  stylesheet.href=new URL('./student-book-series.css?v=level-photos-1',import.meta.url).href;
+  stylesheet.href=new URL('./student-book-series.css?v=level-page-theme-1',import.meta.url).href;
   stylesheet.dataset.seriesCoverStyle='level-photos-1';
   doc.head.append(stylesheet);
  }

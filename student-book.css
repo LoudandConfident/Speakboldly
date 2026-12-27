@@ -1456,11 +1456,10 @@
 
 
 .book-method-view:not([hidden]) {display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
-.book-method-view .book-flow-scroll {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297),660px)}
+.book-method-view .book-flow-scroll {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297),794px)}
 .student-book .book-method-view .book-paginated[data-single-page=false] .book-flow-sheet[data-page-count="2"] {
- --wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc(100cqh * 210 / 297),660px)
+ --wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc(100cqh * 210 / 297),794px)
 }
-.student-book .book-method-view .method-leaf {display:block;padding:clamp(10px,3cqw,18px)}
 .student-book .book-method-view .method-leaf h3 {font-size:1.1em;margin:.35em 0 .55em}
 .student-book .book-method-view .method-leaf h4 {font-size:.96em}
 .book-method-resources {box-sizing:border-box;width:min(92%,42rem);max-height:80dvh;overflow:auto;border:1px solid #b6c7b7;border-radius:.8rem;padding:1rem;background:#fafbf6;color:#193c32}
@@ -1484,7 +1483,6 @@
 
 @media(max-height:860px){
  .student-book .book-method-view .book-flow-chapter-title {display:none}
- .student-book .book-method-view .method-leaf {padding:12px}
  .method-leaf .method-part {margin-block:.3em;padding-block-start:.3em}
  .method-leaf .method-exchange p {margin:.15em 0}
 }
@@ -1527,13 +1525,50 @@
 .method-page-practice > strong {font-size:.83em}
 .method-leaf .method-page-practice p {margin:.12em 0;line-height:1.25}
 .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
- padding:17px 18px;
+ --method-page-inset:clamp(12px,3.6%,23px);
+ display:grid;
+ grid-template-rows:auto minmax(0,1fr) auto;
+ padding:0;
+ border-block-start:0;
+ overflow:hidden;
+}
+.method-page-header {
+ position:static;
+ display:block;
+ border:0;
+ padding:.58em var(--method-page-inset) .64em;
+ background:var(--cover-main);
+ color:white;
+}
+.method-page-body {
+ min-height:0;
+ padding:.5em var(--method-page-inset) 0;
+ overflow:auto;
+ overscroll-behavior:contain;
+}
+.method-page-footer {
+ display:flex;
+ justify-content:flex-end;
+ padding:.26em var(--method-page-inset) .46em;
+}
+.method-page-number {
+ display:grid;
+ place-items:center;
+ inline-size:2.25em;
+ aspect-ratio:1;
+ background:var(--cover-main);
+ color:white;
+ font-size:.78em;
+ font-weight:650;
+ font-variant-numeric:tabular-nums;
+}
+.book-method-view [data-page-count="2"] > .method-leaf:not([hidden]) .method-page-footer {
+ justify-content:flex-start;
+}
+.book-method-view [data-page-count="2"] > .method-leaf:not([hidden]) ~ .method-leaf:not([hidden]) .method-page-footer {
+ justify-content:flex-end;
 }
 @media(max-height:860px){
- .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
-  padding:10px 12px;
- }
- .student-book .book-method-view .method-leaf .method-page-title {margin:.28em 0 .36em}
  .method-leaf .method-page-art {height:75px}
  .method-leaf .method-page-art-large {height:102px}
  .method-leaf .method-part {margin-block:.22em;padding-block-start:.22em}
@@ -1557,12 +1592,11 @@
 
 /* One type family connects the lesson photography and the workshop documents. */
 .student-book .book-method-view .method-leaf .method-page-meta {
- display:flex;justify-content:space-between;align-items:baseline;gap:.75em;margin:0;
- color:#3d5e51;font-size:.69em;font-weight:650;line-height:1.25;letter-spacing:.11em;text-transform:uppercase;
+ margin:0;
+ color:inherit;font-size:.69em;font-weight:650;line-height:1.25;letter-spacing:.11em;text-transform:uppercase;
 }
-.method-page-meta span:last-child {font-weight:500;letter-spacing:.05em;font-variant-numeric:tabular-nums}
 .student-book .book-method-view .method-leaf .method-page-title {
- margin:.3em 0 .46em;font-size:1.27em;font-weight:650;line-height:1.08;
+ margin:.24em 0 0;color:inherit;font-size:1.27em;font-weight:650;line-height:1.08;
  letter-spacing:-.025em;text-align:start;text-decoration:none;text-wrap:balance;
 }
 .student-book .book-method-view .method-leaf .method-part-title {font-weight:650;line-height:1.22}
@@ -1582,7 +1616,7 @@
 }
 .method-leaf .method-page-practice > strong {font-weight:650}
 @media(max-height:860px){
- .student-book .book-method-view .method-leaf .method-page-title {font-size:1.16em;margin:.24em 0 .36em}
+ .student-book .book-method-view .method-leaf .method-page-title {font-size:1.16em}
 }
 
 .method-listening-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.42rem;margin:.35rem 0}

@@ -549,10 +549,11 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     leaf.dataset.bookStep=title;
     leaf.dataset.methodChapter=chapter.number;
     if(chapter.grammarForms)leaf.classList.add('method-editorial-chapter');
-    const folio=el('p',null,'method-page-meta');
-    folio.append(el('span','Chapter '+String(chapter.number).padStart(2,'0')),el('span','Page '+(index+1)+' / '+layout.length));
-    leaf.append(folio,el('h3',title,'method-page-title'));
-    if(page.art)pageArt(leaf,page.art,chapter);
+    const header=el('header',null,'method-page-header');
+    header.append(el('p','Chapter '+String(chapter.number).padStart(2,'0'),'method-page-meta'),el('h3',title,'method-page-title'));
+    const body=el('div',null,'method-page-body');
+    leaf.append(header,body);
+    if(page.art)pageArt(body,page.art,chapter);
     for(const [lessonStep,partTitle] of page.parts){
      const review=chapter.review&&!activeBook;
      const step=review?partNumber:lessonStep;
@@ -563,12 +564,17 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      heading.append(el('span',String(partNumber).padStart(2,'0'),'method-part-number'),doc.createTextNode(' '+title));
      block.append(heading);
      if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
-     leaf.append(block);
+     body.append(block);
      if(activeBook)activityPart(block,chapter,step,page.parts.length>1);else addStudentPart(block,chapter,step);
      legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pages.length+1);
     }
-    if(page.game)leaf.append(fold(page.game.title,el('p',page.game.prompt)));
-    pagePractice(leaf,practice[index]);
+    if(page.game)body.append(fold(page.game.title,el('p',page.game.prompt)));
+    pagePractice(body,practice[index]);
+    const footer=el('footer',null,'method-page-footer');
+    const number=el('span',String(pages.length+1),'method-page-number');
+    number.setAttribute('aria-label','Page '+number.textContent);
+    footer.append(number);
+    leaf.append(footer);
     pages.push(leaf);
    }
   }

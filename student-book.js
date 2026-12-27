@@ -38,12 +38,12 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=student-reading-only-1',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=themed-a4-books-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
  const artwork=['/document-templates/session-whiteboard.svg','/sb-logo-green.svg'];
- const seriesStylesheet=new URL('./student-book-series.css?v=level-photos-1',import.meta.url);
+ const seriesStylesheet=new URL('./student-book-series.css?v=level-page-theme-1',import.meta.url);
  const coverStyles=win.fetch(seriesStylesheet).then(async response=>{
   if(!response.ok)return '';
   return (await response.text()).replace(/@font-face\s*\{[^}]*\}/i,'').replace(
@@ -465,10 +465,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=student-reading-only-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=themed-a4-books-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
+      methodView.host.dataset.series=item.book.series.theme;
       main.insertBefore(methodView.host,contentsArea);
       const resources=el('dialog',null,'book-method-resources');
       resources.setAttribute('aria-label',item.book.series.name+' resources');
