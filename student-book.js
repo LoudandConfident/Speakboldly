@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-workbooks-2',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=direct-chapter-books-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -361,7 +361,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
       }
       highlight(1);
      },
-     onPageChange:(page,pages)=>{activityPage=page;stopInlineAudio();highlight(page);presentation?.onPageChange('activity',page,pages);}
+     onPageChange:(page,pages)=>{activityPage=page;stopInlineAudio();highlight(page);if(!methodActive)presentation?.onPageChange('activity',page,pages);}
     });
    }catch{
     if(enabled())loading.textContent='The Activity Book could not load. Reopen it to try again.';
@@ -381,10 +381,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  let activityPage=1;
  const originalNavigation={};
  let methodReader=null,methodView=null,methodActive=false,methodKind='student';
+ let openInteractiveBook,pendingMethodKind;
 
  function showWorkbook(open){
   stopInlineAudio();
   if(methodActive){showMethod(open?'activity':'student');return;}
+  if(pendingMethodKind){pendingMethodKind=open?'activity':'student';return;}
   workbook.dismiss();
   workbook.shell.hidden=!open;
   workbook.chapters.hidden=!open;
@@ -435,13 +437,13 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
   if(item.book.loadMethod){
-   const interactiveLabel=item.book.level===2?'Interactive Level 2 · Chapters 1–2':'Interactive Level 1';
+   const interactiveLabel='Interactive book';
    const chapter=button(interactiveLabel,'book-preview-tab');
    chapter.setAttribute('aria-pressed','false');
    const notice=el('p',null,'book-method-notice');
    notice.setAttribute('role','status');
    heading.append(notice);
-   chapter.onclick=async()=>{
+   chapter.onclick=()=>{
     if(methodActive){
      methodActive=false;
      methodView.host.hidden=true;
@@ -453,12 +455,17 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      showWorkbook(methodKind==='activity');
      return;
     }
+    void openInteractiveBook(workbook.shell.hidden?'student':'activity');
+   };
+   openInteractiveBook=async(kind,initial=false)=>{
     chapter.disabled=true;
+    pendingMethodKind=kind;
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=chapter-workbooks-2'),item.book.loadMethod(()=>!signal.aborted)]);
-      if(!edition||signal.aborted)return;
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=direct-chapter-books-1'),item.book.loadMethod(()=>!signal.aborted)]);
+      if(signal.aborted)return;
+      if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
       main.insertBefore(methodView.host,contentsArea);
       const resources=el('dialog',null,'book-method-resources');
@@ -480,13 +487,18 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      }
      void loadReaderFont(doc,'italic');
      methodActive=true;
-     chapter.textContent='Return to PDF book';
+     chapter.textContent='PDF edition';
      chapter.setAttribute('aria-pressed','true');
-     showMethod(workbook.shell.hidden?'student':'activity');
+     showMethod(pendingMethodKind);
      notice.textContent='';
     }catch(error){
      notice.textContent=error.message||'The interactive book could not load.';
-    }finally{chapter.disabled=false;}
+     if(initial&&!signal.aborted){
+      const showActivity=pendingMethodKind==='activity';
+      pendingMethodKind=null;
+      showWorkbook(showActivity);
+     }
+    }finally{pendingMethodKind=null;chapter.disabled=false;}
    };
    primary.append(chapter);
   }
@@ -519,7 +531,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   activityLink.removeAttribute('aria-haspopup');
   chapters.append(workbook.chapters);
   main.insertBefore(workbook.shell,contentsArea);
-  showWorkbook(Boolean(item.book.openActivity));
+  if(openInteractiveBook){
+   pageArea.hidden=true;
+   workbook.shell.hidden=true;
+   chapterList.hidden=true;
+   workbook.chapters.hidden=true;
+  }else showWorkbook(Boolean(item.book.openActivity));
  }
  function showMethod(kind){
   const retainUnit=methodView.panels[methodKind]?methodReader.currentUnit():null;
@@ -544,7 +561,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   }
   const panel=methodView.panels[kind];
   for(const controls of [viewButtons,railButtons])controls.forEach((control,index)=>control.setAttribute('aria-pressed',String(index===Number(kind==='activity'))));
-  bookType.textContent=(kind==='activity'?'Activity Book':'Student Book')+' · Level 1';
+  bookType.textContent=(kind==='activity'?'Activity Book':'Student Book')+' · Level '+level;
   activityLink.textContent=kind==='activity'?'Student Book':'Activity Book';
   presentation?.onView(kind);
   panel.show(retainUnit);
@@ -926,7 +943,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     visiblePages=pageMap?pages.map(pageMap.toSource).filter(Boolean):pages;
     lastPage=page;
     highlightChapter(page);
-    presentation?.onPageChange('student',page,pages);
+    if(!methodActive)presentation?.onPageChange('student',page,pages);
    }
   }).finally(()=>setChapterPractices(null));
  }else{
@@ -939,5 +956,6 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   }
   pageArea.append(media);
  }
+ if(openInteractiveBook&&workbook)void openInteractiveBook(item.book.openActivity?'activity':'student',true);
  return ()=>selected||inlineTrack?.id;
 }
