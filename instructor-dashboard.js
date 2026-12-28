@@ -48,7 +48,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=finance-periods-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-heading-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{

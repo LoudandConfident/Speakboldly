@@ -17,7 +17,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=distinct-name-colors-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=dashboard-heading-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=advanced-sessions-1';
