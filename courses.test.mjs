@@ -20,7 +20,7 @@ test('General English and the three named workshops are open; other public progr
  assert(curriculum.dimmed&&curriculum.comingSoon);
  assert(matches(curriculum,'Business English','curriculum'));
  assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(programPriceLabels),[
-  {current:'4,000 EGP per level',previous:'4,500 EGP'},
+  {current:'4,000 EGP per level',previous:'4,650 EGP'},
   {current:'850 EGP for the full workshop',previous:'1,000 EGP'},
   {current:'2,000 EGP for the full workshop',previous:''},
   {current:'3,500 EGP for the full workshop',previous:''}

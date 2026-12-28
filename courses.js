@@ -99,7 +99,7 @@ export const courses = [
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
     "price": 4000,
-    "previousPrice": 4500,
+    "previousPrice": 4650,
     "priceLabel": "per level",
     "levelCount": 12,
     "chaptersPerLevel": 12,
