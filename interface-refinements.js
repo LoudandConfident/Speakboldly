@@ -1,4 +1,4 @@
-import './seasonal-brand.js?v=january-7';
+import './seasonal-brand.js?v=lighter-logo-1';
 import './home-header-doodles.js?v=christmas-122';
 import './monthly-home-theme.js?v=christmas-122';
 import './seasonal-pages.js?v=public-tabs-1';

@@ -4,7 +4,7 @@ import {createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
-import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,unitPhotoCredits} from './method.js?v=full-chapter-books-1';
+import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,transferTasks,unitPhotoCredits} from './method.js?v=practical-outcomes-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -529,7 +529,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  function mount(host,kind){
   const activeBook=kind==='activity';
   const chapters=el('ul',null,activeBook?'book-activity-chapters':'book-method-chapters');
-  const pages=[],sections=[],legacyKeys=new Map();
+  const pages=[],sections=[],hydrate=[],legacyKeys=new Map();
   const chapterByNumber=new Map(edition.chapters.map(chapter=>[chapter.number,chapter]));
   for(const chapter of edition.chapters){
    const start=pages.length+1;
@@ -553,23 +553,33 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     header.append(el('p','Chapter '+String(chapter.number).padStart(2,'0'),'method-page-meta'),el('h3',title,'method-page-title'));
     const body=el('div',null,'method-page-body');
     leaf.append(header,body);
-    if(page.art)pageArt(body,page.art,chapter);
-    for(const [lessonStep,partTitle] of page.parts){
+    const pageNumber=pages.length+1;
+    const parts=page.parts.map(([lessonStep,partTitle])=>{
      const review=chapter.review&&!activeBook;
      const step=review?partNumber:lessonStep;
-     const title=review?revisionSections[step]:partTitle;
-     const block=el('section',null,'method-part');
-     block.dataset.methodPart=String(++partNumber);
-     const heading=el('h4',null,'method-part-title');
-     heading.append(el('span',String(partNumber).padStart(2,'0'),'method-part-number'),doc.createTextNode(' '+title));
-     block.append(heading);
-     if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
-     body.append(block);
-     if(activeBook)activityPart(block,chapter,step,page.parts.length>1);else addStudentPart(block,chapter,step);
-     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pages.length+1);
-    }
-    if(page.game)body.append(fold(page.game.title,el('p',page.game.prompt)));
-    pagePractice(body,practice[index]);
+     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pageNumber);
+     return {step,title:review?revisionSections[step]:partTitle,number:++partNumber};
+    });
+    hydrate.push(()=>{
+     if(page.art)pageArt(body,page.art,chapter);
+     for(const {step,title,number} of parts){
+      const block=el('section',null,'method-part');
+      block.dataset.methodPart=String(number);
+      const heading=el('h4',null,'method-part-title');
+      heading.append(el('span',String(number).padStart(2,'0'),'method-part-number'),doc.createTextNode(' '+title));
+      block.append(heading);
+      if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
+      body.append(block);
+      if(activeBook)activityPart(block,chapter,step,parts.length>1);else addStudentPart(block,chapter,step);
+     }
+     if(page.game)body.append(fold(page.game.title,el('p',page.game.prompt)));
+     pagePractice(body,practice[index]);
+     const transfer=transferTasks[edition.level]?.[chapter.number];
+     if(transfer&&parts.some(({step})=>step===(activeBook?8:9))){
+      pagePractice(body,{title:transfer[0],prompt:transfer[activeBook?2:1]});
+     }
+     presentation?.decoratePage(kind,pageNumber,leaf);
+    });
     const footer=el('footer',null,'method-page-footer');
     const number=el('span',String(pages.length+1),'method-page-number');
     number.setAttribute('aria-label','Page '+number.textContent);
@@ -585,14 +595,32 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    fromSource:unit=>sections.find(section=>pages[section.page-1].dataset.methodChapter===String(unit))?.page||1,
    toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0
   };
+  function fitPage(body){
+   if(!body.clientHeight)return;
+   for(const size of ['large','medium','regular','compact','dense']){
+    body.dataset.pageFit=size;
+    if(body.scrollHeight<=body.clientHeight+1)break;
+   }
+  }
+  const resize=new win.ResizeObserver(entries=>{
+   for(const {target} of entries)fitPage(target);
+  });
+  signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   let activePage=1;
   const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,visibleOnly:item.book.readingOnly,
    initialPage:mapping.fromKey(presentation?.initialKey(kind))||1,
+   onNear(number,visible){
+    if(!visible)return;
+    hydrate[number-1]?.();
+    hydrate[number-1]=null;
+   },
    onChange(page,visible){
     activePage=page;
     pause();
     stopAudio();
     visibleLeaves=visible.map(number=>pages[number-1]);
+    resize.disconnect();
+    for(const leaf of visibleLeaves)resize.observe(leaf.querySelector('.method-page-body'));
     current=chapterByNumber.get(mapping.toSource(page))||edition.chapters[0];
     onPageChange(kind,page,visible,current.number);
    }
@@ -601,7 +629,6 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const row=el('li'),link=button(chapter.title,()=>{onChapter();flow.goTo(chapter.page);});
    link.className='book-chapter-link';row.append(link);chapters.append(row);
   }
-  for(const [index,leaf] of pages.entries())presentation?.decoratePage(kind,index+1,leaf);
   return {shell:host,chapters,show(unit){
    presentation?.onNavigation(kind,flow.goTo,mapping);
    if(unit&&unit!==mapping.toSource(activePage))flow.goTo(mapping.fromSource(unit));

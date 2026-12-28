@@ -1,6 +1,6 @@
 // Teaching-space branding follows Cairo dates; Beyond keeps its own identity.
 const standard={season:'standard',logo:'/sb-logo-green.svg?v=dark-green',icon:'/favicon.svg?v=transparent-99',type:'image/svg+xml',sizes:'any'};
-const christmas={season:'christmas',logo:'/images/sb-christmas-logo-119.png',icon:'/images/sb-christmas-favicon-119.png',type:'image/png',sizes:'64x64'};
+const christmas={season:'christmas',logo:'/images/sb-christmas-logo-119.webp',icon:'/images/sb-christmas-favicon-119.png',type:'image/png',sizes:'64x64'};
 export function speakBoldlyBrandForDate(now=new Date()){
  const parts=new Intl.DateTimeFormat('en',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),part=type=>parts.find(x=>x.type===type).value;
  const year=Number(part('year')),monthDay=part('month')+'-'+part('day');

@@ -16,7 +16,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=finance-periods-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=distinct-name-colors-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=one-hour-reader-1';
@@ -81,7 +81,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=themed-a4-books-1');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=roomier-a4-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{

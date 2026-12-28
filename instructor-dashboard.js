@@ -9,6 +9,40 @@ const monthTitle=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZ
 const fullDate=new Intl.DateTimeFormat('en',{dateStyle:'full',timeZone:'UTC'});
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
+export function calendarClientColors(names){
+ const hueCount=24,lightness=[92,85,78,71];
+ const paletteSize=hueCount*lightness.length;
+ const variants=Math.max(15,Math.ceil(names.size/paletteSize));
+ const capacity=paletteSize*variants;
+ const hueAt=slot=>(slot%hueCount)*15+Math.floor(slot/paletteSize)*15/variants;
+ const used=new Set(),byFirstName=new Map(),colors=new Map();
+ for(const key of [...names.keys()].sort()){
+  let hash=2166136261;
+  for(const character of String(key))hash=Math.imul(hash^character.codePointAt(0),16777619);
+  const firstName=String(names.get(key)||'').trim().toLowerCase().split(/\s+/,1)[0];
+  const neighbours=byFirstName.get(firstName)||[];
+  const preferred=(hash>>>0)%capacity;
+  let slot,available;
+  // Clients with the same first name need clearly separated hues, even when hashes differ.
+  for(let offset=0;offset<capacity;offset++){
+   const candidate=(preferred+offset)%capacity;
+   if(used.has(candidate))continue;
+   available??=candidate;
+   const hue=hueAt(candidate);
+   if(neighbours.every(other=>Math.min(Math.abs(hue-other),360-Math.abs(hue-other))>=60)){
+    slot=candidate;
+    break;
+   }
+  }
+  slot??=available;
+  used.add(slot);
+  const hue=hueAt(slot),light=lightness[Math.floor(slot/hueCount)%lightness.length];
+  if(firstName)byFirstName.set(firstName,[...neighbours,hue]);
+  colors.set(key,{background:`hsl(${hue} 65% ${light}%)`,accent:`hsl(${hue} 58% 36%)`});
+ }
+ return colors;
+}
+
 export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openClient,openDay,refreshCalendar,saveClientPaidAmount}){
  const host=doc.querySelector('#admin-overview');
  const win=doc.defaultView;
@@ -59,22 +93,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  let colors=new Map();
  const clientKey=item=>item.clientId||item.clientName||item.name||'Client';
  function assignColors(){
-  const clients=new Set([...getClients().map(client=>client.id||client.name),...sessions.map(clientKey)]);
-  const hueCount=24,lightness=[92,85,78,71];
-  const paletteSize=hueCount*lightness.length,variants=Math.max(15,Math.ceil(clients.size/paletteSize));
-  const capacity=paletteSize*variants;
-  const used=new Set();
-  colors=new Map();
-  for(const key of [...clients].sort()){
-   let hash=2166136261;
-   for(const character of key)hash=Math.imul(hash^character.codePointAt(0),16777619);
-   let slot=(hash>>>0)%capacity;
-   while(used.has(slot))slot=(slot+1)%capacity;
-   used.add(slot);
-   const hue=(slot%hueCount)*15+Math.floor(slot/paletteSize)*15/variants;
-   const light=lightness[Math.floor(slot/hueCount)%lightness.length];
-   colors.set(key,{background:`hsl(${hue} 65% ${light}%)`,accent:`hsl(${hue} 58% 36%)`});
-  }
+  const names=new Map(sessions.map(item=>[clientKey(item),item.clientName||item.name||'']));
+  for(const client of getClients())names.set(client.id||client.name||'Client',client.name);
+  colors=calendarClientColors(names);
  }
  function colorClient(node,item){
   const color=colors.get(clientKey(item));

@@ -1681,3 +1681,40 @@
 .method-art-frame {position:relative;margin:0}
 .method-art-play {position:absolute;inset:.35em .35em auto auto;background:#fffdf5}
 .method-scene-dialog canvas {display:block;width:100%;height:auto;border-radius:.42em;margin-bottom:.55em}
+
+/* Fit the lesson inside the A4 frame, growing the type and art on lighter pages. */
+.method-page-body {
+ --page-type:clamp(.88rem,1.14cqw,1rem);
+ --page-art:7.5em;
+ --page-art-large:9em;
+ font-size:calc(var(--page-type) * var(--book-zoom,1));
+}
+.method-page-body[data-page-fit="large"] {
+ --page-type:clamp(1.05rem,1.75cqw,1.48rem);
+ --page-art:9em;
+ --page-art-large:11em;
+}
+.method-page-body[data-page-fit="medium"] {
+ --page-type:clamp(.99rem,1.48cqw,1.22rem);
+ --page-art:8em;
+ --page-art-large:9.5em;
+}
+.method-page-body:is([data-page-fit="compact"],[data-page-fit="dense"]) {
+ --page-type:clamp(.83rem,1.04cqw,.93rem);
+ --page-art:5.4em;
+ --page-art-large:6.1em;
+}
+.method-leaf .method-page-body :is(p,li,label,summary) {font-size:1em}
+.method-leaf .method-page-body :is(.method-exercise-preview,.method-definitions) {font-size:.92em}
+.method-leaf .method-page-body .method-page-art {height:var(--page-art)}
+.method-leaf .method-page-body .method-page-art-large {height:var(--page-art-large)}
+.method-leaf .method-page-body[data-page-fit="large"] .method-part {margin-block:.7em;padding-block-start:.62em}
+.method-leaf .method-page-body[data-page-fit="large"] .method-exercise-preview li {margin-block:.45em}
+.method-leaf .method-page-body[data-page-fit="large"] .method-answer-line {min-height:1.3em}
+.method-page-body[data-page-fit="dense"] {
+ --page-art:4.6em;
+ --page-art-large:5.2em;
+}
+.method-leaf .method-page-body[data-page-fit="dense"] :is(p,li,label,summary) {line-height:1.2}
+.method-leaf .method-page-body[data-page-fit="dense"] :is(p,ul,ol,.method-part) {margin-block:.2em}
+.method-leaf .method-page-body[data-page-fit="dense"] .method-part {padding-block-start:.25em}

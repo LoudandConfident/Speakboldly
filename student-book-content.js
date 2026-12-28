@@ -21,7 +21,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   if(raw.length!==32)throw Error('The Student Book is unavailable.');
   return win.crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
  }
- async function openFile(name,decryptionKey){
+ async function fetchFile(name){
   const asset=new URL(name+'.enc',root);
   if(name==='method-v2')asset.searchParams.set('v',series.level<=2?'full-chapter-books-1':'complete-series-1');
   if(name.startsWith('method-listening/'))asset.searchParams.set('v',series.level===1?'chapter-workbooks-2':series.level===2?'full-chapter-books-1':'complete-series-1');
@@ -30,16 +30,20 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   if(/^(?:session-(?:book|activity)|language-and-culture-book)$/.test(name))asset.searchParams.set('v','unified-type-1');
   const response=await win.fetch(asset);
   if(!response.ok)throw Error('The Student Book file could not load.');
-  const bytes=new Uint8Array(await response.arrayBuffer());
+  return new Uint8Array(await response.arrayBuffer());
+ }
+ async function openFile(name,decryptionKey,data=fetchFile(name)){
+  const bytes=await data;
   return win.crypto.subtle.decrypt({
    name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(version+'/'+name)
   },decryptionKey,bytes.subarray(12));
  }
  const decoder=new TextDecoder();
  const loadMethod=async selected=>{
-  const activeKey=await key();
-  if(!activeKey||!selected())return null;
-  const data=await openFile('method-v2',activeKey);
+  if(!valid()||!selected())return null;
+  const [activeKey,encrypted]=await Promise.all([key(),fetchFile('method-v2')]);
+  if(!activeKey||!valid()||!selected())return null;
+  const data=await openFile('method-v2',activeKey,encrypted);
   return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
  };
  const loadMethodRecording=async (track,accent,selected)=>{

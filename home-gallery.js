@@ -157,7 +157,7 @@ export function initializeGallery(doc, win) {
  const cacheKey='sb-public-motivation-v1:'+MOTIVATION_PIN.revision+':'+(new URL(win.location.href).searchParams.get('motivation')||'current');let restored=false;try{const cached=JSON.parse(win.localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<86400000&&cached.settings&&typeof cached.settings.frozen==='boolean'){setMotivationSettings(cached.settings);restored=true;}}catch{}
  let ready=true,day = null,currentEntry,shareFile=null;const share=doc.createElement('button');share.type='button';share.className='button light small';share.textContent='Share motivation';const shareStatus=doc.createElement('p');shareStatus.setAttribute('role','status');const copy=doc.createElement('button');copy.type='button';copy.className='button light small';copy.textContent='Copy motivation link';copy.disabled=true;const copyField=doc.createElement('input');copyField.type='text';copyField.readOnly=true;copyField.hidden=true;copyField.setAttribute('aria-label','Motivation link');const sharing=doc.createElement('div');sharing.className='motivation-sharing';sharing.append(share,copyField,shareStatus);copy.onclick=async()=>{if(!currentEntry)return;try{await copyMotivationLink(win,currentEntry);copyField.hidden=true;shareStatus.textContent='Link copied. Paste it into WhatsApp or another app to load the picture preview.';}catch{copyField.value=motivationCopyUrl(currentEntry);copyField.hidden=false;copyField.focus();copyField.select();shareStatus.textContent='Copy the selected link to share this motivation.';}};page.querySelector('#daily-quote-reflection').after(sharing);share.onclick=async()=>{if(!currentEntry)return;const url=motivationCopyUrl(currentEntry);try{if(win.navigator.share){const data=shareFile&&win.navigator.canShare?.({files:[shareFile]})?{title:'Motivation — '+currentEntry.quote,text:'Motivation — '+currentEntry.quote+'\n'+url,files:[shareFile]}:{title:'Motivation — '+currentEntry.quote,text:'Motivation — '+currentEntry.quote,url};await win.navigator.share(data);}else{await win.navigator.clipboard.writeText(url);shareStatus.textContent='Link copied. Share it with today’s picture and motivation.';}doc.dispatchEvent(new win.CustomEvent('sb-reward-share',{detail:{source:url,host:sharing}}));}catch(error){if(error.name!=='AbortError')shareStatus.textContent='Share this link: '+url;}};
  function refresh() {
-  if(!ready)return;
+  if(!ready||page.hidden)return;
   const now = new win.Date(), nextDay = motivationDay(now,cairoDayNumber);
   if (day === nextDay) return;
   day = nextDay;
@@ -183,6 +183,8 @@ export function initializeGallery(doc, win) {
  let interval;
  function start() { win.clearInterval(interval); interval = win.setInterval(()=>{refresh();if(!doc.hidden&&!page.hidden)check();}, 60000); refresh(); }
  start();
+ const visibility=new win.MutationObserver(refresh);
+ visibility.observe(page,{attributes:true,attributeFilter:['hidden']});
  win.addEventListener('hashchange', refresh);
  doc.addEventListener('visibilitychange', () => { if (!doc.hidden&&!page.hidden) {refresh();check();} });
  win.addEventListener('pagehide', () => win.clearInterval(interval));

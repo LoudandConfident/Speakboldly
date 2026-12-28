@@ -104,7 +104,14 @@ $('#course-dialog').addEventListener('click',e=>{if(e.target.closest('.course-qu
 
 function updateOffer(){document.querySelectorAll('.home-pricing-note').forEach(note=>{note.hidden=!offerIsActive();});}
 updateOffer();setInterval(()=>{if(!document.hidden&&location.hash==='#home')updateOffer();},60000);window.addEventListener('hashchange',updateOffer);window.addEventListener('pageshow',updateOffer);
-$('#year').textContent=new Date().getFullYear();render();
+$('#year').textContent=new Date().getFullYear();
+function renderCatalogOnOpen(){
+ if(!/^#(?:programs|courses)(?:\/|$)/.test(location.hash))return;
+ window.removeEventListener('hashchange',renderCatalogOnOpen);
+ render();
+}
+window.addEventListener('hashchange',renderCatalogOnOpen);
+renderCatalogOnOpen();
 
 function openRequestedPlacement(){if(location.hash!=='#placement')return;try{if(sessionStorage.getItem('speak-boldly-open-placement')!=='yes')return;sessionStorage.removeItem('speak-boldly-open-placement');}catch{return;}document.querySelector('#assessment-start')?.click();}
 window.addEventListener('hashchange',openRequestedPlacement);openRequestedPlacement();
