@@ -30,10 +30,11 @@ export function renderMethodPractice(doc,body,page,chapter,band,tools){
  if(page.key==='reading'){
   const passage=el('div',null,'method-practice-passage');
   passage.append(el('p',practice.reading));
-  body.append(passage,form([{
-   prompt:practice.question,
-   model:'Check that your answer includes this detail: '+practice.answer+'.'
-  }]));
+  const questions=[practice,practice.more].filter(Boolean);
+  body.append(passage,form(questions.map(({question,answer})=>({
+   prompt:question,rows:2,
+   model:'Check that your answer includes this detail: '+answer+'.'
+  }))));
   return;
  }
  if(page.key==='dialogue'){
@@ -55,6 +56,12 @@ export function renderMethodPractice(doc,body,page,chapter,band,tools){
   const [mistake,correction]=practice.edit;
   body.append(fold('Complete the sentence',form([complete(practice.complete,'Read the finished sentence as a complete thought.')])),
    fold('Correct the mistake',form([{prompt:mistake,answer:[correction],model:'Compare the changed words with the original sentence.'}])));
+  if(practice.more){
+   const choice=complete(practice.more.choice,'Read the completed sentence aloud.');
+   choice.options=[...practice.more.distractors];
+   choice.options.splice(chapter.number%3,0,choice.answer[0]);
+   body.append(fold('Choose the best answer',form([choice])));
+  }
   for(const group of body.querySelectorAll('details'))group.open=true;
   return;
  }

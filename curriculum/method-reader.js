@@ -1,10 +1,10 @@
-import {methodPracticePages,renderMethodPractice} from './method-practice.js?v=chapter-practice-1';
+import {methodPracticePages,renderMethodPractice} from './method-practice.js?v=chapter-practice-2';
 import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
 import {bookSinglePageQuery,createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
-import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=chapter-practice-1';
+import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=chapter-practice-2';
 import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,transferTasks,unitPhotoCredits} from './method.js?v=practical-outcomes-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
@@ -74,7 +74,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    if(task.options){
     input.append(new win.Option('Choose an answer',''),...task.options.map(option=>new win.Option(option,option)));
    }else{
-    if(!task.answer)input.rows=3;
+    if(!task.answer)input.rows=task.rows||3;
     input.maxLength=2000;
     input.placeholder=task.answer?'Type your answer':'Write your response';
    }
