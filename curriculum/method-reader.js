@@ -1,6 +1,6 @@
 import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
-import {createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
+import {bookSinglePageQuery,createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
@@ -14,6 +14,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  const {el,button}=studioElements(doc);
  const edition=item.book.method;
  const win=doc.defaultView;
+ const singlePage=win.matchMedia(bookSinglePageQuery);
  const cleanups=new Map();
  const completed=new Map();
  const expanded=new Set();
@@ -576,7 +577,10 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      pagePractice(body,practice[index]);
      const transfer=transferTasks[edition.level]?.[chapter.number];
      if(transfer&&parts.some(({step})=>step===(activeBook?8:9))){
-      pagePractice(body,{title:transfer[0],prompt:transfer[activeBook?2:1]});
+      const task=fold(transfer[0],el('p',transfer[activeBook?2:1]));
+      task.classList.add('method-page-practice');
+      task.open=!singlePage.matches;
+      body.append(task);
      }
      presentation?.decoratePage(kind,pageNumber,leaf);
     });

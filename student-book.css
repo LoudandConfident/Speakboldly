@@ -1712,9 +1712,11 @@
 .method-leaf .method-page-body[data-page-fit="large"] .method-exercise-preview li {margin-block:.45em}
 .method-leaf .method-page-body[data-page-fit="large"] .method-answer-line {min-height:1.3em}
 .method-page-body[data-page-fit="dense"] {
+ padding-top:.15em;
  --page-art:4.6em;
  --page-art-large:5.2em;
 }
 .method-leaf .method-page-body[data-page-fit="dense"] :is(p,li,label,summary) {line-height:1.2}
 .method-leaf .method-page-body[data-page-fit="dense"] :is(p,ul,ol,.method-part) {margin-block:.2em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-part {padding-block-start:.25em}
+.method-leaf .method-page-body[data-page-fit="dense"] .method-page-practice {margin-top:.15em}
