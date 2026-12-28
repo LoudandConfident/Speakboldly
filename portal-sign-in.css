@@ -1,5 +1,4 @@
-/* Color pairs carry through from the portal choice to the sign-in action. */
-#students-portal > .portal-area-choices > .portal-choice,
+/* Color and press effects are scoped to sign-in dialogs. */
 dialog[data-sign-in] {
   --access-ink: #193c32;
   --access-button: #24523f;
@@ -8,7 +7,6 @@ dialog[data-sign-in] {
   --access-line: #adbfaa;
 }
 
-#students-portal > .portal-area-choices > [data-portal-area="admin"],
 dialog[data-sign-in="instructor"] {
   --access-ink: #38294d;
   --access-button: #513d68;
@@ -23,70 +21,6 @@ dialog[data-sign-in="exam"] {
   --access-hover: #263e59;
   --access-paper: #eaf0f7;
   --access-line: #b5c6d8;
-}
-
-html body #students-portal > .portal-area-choices > .portal-choice {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  justify-content: start;
-  gap: 8px 14px;
-  min-height: 152px;
-  padding: clamp(14px, 3vw, 24px);
-  border: 1px solid var(--access-line);
-  border-radius: 24px;
-  background: var(--access-paper);
-  color: var(--access-ink);
-  text-align: start;
-}
-
-html body #students-portal > .portal-area-choices > [data-portal-area="admin"] {
-  border-radius: 12px 28px 12px 28px;
-}
-
-#students-portal .portal-choice .portal-bubble-art {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  background: #fffdf8;
-  border: 1px solid var(--access-line);
-  border-radius: 14px;
-  color: inherit;
-}
-
-#students-portal .portal-choice .portal-bubble-art svg {
-  width: 32px;
-  height: 32px;
-}
-
-#students-portal .portal-choice .portal-choice-label {
-  color: inherit;
-  font-family: inherit;
-  font-size: clamp(17px, 2.5vw, 23px);
-  font-weight: 550;
-  line-height: 1.2;
-}
-
-#students-portal .portal-choice .portal-choice-action {
-  justify-self: start;
-  padding: 7px 11px;
-  border-radius: 999px;
-  background: var(--access-button);
-  color: white;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.35;
-}
-
-#students-portal .portal-choice[data-portal-area="admin"] .portal-choice-action {
-  border-radius: 8px;
-}
-
-html body #students-portal .portal-choice:hover .portal-choice-action {
-  background: var(--access-hover);
 }
 
 html body dialog.action-popup[data-sign-in] {
@@ -203,4 +137,67 @@ dialog.action-popup[data-sign-in] .detail-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
+}
+
+dialog[data-sign-in] form [type="submit"] {
+  position: relative;
+  overflow: hidden;
+}
+
+dialog[data-sign-in="instructor"] form [type="submit"] {
+  box-shadow: 0 3px 0 var(--access-hover);
+  transition: transform .13s ease-out, box-shadow .13s ease-out;
+}
+
+dialog[data-sign-in="instructor"] form [type="submit"]:is(:active, :disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+dialog[data-sign-in="student"] form [type="submit"]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 24px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+dialog[data-sign-in="student"] form [type="submit"]:active::after {
+  opacity: .22;
+  transform: translate(-50%, -50%) scale(4);
+}
+
+dialog[data-sign-in="student"] form [type="submit"]:disabled::after {
+  animation: sign-in-ripple .46s ease-out;
+}
+
+dialog[data-sign-in="exam"] .sign-in-arrow {
+  display: inline-block;
+  margin-inline-start: 4px;
+  transition: transform .13s ease-out;
+}
+
+dialog[data-sign-in="exam"] form [type="submit"]:is(:active, :disabled) .sign-in-arrow {
+  transform: translateX(5px);
+}
+
+@keyframes sign-in-ripple {
+  from {opacity: .34;transform: translate(-50%, -50%) scale(1)}
+  to {opacity: 0;transform: translate(-50%, -50%) scale(16)}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[data-sign-in="instructor"] form [type="submit"]:is(:active, :disabled),
+  dialog[data-sign-in="exam"] form [type="submit"]:is(:active, :disabled) .sign-in-arrow {
+    transform: none;
+  }
+
+  dialog[data-sign-in="student"] form [type="submit"]:disabled::after {
+    animation: none;
+  }
 }
