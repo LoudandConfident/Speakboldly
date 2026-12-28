@@ -254,7 +254,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   const success=await sessionLoader.refresh({force:settings.force===true});
   if(success&&!settings.background&&calendarPanel?.open)await migrateBrowserSessions();return success;
  }
- function invalidateCalendar(){sessionLoader.invalidate();for(const loader of slotLoaders.values())loader.invalidate();needsSync=true;win.setTimeout(()=>{if(isUnlocked())void load({background:true,forTotals:true});},0);}
+ function invalidateCalendar(){sessionLoader.invalidate();for(const loader of slotLoaders.values())loader.invalidate();needsSync=true;if(isUnlocked())win.setTimeout(()=>{if(isUnlocked())void load({background:true,forTotals:true});},0);}
  doc.addEventListener(SESSION_NOTES_EVENT,event=>{
   const {clientId,sessionId}=event.detail;
   sessions=sessions.map(item=>item.id===sessionId&&item.clientId===clientId?{...item,notesSent:true}:item);

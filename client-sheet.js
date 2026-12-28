@@ -74,17 +74,28 @@ export function initializeClientSheet(doc) {
   }catch{}
  }
  change?.addEventListener('click',()=>{form.hidden = true;form.elements.endpoint.value = endpoint||form.elements.endpoint.defaultValue;form.elements.key.value = '';form.elements.key.focus();});
- async function connect(secretValue,{timeoutMs=30000}={}){
-  const url=form.elements.endpoint.value.trim(),secret=String(secretValue||'').trim();
-  if(!validUrl(url)||!secret)throw new Error('Enter your private connection key.');
-  const result=await sheetRequest(url,secret,{action:'checkConnection'},globalThis.fetch,{timeoutMs});
-  if(result.connected!==true)throw new Error('The Clients sheet did not confirm the connection.');
+ function activateConnection(url,secret){
   endpoint=url;key=secret;form.elements.key.value='';
   try{doc.defaultView.localStorage.setItem(CONNECTION_STORAGE_KEY,JSON.stringify({endpoint,key}));}catch{}
   form.hidden=true;if(change)change.hidden=false;
   status.textContent='Sheet connected. Loading students…';
   doc.dispatchEvent(new doc.defaultView.Event('client-sheet-configured'));
   return true;
+ }
+ function acceptPasswordSession(url,credential){
+  if(url!==form.elements.endpoint.defaultValue||!validUrl(url)||!/^SBI_[A-Za-z0-9-]{60,100}$/.test(credential)){
+   throw new Error('The instructor login did not return a valid session.');
+  }
+  form.elements.endpoint.value=url;
+  return activateConnection(url,credential);
+ }
+ async function connect(secretValue,{timeoutMs=30000,isCurrent=()=>true}={}){
+  const url=form.elements.endpoint.value.trim(),secret=String(secretValue||'').trim();
+  if(!validUrl(url)||!secret)throw new Error('Enter your private connection key.');
+  const result=await sheetRequest(url,secret,{action:'checkConnection'},globalThis.fetch,{timeoutMs});
+  if(!isCurrent())return false;
+  if(result.connected!==true)throw new Error('The Clients sheet did not confirm the connection.');
+  return activateConnection(url,secret);
  }
  form.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -104,7 +115,7 @@ export function initializeClientSheet(doc) {
   form.hidden = true;if(change)change.hidden = true;
   doc.dispatchEvent(new doc.defaultView.Event('client-sheet-configured'));
  });
- return {restore,connect,lock(){clearClientSheet();form.reset();form.hidden = true;if(change)change.hidden = true;status.textContent = '';}};
+ return {restore,connect,acceptPasswordSession,lock(){clearClientSheet();form.reset();form.hidden = true;if(change)change.hidden = true;status.textContent = '';}};
 }
 
 export async function loadSheetSessions(fetcher=globalThis.fetch){if(!clientSheetConnected())throw new Error('Connect your client sheet first.');return sheetRequest(endpoint,key,{action:'listSessions'},fetcher);}

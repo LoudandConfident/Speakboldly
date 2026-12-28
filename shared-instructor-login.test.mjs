@@ -24,6 +24,23 @@ test('a fresh device signs into shared records with its private key, without sep
 });
 test('invalid sign-in never establishes or saves a connection',async()=>{const old=globalThis.fetch;clearClientSheet();globalThis.fetch=async()=>({ok:true,json:async()=>({ok:false,error:'Incorrect connection key.'})});try{const d=device();await assert.rejects(d.connection.connect('wrong-key'),/Incorrect connection key/);assert(!clientSheetConnected());assert.equal(d.saved.size,0);assert.equal(d.events.length,0);}finally{globalThis.fetch=old;clearClientSheet();}});
 
+test('the first sheet read uses the new password session on the deployment that issued it',async()=>{
+ const d=device(),credential='SBI_'+'a'.repeat(72);
+ const endpoint='https://script.google.com/macros/s/test/exec';
+ clearClientSheet();
+ try{
+  assert.throws(()=>d.connection.acceptPasswordSession(endpoint.replace('/test/','/other/'),credential),/valid session/);
+  assert(!clientSheetConnected());
+  assert.equal(d.connection.acceptPasswordSession(endpoint,credential),true);
+  assert.deepEqual(d.events,['client-sheet-configured']);
+  assert.deepEqual(await loadClientsFromSheet(async(url,options)=>{
+   assert.equal(url,endpoint);
+   assert.deepEqual(JSON.parse(options.body),{action:'listClients',key:credential});
+   return {ok:true,json:async()=>({ok:true,clients:[]})};
+  }),[]);
+ }finally{clearClientSheet();}
+});
+
 test('a short connection deadline interrupts body parsing and keeps failed connections unsaved',async()=>{
  const old=globalThis.fetch;clearClientSheet();const d=device();
  globalThis.fetch=async(url,options)=>({ok:true,json:()=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new DOMException('timeout','AbortError'))))});
