@@ -3,8 +3,9 @@ import {createCipheriv,randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import {studentBookSeries} from '../student-book-series.js';
 
-const [source,keyFile,audioDirectory]=process.argv.slice(2);
-if(!source||!keyFile)throw Error('Pass the chapter JSON, the existing key source and an optional listening audio folder.');
+const [source,keyFile,audioDirectory,mode]=process.argv.slice(2);
+if(!source||!keyFile||(mode&&mode!=='--practice-only'))throw Error('Pass the chapter JSON, existing key source, optional audio folder, and optional --practice-only mode.');
+if(mode&&!audioDirectory)throw Error('Pass a folder containing the new practice recordings.');
 const edition=JSON.parse(await readFile(source));
 const chapters=edition.chapters;
 const series=studentBookSeries.find(entry=>entry.level===edition.level);
@@ -27,7 +28,12 @@ function encrypt(name,data){
 }
 
 if(audioDirectory){
- const tracks=chapters.flatMap(chapter=>chapter.tracks);
+ const tracks=chapters.flatMap(chapter=>{
+  if(mode!=='--practice-only')return chapter.tracks;
+  const track=chapter.tracks.find(entry=>entry.id===chapter.practice?.trackId);
+  if(!track)throw Error('Missing practice track in Chapter '+chapter.number+'.');
+  return [track];
+ });
  const seen=new Set();
  const files=[];
  for(const track of tracks){

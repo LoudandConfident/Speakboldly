@@ -157,11 +157,12 @@ export function createStudioRecorder(doc,{duration=60,labels=['Your recording'],
     row.control.textContent='Record '+row.label.toLowerCase()+' again';
     if(!parts.length){status.textContent='No audio was captured. Try again.';return;}
     revoke(index);
-    urls[index]=win.URL.createObjectURL(new win.Blob(parts,{type:recorder.mimeType}));
+    const blob=new win.Blob(parts,{type:recorder.mimeType});
+    urls[index]=win.URL.createObjectURL(blob);
     row.player.src=urls[index];
     row.player.hidden=false;
     status.textContent='Recording ready. It stays in this tab and clears when you leave this activity.';
-    onRecord?.(index);
+    onRecord?.(index,blob);
    };
    recorder.start();
    words.textContent='';

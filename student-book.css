@@ -1720,3 +1720,20 @@
 .method-leaf .method-page-body[data-page-fit="dense"] :is(p,ul,ol,.method-part) {margin-block:.2em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-part {padding-block-start:.25em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-page-practice {margin-top:.15em}
+
+.method-leaf .method-practice-link {
+ display:block;
+ margin:0 0 .55em auto;
+ border-color:var(--cover-main);
+ color:var(--cover-main);
+ background:white;
+}
+.method-practice-passage {
+ margin:.65em 0;
+ padding:.75em 1em;
+ background:#f3f5ef;
+ border-inline-start:3px solid var(--cover-main);
+}
+.method-practice-passage p {margin:0}
+.method-memo-actions:not([hidden]) {display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em}
+.method-memo-panel audio {max-width:100%}

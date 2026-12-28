@@ -1,9 +1,10 @@
+import {methodPracticePages,renderMethodPractice} from './method-practice.js?v=chapter-practice-1';
 import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
 import {bookSinglePageQuery,createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
-import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=monthly-studio-1';
+import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=chapter-practice-1';
 import {activityPages,grammarRoles,revisionSections,sixPageDestinations,studentPages,transferTasks,unitPhotoCredits} from './method.js?v=practical-outcomes-1';
 
 const norm=value=>String(value).normalize('NFKC').toLocaleLowerCase('en').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
@@ -532,36 +533,54 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   const chapters=el('ul',null,activeBook?'book-activity-chapters':'book-method-chapters');
   const pages=[],sections=[],hydrate=[],legacyKeys=new Map();
   const chapterByNumber=new Map(edition.chapters.map(chapter=>[chapter.number,chapter]));
+  function addPage(chapter,key,title,render){
+   const leaf=el('article',null,activeBook?'book-activity-page method-leaf':'book-edition-page method-leaf');
+   const pageNumber=pages.length+1;
+   leaf.dataset.bookPageKey=key;
+   leaf.dataset.bookStep=title;
+   leaf.dataset.methodChapter=chapter.number;
+   if(chapter.grammarForms)leaf.classList.add('method-editorial-chapter');
+   const header=el('header',null,'method-page-header');
+   header.append(el('p','Chapter '+String(chapter.number).padStart(2,'0'),'method-page-meta'),el('h3',title,'method-page-title'));
+   const body=el('div',null,'method-page-body');
+   const footer=el('footer',null,'method-page-footer');
+   const number=el('span',String(pageNumber),'method-page-number');
+   number.setAttribute('aria-label','Page '+pageNumber);
+   footer.append(number);
+   leaf.append(header,body,footer);
+   pages.push(leaf);
+   hydrate.push(()=>{
+    render(body);
+    presentation?.decoratePage(kind,pageNumber,leaf);
+   });
+  }
   for(const chapter of edition.chapters){
    const start=pages.length+1;
    sections.push({page:start,title:chapterLabel(chapter)});
    const layout=chapter.layout?.[kind]||(activeBook?activityPages:studentPages);
    const practice=chapter.pagePractice?.[kind]||[];
+   const extra=methodPracticePages(chapter,activeBook);
    sixPageDestinations[kind].forEach((page,index)=>{
     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1),start+page-1);
    });
    let partNumber=0;
    for(const [index,page] of layout.entries()){
-    const leaf=el('article',null,activeBook?'book-activity-page method-leaf':'book-edition-page method-leaf');
     const pageKey=edition.version+'-'+kind+'-'+chapter.number;
-    leaf.dataset.bookPageKey=pageKey+(chapter.number===1?'-editorial-':'-level-one-')+(index+1);
-    legacyKeys.set(pageKey+'-illustrated-'+(index+1),pages.length+1);
     const title=chapter.review&&!activeBook?revisionSections[partNumber]:page.title;
-    leaf.dataset.bookStep=title;
-    leaf.dataset.methodChapter=chapter.number;
-    if(chapter.grammarForms)leaf.classList.add('method-editorial-chapter');
-    const header=el('header',null,'method-page-header');
-    header.append(el('p','Chapter '+String(chapter.number).padStart(2,'0'),'method-page-meta'),el('h3',title,'method-page-title'));
-    const body=el('div',null,'method-page-body');
-    leaf.append(header,body);
     const pageNumber=pages.length+1;
+    legacyKeys.set(pageKey+'-illustrated-'+(index+1),pageNumber);
     const parts=page.parts.map(([lessonStep,partTitle])=>{
      const review=chapter.review&&!activeBook;
      const step=review?partNumber:lessonStep;
      legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-'+(step+1),pageNumber);
      return {step,title:review?revisionSections[step]:partTitle,number:++partNumber};
     });
-    hydrate.push(()=>{
+    addPage(chapter,pageKey+(chapter.number===1?'-editorial-':'-level-one-')+(index+1),title,body=>{
+     if(index===0&&extra.length){
+      const link=button(activeBook?'Open chapter exercises':'Open chapter practice',()=>flow.goTo(start+layout.length));
+      link.classList.add('method-practice-link');
+      body.append(link);
+     }
      if(page.art)pageArt(body,page.art,chapter);
      for(const {step,title,number} of parts){
       const block=el('section',null,'method-part');
@@ -594,14 +613,14 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       task.open=!singlePage.matches;
       body.append(task);
      }
-     presentation?.decoratePage(kind,pageNumber,leaf);
     });
-    const footer=el('footer',null,'method-page-footer');
-    const number=el('span',String(pages.length+1),'method-page-number');
-    number.setAttribute('aria-label','Page '+number.textContent);
-    footer.append(number);
-    leaf.append(footer);
-    pages.push(leaf);
+   }
+   for(const page of extra){
+    addPage(chapter,edition.version+'-'+kind+'-'+chapter.number+'-practice-'+page.key,page.title,body=>{
+     renderMethodPractice(doc,body,page,chapter,item.book.series.band,{
+      el,button,fold,worksheet,listeningTask,dialogueText,register
+     });
+    });
    }
   }
   const byKey=new Map(pages.map((node,index)=>[node.dataset.bookPageKey,index+1]));

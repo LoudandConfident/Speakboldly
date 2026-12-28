@@ -23,8 +23,8 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  async function fetchFile(name){
   const asset=new URL(name+'.enc',root);
-  if(name==='method-v2')asset.searchParams.set('v',series.level<=2?'full-chapter-books-1':series.level>=10?'advanced-practice-1':'complete-series-1');
-  if(name.startsWith('method-listening/'))asset.searchParams.set('v',series.level===1?'chapter-workbooks-2':series.level===2?'full-chapter-books-1':'complete-series-1');
+  if(name==='method-v2')asset.searchParams.set('v','chapter-practice-1');
+  if(name.startsWith('method-listening/'))asset.searchParams.set('v',/\.80-(?:gb|us)$/.test(name)?'chapter-practice-1':series.level===1?'chapter-workbooks-2':series.level===2?'full-chapter-books-1':'complete-series-1');
   if(name==='session-manifest')asset.searchParams.set('v','listening-1');
   if(name==='language-and-culture-manifest')asset.searchParams.set('v','chapter-audio-1');
   if(/^(?:session-(?:book|activity)|language-and-culture-book)$/.test(name))asset.searchParams.set('v','unified-type-1');
