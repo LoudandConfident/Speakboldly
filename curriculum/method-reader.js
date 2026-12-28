@@ -572,6 +572,18 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
       body.append(block);
       if(activeBook)activityPart(block,chapter,step,parts.length>1);else addStudentPart(block,chapter,step);
+      const skill=chapter.performancePractice;
+      if(skill){
+       if(!activeBook&&step===0)block.append(fold('Speaking goal',el('p',skill.goal)));
+       if(!activeBook&&step===1)block.append(fold('Model language',el('p',skill.model)));
+       if(step===(activeBook?6:4))block.append(fold('Guided rehearsal',el('p',skill.guided)));
+       if(step===9){
+        const task=el('div');
+        if(activeBook)task.append(el('p',skill.independent),el('p','Record one attempt. Listen for how clearly you answered the other speaker, then repeat with one improvement.'));
+        else task.append(el('p',skill.independent));
+        block.append(fold('Independent task · '+skill.goal,task));
+       }
+      }
      }
      if(page.game)body.append(fold(page.game.title,el('p',page.game.prompt)));
      pagePractice(body,practice[index]);
@@ -653,6 +665,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      ['32–42 min','Read for a practical detail and practise the sound or stress.'],
      ['42–55 min',guide.decision],
      ['55–60 min',guide.evidence],
+     ['60–75 min, when available','Repeat the independent task with a new constraint, then give focused feedback.'],
      ['Support',guide.support],['Extend',guide.challenge]
     ]));
    container.append(panel);

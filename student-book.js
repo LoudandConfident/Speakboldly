@@ -1,5 +1,5 @@
 import {listeningIcon} from './listening-icon.js';
-import {createBookSessionGuide} from './book-session-guide.js?v=one-hour-reader-1';
+import {createBookSessionGuide} from './book-session-guide.js?v=advanced-sessions-1';
 import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import {createEditionLayout} from './student-book-edition.js?v=listening-title-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';
@@ -465,7 +465,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=roomier-a4-2'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=advanced-sessions-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};

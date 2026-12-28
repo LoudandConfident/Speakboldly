@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSheetExamFixture} from './sheet-exam-fixture.mjs';
 
-test('confirmation emails separate appointment details and omit the duration',()=>{
+test('confirmation emails include the session range and separate appointment details',()=>{
  const {context}=createSheetExamFixture();
  for(const duration of [30,60,90,120]){
   const row=['session-1','student-1',2,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','General English','2','',duration,'General English'];
   const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
   for(const text of [email.body,email.htmlBody]){
    assert.match(text,/Level 2/);
-   assert.doesNotMatch(text,/duration|minute session/i);
+   assert.match(text,/60–75 minutes/);
   }
   assert.match(email.htmlBody,/Date:<\/strong>/);
   assert.match(email.htmlBody,/Time:<\/strong>/);
@@ -44,12 +44,12 @@ test('the first enrollment email welcomes the client by first name, including af
  assert.equal(context.sbEnrollmentGreeting(returning,[],'registration',[],book),'');
 });
 
-test('a confirmation without an assessed level omits the empty details row',()=>{
+test('a confirmation without an assessed level includes only the duration in the details row',()=>{
  const {context}=createSheetExamFixture();
  const row=['session-1','student-1',1,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','Assessment','Not assessed','',30,''];
  const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
- assert.match(email.body,/English assessment —/);
- assert.match(email.htmlBody,/English assessment<\/strong><\/p><p style="margin:0;line-height:26px"><strong>Date:/);
+ assert.match(email.body,/English assessment \(60–75 minutes\) —/);
+ assert.match(email.htmlBody,/English assessment<\/strong><\/p><p style="margin:0 0 14px;line-height:24px">60–75 minutes<\/p>/);
  assert.doesNotMatch(email.htmlBody,/Not assessed|30-minute session/);
 });
 

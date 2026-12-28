@@ -1,4 +1,4 @@
-import {courses} from './courses.js?v=compact-nov6-1';
+import {courses} from './courses.js?v=advanced-sessions-1';
 export function programSessionCount(program){const course=courses.find(course=>course.title===program);return course?Number(course.duration.match(/^\d+/)?.[0]||1):null;}
 export function weeklySessionPlan(record,mode){
  const total=programSessionCount(record.program);

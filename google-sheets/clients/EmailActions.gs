@@ -43,7 +43,7 @@ function sbUpcomingClientMeetings(book,clientId){
 }
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
-function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return level&&level!=='Not assessed'?'Level '+level:'';}
+function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return ['60–75 minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
 function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
  if(!/^https:\/\//.test(SB_ZOOM_URL)||!SB_ZOOM_PASSCODE)throw new Error('Set SB_ZOOM_URL and SB_ZOOM_PASSCODE in Apps Script project settings before sending confirmations.');
  const free=meetings.length===1&&String(meetings[0][10]||'')==='Free session';

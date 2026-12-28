@@ -1,4 +1,4 @@
-import {courses} from './courses.js?v=program-prices-corrected-1';
+import {courses} from './courses.js?v=advanced-sessions-1';
 
 const generalEnglishFee=courses.find(course=>course.id==='general-8').price;
 const egp=amount=>new Intl.NumberFormat('en-EG').format(amount)+' EGP';

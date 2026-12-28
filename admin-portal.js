@@ -1,3 +1,4 @@
+import {SESSION_DURATION_LABEL} from './session-programs.js?v=advanced-sessions-1';
 import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
@@ -19,14 +20,14 @@ import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sh
 import {initializeInstructorDashboard} from './instructor-dashboard.js?v=distinct-name-colors-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
-import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=one-hour-reader-1';
+import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=advanced-sessions-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=one-hour-reader-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=advanced-sessions-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-payments-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -81,7 +82,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loadingBooks=true;
   list.textContent='Loading Student Books…';
   try{
-   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=roomier-a4-2');
+   const {initializeInstructorStudentBooks}=await import('./instructor-student-books.js?v=advanced-sessions-1');
    list.replaceChildren();
    instructorBooks=initializeInstructorStudentBooks(doc,()=>unlocked,book=>sheetLibraryRequest('studentBookAccess',{book,mode:'instructor'}));
   }catch{
@@ -199,7 +200,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    const response=await loadSheetSessions();if(!unlocked||authorizationClientId!==previewClientId)return;
    const next=response.classes.filter(item=>item.clientId===client.id&&item.reminderStatus!=='cancelled'&&(!(client.enrollmentHistory||[]).some(h=>h.reason==='advanced'||h.id.startsWith('advanced-'))||String(item.level)===String(client.level))&&Date.parse(item.startsAt)>Date.now()).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0];
    if(!next)throw new Error('No upcoming session is saved for this client.');
-   const approved=await confirmClientEmail(doc,'Send class confirmation to '+client.name+' ('+client.email+')?',{details:{Program:next.course||next.program||client.program||'Session',Appointment:next.program||'Session',Level:next.level||client.level,Session:next.number,Date:next.date,Time:next.time+' · Cairo'}});
+   const approved=await confirmClientEmail(doc,'Send class confirmation to '+client.name+' ('+client.email+')?',{details:{Program:next.course||next.program||client.program||'Session',Appointment:next.program||'Session',Level:next.level||client.level,Session:next.number,Date:next.date,Time:next.time+' · Cairo',Duration:SESSION_DURATION_LABEL}});
    if(!approved||!unlocked||authorizationClientId!==previewClientId){if(unlocked&&authorizationClientId===previewClientId)note.textContent='';return;}
    note.textContent='Sending confirmation…';confirmationId ||= doc.defaultView.crypto.randomUUID();
    const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId:confirmationId,sessionId:next.id});if(result.status==='sent')showSubmissionSuccess(doc,{status:note,isCurrent:()=>unlocked&&authorizationClientId===previewClientId&&authorization.open,onReturn:()=>authorization.close()});
