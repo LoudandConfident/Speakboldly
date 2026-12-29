@@ -1,4 +1,5 @@
-import {SESSION_DURATION_LABEL} from './session-programs.js?v=advanced-sessions-1';
+import {beginActionProgress} from './action-progress.js';
+import {SESSION_DURATION_LABEL} from './session-programs.js?v=booking-feedback-1';
 import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
@@ -16,18 +17,18 @@ import {refreshMotivationSettings} from './motivation-settings.js';
 import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
-import {initializeInstructorOverview} from './instructor-overview.js?v=shared-sheet-connection-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=dashboard-heading-1';
+import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=booking-feedback-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
-import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=advanced-sessions-1';
+import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=booking-feedback-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=advanced-sessions-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=booking-feedback-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-payments-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -203,7 +204,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    const approved=await confirmClientEmail(doc,'Send class confirmation to '+client.name+' ('+client.email+')?',{details:{Program:next.course||next.program||client.program||'Session',Appointment:next.program||'Session',Level:next.level||client.level,Session:next.number,Date:next.date,Time:next.time+' · Cairo',Duration:SESSION_DURATION_LABEL}});
    if(!approved||!unlocked||authorizationClientId!==previewClientId){if(unlocked&&authorizationClientId===previewClientId)note.textContent='';return;}
    note.textContent='Sending confirmation…';confirmationId ||= doc.defaultView.crypto.randomUUID();
-   const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId:confirmationId,sessionId:next.id});if(result.status==='sent')showSubmissionSuccess(doc,{status:note,isCurrent:()=>unlocked&&authorizationClientId===previewClientId&&authorization.open,onReturn:()=>authorization.close()});
+   const finishProgress=beginActionProgress(doc,'Sending the confirmation…');const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId:confirmationId,sessionId:next.id}).finally(finishProgress);if(result.status==='sent')showSubmissionSuccess(doc,{message:'Confirmation sent',isCurrent:()=>unlocked&&authorizationClientId===previewClientId&&authorization.open,onReturn:()=>authorization.close()});
   }catch(error){note.textContent=error.message;}finally{button.disabled=false;}
 
  }));
@@ -223,7 +224,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(!clientSheetConnected()){status.textContent='Connect Google Sheets on this device using your private connection key to load your students.';return false;}
   if(editingId||form.dataset.saving){status.textContent='Finish editing this client before refreshing students.';return false;}
   const epoch=sheetGeneration;sheetLoading=true;refreshClients.disabled=true;root.querySelector('#admin-add-client').disabled=true;
-  status.textContent='Loading students from Google Sheets…';
+  if(!background)status.textContent='Loading students from Google Sheets…';
   try{
    const remote=cleanupRequestedPortalClients(await loadClientsFromSheet(),doc.defaultView.localStorage);
    if(!unlocked||epoch!==sheetGeneration)return false;
@@ -394,6 +395,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   loginError.dataset.state='pending';
   password.removeAttribute('aria-invalid');
   loginError.textContent='Signing in…';
+  const finishProgress=beginActionProgress(doc,'Signing in to the Instructor Portal…');
   try{
    const connected=await connectInstructor(doc,clientSheet,password.value,{isCurrent,onProgress:message=>{loginError.textContent=message;}});
    if(!connected||!isCurrent())return;
@@ -408,6 +410,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    }
    return;
   }finally{
+   finishProgress();
    delete login.dataset.busy;
    if(submit)submit.disabled=false;
   }
@@ -428,12 +431,13 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   load();
   dashboardTabs.open();
   render();
+  showSubmissionSuccess(doc,{message:'You’re signed in',isCurrent});
   void calendar.load({background:true,forTotals:true});
   void refreshSheetClients().then(loaded=>{if(!loaded&&isCurrent())overview?.refresh();});
   documents?.refresh();
   void loadAccessOptions();
  });
- form.addEventListener('submit',async event=>{event.preventDefault();if(!unlocked||sheetLoading||!form.reportValidity()||form.dataset.saving)return;form.dataset.saving='true';const saveButton=root.querySelector('#save-admin-client');saveButton.disabled=true;try{const data=new doc.defaultView.FormData(form);const input={...Object.fromEntries(data),permissions:data.getAll('permissions')};const previous=clients.find(item=>item.id===editingId);input.active=previous?.active!==false;input.amountPaid=previous?.amountPaid??0;if(isAdvancing)input.hours=0;let client=validateClient(input,clients,editingId);client.enrollmentHistory=[...(previous?.enrollmentHistory||[])].map(entry=>({...entry}));if(isAdvancing&&previous){if(previous.level===client.level)throw new Error('Choose a different level to move this client.');client.enrollmentHistory.push({id:'advanced-'+doc.defaultView.crypto.randomUUID(),level:previous.level,program:previous.program||'',closedAt:new Date().toISOString(),reason:'advanced',hours:Number(previous.hours)||0});}if(ownerConnected())client=await savePrivateClient({...client,...(editingId?{id:editingId}:{})});client={...client,id:editingId||client.id||(pendingClientId ||= doc.defaultView.crypto.randomUUID())};if(clientSheetConnected()){status.textContent='Saving client to Google Sheets…';const result=await syncClientToSheet({...client,hoursChanged:!previous||Number(input.hours)!==Number(previous.hours),...(isAdvancing?{advanceLevel:true,advanceFromLevel:previous.level}:{})});if(result.enrollmentHistory)client.enrollmentHistory=result.enrollmentHistory;if(result.program!==undefined)client.program=result.program;if(result.packageSessions!==undefined){client.packageSessions=result.packageSessions;client.sessionMinutes=result.sessionMinutes;}if(result.hours!==undefined)client.hours=result.hours;}if(editingId){const index=clients.findIndex(c=>c.id===editingId);clients[index]=client;}else clients.push(client);const saved=ownerConnected()?true:save();doc.dispatchEvent(new doc.defaultView.CustomEvent('portal-permissions-changed'));clearForm();render();calendar?.refresh();overview?.refresh();showDashboard();status.textContent=clientSheetConnected()?'Client saved to Google Sheets.':ownerConnected()?'Client saved in private storage.':saved?'Client saved in this browser only — not sent to Google Sheets. Connect the client sheet to sync it.':'Client updated for this visit only. Browser storage is unavailable.';}catch(error){status.textContent=error.message;}finally{delete form.dataset.saving;saveButton.disabled=false;}});
+ form.addEventListener('submit',async event=>{event.preventDefault();if(!unlocked||sheetLoading||!form.reportValidity()||form.dataset.saving)return;form.dataset.saving='true';const saveButton=root.querySelector('#save-admin-client');saveButton.disabled=true;const wasEditing=Boolean(editingId);const finishProgress=beginActionProgress(doc,'Saving the client…');try{const data=new doc.defaultView.FormData(form);const input={...Object.fromEntries(data),permissions:data.getAll('permissions')};const previous=clients.find(item=>item.id===editingId);input.active=previous?.active!==false;input.amountPaid=previous?.amountPaid??0;if(isAdvancing)input.hours=0;let client=validateClient(input,clients,editingId);client.enrollmentHistory=[...(previous?.enrollmentHistory||[])].map(entry=>({...entry}));if(isAdvancing&&previous){if(previous.level===client.level)throw new Error('Choose a different level to move this client.');client.enrollmentHistory.push({id:'advanced-'+doc.defaultView.crypto.randomUUID(),level:previous.level,program:previous.program||'',closedAt:new Date().toISOString(),reason:'advanced',hours:Number(previous.hours)||0});}if(ownerConnected())client=await savePrivateClient({...client,...(editingId?{id:editingId}:{})});client={...client,id:editingId||client.id||(pendingClientId ||= doc.defaultView.crypto.randomUUID())};if(clientSheetConnected()){status.textContent='Saving client to Google Sheets…';const result=await syncClientToSheet({...client,hoursChanged:!previous||Number(input.hours)!==Number(previous.hours),...(isAdvancing?{advanceLevel:true,advanceFromLevel:previous.level}:{})});if(result.enrollmentHistory)client.enrollmentHistory=result.enrollmentHistory;if(result.program!==undefined)client.program=result.program;if(result.packageSessions!==undefined){client.packageSessions=result.packageSessions;client.sessionMinutes=result.sessionMinutes;}if(result.hours!==undefined)client.hours=result.hours;}if(editingId){const index=clients.findIndex(c=>c.id===editingId);clients[index]=client;}else clients.push(client);const saved=ownerConnected()?true:save();doc.dispatchEvent(new doc.defaultView.CustomEvent('portal-permissions-changed'));clearForm();render();calendar?.refresh();overview?.refresh();showDashboard();status.textContent=clientSheetConnected()?'Client saved to Google Sheets.':ownerConnected()?'Client saved in private storage.':saved?'Client saved in this browser only — not sent to Google Sheets. Connect the client sheet to sync it.':'Client updated for this visit only. Browser storage is unavailable.';finishProgress();if(saved||clientSheetConnected())showSubmissionSuccess(doc,{message:wasEditing?'Client changes saved':'Client added',isCurrent:()=>unlocked});}catch(error){status.textContent=error.message;}finally{finishProgress();delete form.dataset.saving;saveButton.disabled=false;}});
  root.querySelector('#cancel-admin-edit').onclick=()=>{clearForm();showDashboard();status.textContent='';};
  root.querySelector('#admin-add-client').onclick=()=>{if(!unlocked)return;clearForm();openClientPage();};
  root.querySelector('#admin-back-dashboard').onclick=()=>{clearForm();showDashboard();};

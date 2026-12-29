@@ -1,6 +1,6 @@
 import {courses} from './courses.js?v=advanced-sessions-1';
 export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.filter(c=>!c.formatOnly).map(({id,title})=>({id,title}))];
-export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&(!course.catalogHidden||course.id==='english-momentum')).map(({id,title})=>({id,title}));
+export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&!course.catalogHidden).map(({id,title})=>({id,title}));
 export const CLIENT_PACKAGE_SIZES=[8,12];
 export const sessionProgramLabel=title=>courses.find(course=>course.title===title)?.displayTitle||title;
 export const SESSION_MINUTES=60;
@@ -33,4 +33,4 @@ export function currentRoundSessions(sessions,clientId,program,level='',hasHisto
 }
 export function nextSessionNumber(sessions,clientId,program,level='',hasHistory=false,round={}){return currentRoundSessions(sessions,clientId,program,level,hasHistory,round).reduce((highest,s)=>Math.max(highest,Number(s.number)||0),0)+1;}
 
-export function suggestedSessionProgram(client){if(SESSION_PROGRAMS.some(program=>program.title===client?.program))return client.program;const value=String(client?.level||'').toLowerCase();if(/business|e-mail/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='writing')?.title;if(/interview/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='interview')?.title;if(/speaking/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='speaking')?.title;if(/ielts/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='ielts')?.title;return SESSION_PROGRAMS.find(program=>program.id==='general-8')?.title;}
+export function suggestedSessionProgram(client){if(CLIENT_PROGRAMS.some(program=>program.title===client?.program))return client.program;const value=String(client?.level||'').toLowerCase();if(/business|e-mail/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='writing')?.title;if(/interview/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='interview')?.title;if(/speaking/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='speaking')?.title;if(/ielts/.test(value))return SESSION_PROGRAMS.find(program=>program.id==='ielts')?.title;return SESSION_PROGRAMS.find(program=>program.id==='general-8')?.title;}

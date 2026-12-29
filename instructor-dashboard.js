@@ -113,9 +113,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const header=calendar.createTHead().insertRow();
  for(const day of weekdays){const cell=el('th',day);cell.scope='col';header.append(cell);}
  const monthBody=calendar.createTBody();
- const calendarStatus=el('p','Loading appointments…','instructor-month-status');calendarStatus.setAttribute('role','status');
+ const calendarStatus=el('p','','instructor-month-status');calendarStatus.setAttribute('role','status');
  const caption=el('p','Choose a date to manage appointments.','instructor-month-caption');
- const retry=button('Retry calendar',()=>{retry.hidden=true;calendarStatus.textContent='Loading appointments…';void refreshCalendar();});
+ const retry=button('Retry calendar',()=>{retry.hidden=true;calendarStatus.textContent='';void refreshCalendar();});
  retry.hidden=true;
  const controller=doc.querySelector('#admin-calendar.calendar-dashboard-controller');
  monthCard.append(monthHeader,caption,calendar,calendarStatus,retry);
@@ -301,7 +301,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    row.append(colorClient(name,item));
    return row;
   }));
-  classStatus.textContent=items.length?'':calendarReady?'No classes scheduled today.':calendarStatus.textContent;
+  classStatus.textContent=items.length?'':calendarReady?'No classes scheduled today.':(calendarStatus.textContent||'Appointments will appear here after sync.');
   if(lessonDay===today)return;
   const day=today;lessonDay=day;lesson.textContent='Lecture du jour';excerpt.textContent='';
   void loadFrenchDay(day,fetcher).then(task=>{
@@ -346,7 +346,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
    paymentRows.clear();paymentList.replaceChildren();paymentMessage.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';
-   calendarStatus.textContent='Loading appointments…';retry.hidden=true;select(0);
+   calendarStatus.textContent='';retry.hidden=true;select(0);
   }
  };
 }

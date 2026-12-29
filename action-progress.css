@@ -1,0 +1,95 @@
+html body .sb-action-progress {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-radius:0!important;
+  background: #fff;
+  color: #193c32;
+  overflow: hidden;
+}
+html body .sb-action-progress[open] {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 15px;
+}
+.sb-action-progress::backdrop {background:#fff}
+#sb-action-progress-title {
+  z-index: 1;
+  color:#193c32!important;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(18px, 5vw, 28px);
+  font-weight: 650;
+}
+#sb-action-progress-title:focus {outline:none}
+.sb-action-progress-bar {
+  width: min(200px, 56vw);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e3eee5;
+}
+.sb-action-progress-bar::before {
+  content: "";
+  display: block;
+  width: 48%;
+  height: 100%;
+  border-radius: inherit;
+  background: #3b7657;
+  animation: sb-action-progress-travel 1.6s ease-in-out infinite alternate;
+}
+.sb-action-progress-questions {
+  position: absolute;
+  inset: 10% max(16px, 9%) 10%;
+  display: grid;
+  align-content: space-between;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(95px, 1fr) auto auto;
+  row-gap: 12px;
+  pointer-events: none;
+}
+.sb-action-progress-questions span {
+  justify-self: start;
+  max-width: min(250px, 67vw);
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #f0f6ef;
+  color: #3e6451;
+  font-size: clamp(11px, 3vw, 14px);
+  animation: sb-action-question-in .45s ease-out both;
+}
+.sb-action-progress-questions span:nth-child(even) {justify-self:end}
+.sb-action-progress-questions span:nth-child(2) {animation-delay:.12s}
+.sb-action-progress-questions span:nth-child(3) {grid-row:4;animation-delay:.24s}
+.sb-action-progress-questions span:nth-child(4) {grid-row:5;animation-delay:.36s}
+@keyframes sb-action-progress-travel {from{transform:translateX(0)}to{transform:translateX(108%)}}
+@keyframes sb-action-question-in {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-height:440px) {
+  .sb-action-progress-questions span:nth-child(2), .sb-action-progress-questions span:nth-child(3) {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .sb-action-progress-bar::before,.sb-action-progress-questions span {animation:none}
+}
+
+
+/* Quiet status text for ongoing reads in the page layout. */
+html body :is(.sb-loading,.portal-loading-notice[aria-busy=true]):not([hidden]) {
+ min-height:0!important;
+ justify-content:flex-start!important;
+ padding:0!important;
+ color:#52645b!important;
+ font-size:13px!important;
+ line-height:1.45!important;
+}
+html body :is(.sb-loading,.portal-loading-notice[aria-busy=true]):not([hidden])::before {
+ display:none!important;
+ animation:none!important;
+}

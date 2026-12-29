@@ -1,6 +1,7 @@
+import {beginActionProgress} from './action-progress.js';
 import {learnerReviewPrograms} from './review-programs.js?v=learner-feedback-1';
 import {initializeReviewLevels,displayedReviewLevel} from './review-levels.js?v=course-levels-1';
-import {showSubmissionSuccess,SUBMISSION_SUCCESS_MESSAGE} from './submission-success.js';
+import {showSubmissionSuccess} from './submission-success.js';
 import {reviewSubmission} from './review-validation.js?v=course-levels-1';
 import {openPopup} from './popups.js?v=same-tab-112';
 import {courses} from './courses.js?v=advanced-sessions-1';
@@ -136,19 +137,20 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
  form.addEventListener('input',()=>{submissionId = null;});
  form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!form.reportValidity()) return;
+  if (form.dataset.submitting || !form.reportValidity()) return;
   const button = form.querySelector('button[type=submit]'), status = doc.querySelector('#review-status');
   if (!connected()) {status.textContent = 'Review sharing is not connected yet.';return;}
-  button.disabled = true;status.textContent = 'Sharing your review…';
+  form.dataset.submitting='true';button.disabled = true;status.textContent = 'Sharing your review…';
+  const finishProgress=beginActionProgress(doc,'Publishing your review…');
   submissionId ||= doc.defaultView.crypto.randomUUID();
   try {
    const data = reviewSubmission(form,submissionId);
    const result = await api('reviews',{method:'POST',data});
    ++loadVersion;
    hasLiveResponse=true;reviews = [result.review,...reviews.filter(review=>review.id!==result.review.id)];lastLoaded=Date.now();cacheReviews();selected=0;render();listStatus.textContent='';
-   form.reset();submissionId=null;listStatus.textContent=SUBMISSION_SUCCESS_MESSAGE;successTimer=showSubmissionSuccess(doc,{status,returnUrl,isCurrent:()=>Boolean(doc.querySelector('#review-dialog')?.open),onReturn:()=>{doc.querySelector('#review-dialog')?.close();restartRotation();}});
+   form.reset();submissionId=null;finishProgress();listStatus.textContent='Thank you for your review.';successTimer=showSubmissionSuccess(doc,{message:'Thank you for your review.',status,returnUrl,isCurrent:()=>Boolean(doc.querySelector('#review-dialog')?.open),onReturn:()=>{doc.querySelector('#review-dialog')?.close();restartRotation();}});
   } catch (error) {status.textContent = /check your review/i.test(error.message||'') ? 'The review service rejected these details. Your review has not been posted, and your text is still here. Please contact Speak Boldly if this continues.' : error.message || 'Your review could not be shared. Please try again.';if(error.field)form.elements[error.field]?.focus();}
-  finally {button.disabled = false;}
+  finally {finishProgress();delete form.dataset.submitting;button.disabled = false;}
  });
  doc.addEventListener('reviews-changed',()=>load({force:true}));
  doc.defaultView.addEventListener('hashchange',()=>{if(doc.defaultView.location.hash === '#reviews'){scheduleFit();load();}});

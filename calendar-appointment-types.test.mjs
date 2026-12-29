@@ -32,3 +32,8 @@ test('instructor appointments display the range and offer extended bookings when
  for(const item of INSTRUCTOR_APPOINTMENT_TYPES)assert.deepEqual(appointmentDurationChoices(item.id,true),[60,75]);
  assert.throws(()=>appointmentDurationForType('session180'));
 });
+
+test('retired English Momentum stays readable but is excluded from new bookings',()=>{
+ assert(SESSION_PROGRAMS.some(program=>program.id==='english-momentum'));
+ assert(!CLIENT_PROGRAMS.some(program=>program.id==='english-momentum'));
+});

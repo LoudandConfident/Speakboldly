@@ -739,43 +739,14 @@ html body #students-portal #portal-content :is(.learning-space-card-title,.learn
 }
 html body #students-portal #portal-content :is(.learning-space-card-title,.portal-level-button strong,.learning-document-card h4) {font-weight:650!important}
 
-/* Hold the destination under a single spinner while its initial data arrives. */
+/* Keep reads inline. Full-screen feedback belongs to actions the user starts. */
 html body:has(#students-portal:not([hidden]).learning-section-open)>header,
 html body:has(#students-portal:not([hidden])[data-learning-pending])>header,
 html body:has(#students-portal:not([hidden]).learning-section-open) #students-portal #portal-sign-out,
 html body:has(#students-portal:not([hidden]).learning-section-open) #students-portal .learning-space-destinations {display:none!important}
 
 #students-portal[data-learning-pending] #portal-content :is([data-portal-panel],.learning-space-destinations) {visibility:hidden}
-html body #students-portal[data-learning-pending] #hub-loading-status:not([hidden]) {
- position:fixed;
- inset:0;
- z-index:120;
- margin:0!important;
- background:#f9fbf4!important;
-}
-html body #students-portal[data-learning-pending] #hub-loading-status:not([hidden])::before {
- width:39px!important;
- height:39px!important;
- flex-basis:39px!important;
- border-width:4px!important;
-}
-html body #students-portal[data-learning-pending] #portal-content [data-learning-back]:not([hidden]) {position:relative!important;z-index:121!important}
 #portal-calendar .student-booking-content[hidden] {display:none!important}
-
-[data-page-loading]>:not(.page-ready-spinner) {visibility:hidden}
-html body [data-page-loading]>.page-ready-spinner {
- position:fixed;
- inset:0;
- z-index:120;
- margin:0!important;
- background:#f9fbf4!important;
-}
-html body [data-page-loading]>.page-ready-spinner::before {
- width:39px!important;
- height:39px!important;
- flex-basis:39px!important;
- border-width:4px!important;
-}
 
 /* Culture Corner already spans the viewport, so its Back arrow needs no offset. */
 html body:has(#portal-monthly:not([hidden])) #students-portal .learning-space-heading>[data-learning-back] {
