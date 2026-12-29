@@ -6,7 +6,7 @@ import {filmArtwork,filmPosterFallback} from './film-posters.js?v=fortnight-1';
 import {cultureFilmLineup,novelDetails} from './culture-corner-data.js?v=fortnight-2';
 import {createClearEnglishReading} from './clear-english-reading.js?v=natural-priority-21';
 import {createHumourCircle} from './real-english-extras.js?v=split-humour-1';
-import {createSceneDictation} from './scene-dictation.js?v=bbc-monthly-1';
+import {createSceneDictation} from './scene-dictation.js?v=learning-hub-accounts-2';
 // Curated listening pages from different sources. Rotation uses Cairo calendar months, not elapsed days.
 export const MONTHLY_LEARNING_PAGES=[
   {

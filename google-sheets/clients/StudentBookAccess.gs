@@ -10,6 +10,7 @@ function sbStudentBookAccess(data) {
   if (data.mode === 'instructor') {
     sbRequireClientConnection(data);
   } else {
+    if (typeof sbHubRequireAssignedBook_ === 'function') sbHubRequireAssignedBook_(data, index + 1);
     const token = data.hubGrants && data.hubGrants[level];
     const enrolledGrant = typeof sbHubVerifiedGrant === 'function' && sbHubVerifiedGrant(level, token)?.enrollment;
     const enrolledFolder = typeof SB_ENROLLED_ACCESS_INSTALLED !== 'undefined' &&

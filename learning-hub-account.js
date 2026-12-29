@@ -1,6 +1,7 @@
+import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {initializeHubReminders} from './hub-reminders-panel.js';
-import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-1';
+import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-2';
 
 const remember='sb-learning-hub-signed-in';
 const messages={
@@ -18,7 +19,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const win=doc.defaultView;
  initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
- styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=learning-hub-accounts-1',import.meta.url).href;
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=learning-hub-accounts-2',import.meta.url).href;
  doc.head.append(styles);
  const bar=doc.createElement('section');
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
@@ -32,7 +33,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  let pendingClient,client,role='',mode='',profile=null,busy=false,request=0;
 
  function service(){
-  if(!pendingClient)pendingClient=load().then(value=>(client=value)).catch(error=>{pendingClient=null;throw error;});
+  if(!pendingClient)pendingClient=load(win,endpoint).then(value=>(client=value)).catch(error=>{pendingClient=null;throw error;});
   return pendingClient;
  }
  function setRemember(value){
@@ -40,9 +41,22 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  }
  function paint(value,user=null){
   profile=value;
-  setHubAccountUser(doc,value?user:null);
+  setHubAccountUser(doc,value?user:null,endpoint);
   host.dataset.accountRole=value?.role||'';
   host.dataset.accountLevel=value?.role==='enrolled'?String(value.level||''):'';
+  for(const card of host.querySelectorAll('[data-portal-tab]')){
+   if(!enrolledDashboardSections.includes(card.dataset.portalTab))continue;
+   if(value?.role==='free'&&!card.hidden){
+    card.dataset.hiddenForGuest='';card.hidden=true;
+   }else if(value?.role!=='free'&&card.hasAttribute('data-hidden-for-guest')){
+    delete card.dataset.hiddenForGuest;card.hidden=false;
+   }
+  }
+  const guide=host.querySelector('.hub-dashboard-guide p');
+  if(guide){
+   guide.dataset.defaultCopy ||= guide.textContent;
+   guide.textContent=value?.role==='free'?'Try today’s challenge, warm up with a tongue twister, or explore SB Studio and Culture Corner.':guide.dataset.defaultCopy;
+  }
   if(value&&user?.uid)doc.documentElement.dataset.hubAccountId=user.uid;
   else delete doc.documentElement.dataset.hubAccountId;
   doc.dispatchEvent(new win.CustomEvent('sb-learning-account-changed',{detail:value||null}));

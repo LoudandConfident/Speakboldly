@@ -8,7 +8,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=client-appointments-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=learning-hub-invitation';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -97,7 +97,22 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  const clientSheet=initializeClientSheet(doc);
 
  const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="confirmation">Session confirmation</button><button type="button" class="button light small" data-authorize-action="renewal">Renewal reminder</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
+
+ const inviteButton=doc.createElement('button');
+ inviteButton.type='button';inviteButton.dataset.authorizeAction='hubInvite';
+ authorization.querySelector('.client-authorization-actions').append(inviteButton);
+ const inviteBox=doc.createElement('div'),inviteCode=doc.createElement('input'),copyInvite=doc.createElement('button');
+ inviteBox.hidden=true;inviteCode.readOnly=true;inviteCode.setAttribute('aria-label','Learning Hub invitation code');
+ copyInvite.type='button';copyInvite.className='button light small';copyInvite.textContent='Copy invitation code';
+ inviteBox.append(inviteCode,copyInvite);
+ authorization.querySelector('#client-authorization-status').after(inviteBox);
+ authorization.addEventListener('close',()=>{inviteBox.hidden=true;inviteCode.value='';});
+ copyInvite.onclick=async()=>{
+  try{await doc.defaultView.navigator.clipboard.writeText(inviteCode.value);copyInvite.textContent='Copied';}
+  catch{inviteCode.focus();inviteCode.select();}
+ };
  let authorizationClientId=null,confirmationId=null,surveySelection=null;
+
  const renewalReminder=initializeClientRenewalReminder(doc,{send:data=>sheetLibraryRequest('sendClientEmail',data),isCurrent:id=>unlocked&&authorizationClientId===id});const motivationRequests=new Map(),statusUpdates=new Set();
  const surveyButton=authorization.querySelector('[data-authorize-action=survey]');
  function paintSurveyStatus(selection,status){
@@ -128,6 +143,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  function openAuthorization(client){
   authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.disabled=false);
   authorizationClientId=client.id;
+  inviteBox.hidden=true;inviteCode.value='';inviteButton.disabled=client.active===false;
   confirmationId=null;
   const statusButton=authorization.querySelector('[data-authorize-action=toggleActive]');
   setClientStatusAction(statusButton,client.active!==false);
@@ -163,6 +179,19 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(!unlocked)return;const client=clients.find(c=>c.id===authorizationClientId);if(!client)return;const action=button.dataset.authorizeAction,note=authorization.querySelector('#client-authorization-status');
   if(action==='toggleActive'){await changeClientStatus(client.id,note);return;}
   if(action==='renewal'){renewalReminder.open(client);return;}
+  if(action==='hubInvite'){
+   button.disabled=true;inviteBox.hidden=true;inviteCode.value='';note.textContent='Creating invitation…';
+   const isCurrent=()=>unlocked&&authorization.open&&authorizationClientId===client.id;
+   try{
+    const result=await sheetLibraryRequest('learningHubIssueEnrollmentInvite',{email:client.email});
+    if(!isCurrent())return;
+    if(typeof result.code!=='string'||!result.code)throw Error('The invitation could not be created.');
+    inviteCode.value=result.code;inviteBox.hidden=false;copyInvite.textContent='Copy invitation code';
+    note.textContent='Share this code privately with '+client.name+'. It expires in seven days.';
+   }catch(error){if(isCurrent())note.textContent=error.message;}
+   finally{if(isCurrent())button.disabled=false;}
+   return;
+  }
 
   if(action==='survey'){
    const selection=surveySelection;

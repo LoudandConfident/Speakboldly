@@ -122,6 +122,11 @@ function doPost(event) {
     if(typeof sbRewardsHandleEvent==='function'){const result=sbRewardsHandleEvent(event);if(result!=null)return result;}
     const request = sbParseWebRequest(event);
     const data = request.data;
+    if(typeof sbFirebaseLearningHubRoute==='function'&&data.action.startsWith('learningHub')){
+      if(request.size>12000)throw new Error('Request too large.');
+      const result=sbFirebaseLearningHubRoute(data);
+      if(result!==null)return result;
+    }
     sbEnsureDomainMailSettings();
     if(['interpretSettings','interpretSubmit','interpretTrack','interpretOwnerList','interpretOwnerStatus','interpretOwnerSettings'].includes(data.action))return sbInterpretBoldly(data,request.size);
     if(data.action==='programConsultation'){if(request.size>2900000)throw new Error('Pictures are too large. Use up to 2 pictures, 1 MB each.');return handleStudentInstructorContact(data);}
@@ -195,6 +200,9 @@ function sbSetClientAmountPaid(data, sheet, lock) {
 }
 
 function sbRouteInstructorRequest(data, connection, lock) {
+  if(data.action==='learningHubIssueEnrollmentInvite'&&typeof sbHubIssueEnrollmentInvite_==='function'){
+    return sbHubIssueEnrollmentInvite_(data,connection);
+  }
   if (typeof sbRoundFinanceRoute === 'function') {
     const finance = sbRoundFinanceRoute(data, connection, lock);
     if (finance !== null) return finance;

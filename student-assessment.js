@@ -1,5 +1,5 @@
 import {hubAccountToken} from './hub-account-session.js';
-import {learnerDashboardAccess} from './hub-personalization.js';
+import {enrolledDashboardSections,learnerDashboardAccess} from './hub-personalization.js';
 import {protectStudentReading} from './student-reading-guard.js';
 import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
@@ -43,7 +43,7 @@ export function initializeStudentAssessment(doc) {
  const blocked=doc.createElement('p');blocked.id='student-portal-lockout';blocked.hidden=true;blocked.setAttribute('role','alert');content.before(blocked);
  const booking=deferredController(()=>import('./student-booking.js?v=advanced-sessions-1').then(m=>m.initializeStudentBooking(doc)),{doc,host:root.querySelector('#portal-calendar'),label:'Session Calendar',methods:['open','warm']});
  const mission=deferredController(()=>import('./daily-mission.js?v=inside-pages-2').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
- const monthly=deferredController(()=>import('./monthly-learning.js?v=bbc-monthly-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
+ const monthly=deferredController(()=>import('./monthly-learning.js?v=learning-hub-accounts-2').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
  const studio=deferredController(()=>import('./studio-preview.js?v=back-links-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
  const twisters=deferredController(()=>import('./tongue-twisters.js?v=natural-voice-2').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
@@ -51,6 +51,13 @@ export function initializeStudentAssessment(doc) {
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
  const loadingNotice=createLoadingNotice(doc,root.querySelector('#client-portal'),'hub-loading-status'),pendingCatalog=new Map();
  initializePractice(doc);
+ let accounts;
+ function loadAccounts(){
+  return accounts ||= import('./learning-hub-account.js?v=learning-hub-accounts-2')
+   .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
+   .catch(()=>{accounts=null;});
+ }
+
 
  const tabs=[...root.querySelectorAll('[data-portal-tab]')].filter(el=>['exercises','material','exams','contact','calendar','practice','listening','monthly','mission','studio','accent','tongue-twisters'].includes(el.dataset.portalTab));
  const sectionControllers={calendar:booking,monthly,contact,studio,'tongue-twisters':twisters};
@@ -167,7 +174,7 @@ export function initializeStudentAssessment(doc) {
  function updatePasswordMetadata(response){passwordMetadata=null;}
  tabs.forEach(tab=>tab.onclick=async()=>{
   const id=tab.dataset.portalTab;
-  if(content.dataset.accountRole==='free'&&['calendar','contact','exams','exercises','material','listening'].includes(id)){
+  if(content.dataset.accountRole==='free'&&enrolledDashboardSections.includes(id)){
    status.textContent='This area is for enrolled learners.';
    return;
   }
@@ -377,6 +384,7 @@ export function initializeStudentAssessment(doc) {
  function openRequestedStudentCard(id){const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
  async function openStudent(){
   blocked.hidden=true;
+  void loadAccounts();
   const current=epoch;content.hidden=false;root.classList.add('portal-session-active');root.querySelector('#student-folder-title').textContent='Student Dashboard';select(null,{address:false});loadingNotice.clear();status.textContent='';renderFiles([]);showAssessment();
   let saved;try{saved=JSON.parse(doc.defaultView.sessionStorage.getItem(SESSION_KEY)||'null');}catch{}
   if(saved?.token&&saved?.student){resumableSession=saved;student=saved.student;}
@@ -393,6 +401,13 @@ export function initializeStudentAssessment(doc) {
   }
   if(current!==epoch)return;clearInterval(accessTimer);accessTimer=setInterval(async()=>{if(current!==epoch||doc.hidden||busy||catalogInFlight)return;const freeTab=tabs.find(t=>['mission','monthly'].includes(t.dataset.portalTab)&&t.getAttribute('aria-selected')==='true');if(freeTab){try{await refreshHubAccess(doc,true);if(!hasHubGrant(freeTab.dataset.portalTab)){select(null);status.textContent='This section now needs the password shared by your instructor.';}}catch{}return;}if(publicSectionSelected())return;if(tabs.some(t=>t.dataset.portalTab==='exercises'&&t.getAttribute('aria-selected')==='true')&&!hasHubGrant(PRACTICE_ACCESS_KEY)){select(null);status.textContent='Enter the current monthly Practice Zone password to continue.';return;}const filesOpen=tabs.some(tab=>['material','exercises','exams','listening'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');if(!filesOpen)return;try{await reloadFiles(true);}catch{}},20000);
  }
+ doc.addEventListener('sb-learning-account-changed',event=>{
+  if(event.detail&&enrolledDashboardSections.includes(selectedSection)){
+   if(!busy){
+    select(null);
+   }
+  }
+ });
  doc.addEventListener('portal-files-uploaded',async()=>{try{await reloadFiles();}catch{}});
  function showBlocked(message=PORTAL_LOCK_MESSAGE){lock();content.hidden=false;blocked.textContent=message;blocked.hidden=false;root.classList.add('portal-session-active');}
  function checkAttempts(){}

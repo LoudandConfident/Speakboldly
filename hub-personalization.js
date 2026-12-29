@@ -4,6 +4,8 @@ const dayMs=86_400_000;
 const clipId=id=>typeof id==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(id);
 const profileId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
 
+export const enrolledDashboardSections=Object.freeze(['calendar','contact','exams','exercises','material','listening','practice']);
+
 export function learnerDashboardAccess(profile){
  if(profile?.role!=='enrolled')return {assignedLevel:null,tools:[]};
  const level=Number(String(profile.level||'').match(/^(?:Level\s+)?([1-9]|1[0-2])$/i)?.[1]);

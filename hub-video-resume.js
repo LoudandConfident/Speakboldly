@@ -29,22 +29,27 @@ function youTubeApi(win){
 }
 
 export function trackHubYouTube(win,frame,store,id,leavePage=win){
- let player, timer, disposed=false, ready=false,started=false;
- const save=()=>{
-  if(ready&&started)store.save(id,player.getCurrentTime(),player.getDuration());
- };
- const onState=event=>{if(event.data===win.YT?.PlayerState?.PLAYING)started=true;save();};
- leavePage.addEventListener('pagehide',save);
+ let player,timer,disposed=false,ready=false,started=false,playing=false;
+ const save=(options)=>{if(ready&&started)store.save(id,player.getCurrentTime(),player.getDuration(),options);};
+ const leaving=()=>save({immediate:true,keepalive:true});
+ function onState(event){
+  const states=win.YT?.PlayerState;
+  if(!states)return;
+  playing=event.data===states.PLAYING;
+  if(playing)started=true;
+  if(event.data===states.PAUSED||event.data===states.ENDED)save({immediate:true});
+ }
+ leavePage.addEventListener('pagehide',leaving);
  void youTubeApi(win).then(YT=>{
   if(disposed||!frame.isConnected)return;
   player=new YT.Player(frame,{events:{
-   onReady:()=>{if(disposed)return;ready=true;timer=win.setInterval(save,8000);},
+   onReady:()=>{if(disposed)return;ready=true;timer=win.setInterval(()=>{if(playing)save();},20000);},
    onStateChange:onState
   }});
  }).catch(()=>{});
  return ()=>{
-  save();disposed=true;ready=false;win.clearInterval(timer);
-  leavePage.removeEventListener('pagehide',save);
+  save({immediate:true});disposed=true;ready=false;win.clearInterval(timer);
+  leavePage.removeEventListener('pagehide',leaving);
   player?.destroy();
  };
 }
@@ -56,17 +61,19 @@ export function trackHubNative(win,video,store,id){
  };
  let started=false;
  const begin=()=>{started=true;};
- const save=()=>{if(started)store.save(id,video.currentTime,video.duration);};
- const timer=win.setInterval(()=>{if(!video.paused)save();},8000);
+ const save=options=>{if(started)store.save(id,video.currentTime,video.duration,options);};
+ const pause=()=>save({immediate:true});
+ const leaving=()=>save({immediate:true,keepalive:true});
+ const timer=win.setInterval(()=>{if(!video.paused)save();},20000);
  video.addEventListener('loadedmetadata',restore,{once:true});
  video.addEventListener('play',begin);
- video.addEventListener('pause',save);
- video.addEventListener('ended',save);
- win.addEventListener('pagehide',save);
+ video.addEventListener('pause',pause);
+ video.addEventListener('ended',pause);
+ win.addEventListener('pagehide',leaving);
  return ()=>{
-  save();win.clearInterval(timer);
+  pause();win.clearInterval(timer);
   video.removeEventListener('loadedmetadata',restore);
-  video.removeEventListener('play',begin);video.removeEventListener('pause',save);video.removeEventListener('ended',save);
-  win.removeEventListener('pagehide',save);
+  video.removeEventListener('play',begin);video.removeEventListener('pause',pause);video.removeEventListener('ended',pause);
+  win.removeEventListener('pagehide',leaving);
  };
 }

@@ -1,4 +1,4 @@
-import {createClipResumeStore} from './hub-personalization.js';
+import {createHubClipSync} from './hub-clip-sync.js';
 import {trackHubNative,trackHubYouTube} from './hub-video-resume.js';
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
 import {SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=fortnight-2';
@@ -72,8 +72,9 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  exercise.append(answerLabel,referenceTools,check,feedback);
  root.append(feature,schedule,controls,scenePrompt,player,playerStatus,watchOnYouTube,practiceGuide,exercise);
 
- let rotation,media,stopResume;
+ let rotation,media,stopResume,openRequest=0;
  function stop(){
+  openRequest++;
   stopResume?.();stopResume=null;
   if(media){
    const previous=media;
@@ -131,15 +132,24 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   stop();
   updateSelectedScene();
  };
- openScene.onclick=()=>{
+ openScene.onclick=async()=>{
   refresh();
   const scene=rotation.playlists[series.value]?.[sceneSelect.selectedIndex];
   if(!scene)return;
   stop();
-  const identity=doc.documentElement.dataset.hubAccountId;
+  const request=openRequest;
   const clipId=scene.videoId||scene.id;
-  let resume;
-  if(identity&&clipId){try{resume=createClipResumeStore(win.localStorage,identity);}catch{}}
+  let syncError='';
+  const resume=createHubClipSync(doc,clipId,{onSyncError:message=>{
+   if(request!==openRequest)return;
+   syncError=message;
+   playerStatus.textContent=message;
+  }});
+  if(resume){
+   playerStatus.textContent='Checking your saved place…';
+   await resume.load();
+   if(request!==openRequest||!root.isConnected)return;
+  }
   if(scene.videoId){
    const frame=el('iframe');
    const source=new URL('https://www.youtube-nocookie.com/embed/'+scene.videoId);
@@ -157,8 +167,8 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    player.append(frame);
    if(resume)stopResume=trackHubYouTube(win,frame,resume,clipId);
    const at=resume?.read(clipId)||0;
-   playerStatus.textContent=at?'Pick up where you left off at '+Math.floor(at/60)+':'+String(at%60).padStart(2,'0')+'. Tap Play.':
-    'Tap Play in the player. If English captions are available, tap CC.';
+   playerStatus.textContent=syncError||(at?'Pick up where you left off at '+Math.floor(at/60)+':'+String(at%60).padStart(2,'0')+'. Tap Play.':
+    'Tap Play in the player. If English captions are available, tap CC.');
    practiceGuide.hidden=false;
    exercise.hidden=false;
    return;
@@ -184,7 +194,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    if(!captions.track.cues?.length){fail();return;}
    video.hidden=false;
    practiceGuide.hidden=false;
-   playerStatus.textContent='';
+   playerStatus.textContent=syncError;
    exercise.hidden=false;
   },{once:true});
   captions.addEventListener('error',fail,{once:true});

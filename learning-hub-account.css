@@ -4,7 +4,7 @@
 .sb-hub-account [data-hub-account-note]:empty{display:none}
 .sb-hub-account button{flex:none;min-height:44px}
 .learning-section-open .sb-hub-account{display:none}
-#portal-content[data-account-role=free] :is([data-portal-tab="material"],[data-portal-tab="exercises"],[data-portal-tab="listening"],[data-portal-tab="exams"],[data-portal-tab="calendar"],[data-portal-tab="contact"]){display:none!important}
+#students-portal #portal-content[data-account-role="free"] :is([data-hidden-for-guest],[data-card-group="enrolled"],[data-card-group="class"]){display:none!important}
 html body dialog.sb-hub-account-dialog{width:min(450px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;border:1px solid #adbfaa;border-top:5px solid #24523f;border-radius:20px;background:#fbfaf6;color:#193c32;font-family:Rubik,Arial,sans-serif}
 .sb-hub-account-dialog::backdrop{background:#193c3288}
 .sb-account-choices{display:grid;gap:8px}
