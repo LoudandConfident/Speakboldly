@@ -1,3 +1,4 @@
+import {initializeRoundFinance} from './instructor-round-finance.js?v=round-ledger-1';
 import {cairoToday} from './admin-calendar.js?v=advanced-sessions-1';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
@@ -48,7 +49,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=dashboard-heading-1',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=round-ledger-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -166,7 +167,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
     if(!items)continue;
     const names=el('ul');
     for(const item of items){
-     names.append(colorClient(el('li',item.clientName),item));
+     const entry=el('li'),appointment=button(item.clientName,()=>{},'sb-round-appointment');
+     colorClient(entry,item);entry.append(appointment);names.append(entry);
+     roundFinance.bindAppointment(appointment,item);
     }
     cell.append(names);
    }
@@ -186,6 +189,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  periodCard.append(el('h3','Revenue and expenses'),financeSummary,
   el('p','Dated expenses and payment changes on this browser. Edit older expenses to add their dates.'),financeStatus);
  let expenseEntries=[];
+ const roundFinance=initializeRoundFinance(doc,{isUnlocked,getClients,getSessions:()=>sessions,getExpenses:()=>expenseEntries,getLegacyPayments:()=>{try{return readPayments();}catch{return [];}},today:cairoToday,onChanged:drawMonth});
  function readPayments(){
   const entries=JSON.parse(win.localStorage.getItem(financeKey)||'[]');
   if(!Array.isArray(entries)||entries.some(entry=>!Number.isSafeInteger(entry.cents)||!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)))throw Error('Saved payment history could not be read.');
@@ -205,10 +209,10 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   }));
  }
  const expenses=initializeInstructorExpenses(doc,expenseCard,expenseValue,isUnlocked,{
-  today:cairoToday,onChange(entries){expenseEntries=entries;updateFinance();}
+  today:cairoToday,onChange(entries){expenseEntries=entries;updateFinance();roundFinance.render();}
  });
  win.addEventListener('storage',event=>{if(event.key===financeKey&&isUnlocked())updateFinance();});
- revenueCard.append(el('h3','Total revenue'),revenueValue,el('p','Sum of the paid amounts on your client records.'));
+ revenueCard.append(el('h3','Legacy paid amounts'),revenueValue,el('p','Sum of the older paid amounts on your client records.'));
  stats.append(expenseCard,revenueCard);
  const payments=el('section',null,'instructor-dashboard-card');
  const paymentList=el('div',null,'instructor-client-payments');
@@ -282,13 +286,14 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  lesson.lang=excerpt.lang='fr';
  const frenchButton=button('Open French practice',()=>doc.querySelector('#instructor-french-button')?.click());
  frenchCard.append(el('h3','French'),lesson,excerpt,frenchButton);
- daily.append(periodCard,stats,payments,classes);
+ daily.append(roundFinance.panel,periodCard,stats,payments,classes);
  const teachingMetrics=doc.querySelector('#admin-dashboard .admin-metrics');
  if(teachingMetrics)daily.append(teachingMetrics);
  daily.append(frenchCard);
 
  function updateDaily(){
   updateFinance();
+  roundFinance.render();
   const total=getClients().reduce((sum,client)=>sum+Math.round((Number(client.amountPaid)||0)*100),0)/100;
   revenueValue.textContent=revenueReady?money.format(total):'—';
   classDate.textContent=fullDate.format(localDate(today))+' · Cairo time';
@@ -339,10 +344,11 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   open(){
    today=cairoToday();month=today.slice(0,7);select(0);drawMonth();
    expenses.open();
+   void roundFinance.open();
   },
   clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden){updateDaily();updatePayments();}drawMonth();},
   lock(){
-   passwords.lock();expenses.lock();expenseEntries=[];financeSummary.replaceChildren();financeStatus.textContent='';sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
+   roundFinance.lock();passwords.lock();expenses.lock();expenseEntries=[];financeSummary.replaceChildren();financeStatus.textContent='';sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
    paymentRows.clear();paymentList.replaceChildren();paymentMessage.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';

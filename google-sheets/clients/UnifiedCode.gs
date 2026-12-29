@@ -194,6 +194,10 @@ function sbSetClientAmountPaid(data, sheet, lock) {
 }
 
 function sbRouteInstructorRequest(data, connection, lock) {
+  if (typeof sbRoundFinanceRoute === 'function') {
+    const finance = sbRoundFinanceRoute(data, connection, lock);
+    if (finance !== null) return finance;
+  }
   if(data.action==='emailRoutingSettings')return response(sbDomainEmailRoutingStatus());
   if(['listBoldlyNotes','saveBoldlyNote'].includes(data.action)){if(JSON.stringify(data).length>7500000)throw Error('Request too large.');return response(sbNotesOwner(data));}
   if(['listMotivationMessages','saveMotivationMessage'].includes(data.action))return response(sbMotivationMessagesOwner(data));
