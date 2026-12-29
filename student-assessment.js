@@ -1,5 +1,5 @@
 import {protectStudentReading} from './student-reading-guard.js';
-import {BACK_ARROW} from './back-control.js';
+import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
 import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=chapter-practice-2';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
@@ -43,7 +43,7 @@ export function initializeStudentAssessment(doc) {
  const mission=deferredController(()=>import('./daily-mission.js?v=inside-pages-2').then(m=>m.initializeDailyMission(doc)),{doc,host:root.querySelector('#daily-mission'),label:'Daily Challenge'});
  const monthly=deferredController(()=>import('./monthly-learning.js?v=bbc-monthly-1').then(m=>m.initializeMonthlyLearning(doc)),{doc,host:root.querySelector('#portal-monthly'),label:'Culture Corner'});
  const contact=deferredController(()=>import('./student-contact.js?v=coach-excuses-28').then(m=>m.initializeStudentContact(doc)),{doc,host:root.querySelector('#portal-contact'),label:'Ask your coach'});
- const studio=deferredController(()=>import('./studio-preview.js?v=listening-title-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
+ const studio=deferredController(()=>import('./studio-preview.js?v=back-links-1').then(m=>m.initializeStudioPreview(doc)),{doc,host:root.querySelector('#portal-studio'),label:'SB Studio'});
  const twisters=deferredController(()=>import('./tongue-twisters.js?v=natural-voice-2').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
@@ -74,7 +74,7 @@ export function initializeStudentAssessment(doc) {
  const collect=form=>{const answers=form.dataset.examVersion==='2'?{examVersion:2,A:{},B:{},C:{},D:{},E:'',F:{}}:{A:{},B:{},C:{},D:'',E:''};for(const [name,value]of new doc.defaultView.FormData(form)){const [section,number]=name.split('.');if(number)answers[section][number]=(section==='A'||(answers.examVersion===2&&section==='C'))?Number(value):value;else answers[section]=value;}return answers;};
  function remember(level){try{doc.defaultView.sessionStorage.setItem(SESSION_KEY,JSON.stringify({token,student,level}));}catch{}}
  function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;openingCard=null;delete root.dataset.learningPending;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;twisters.lock();studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active','learning-section-open');}
- const hubBack=root.querySelector('[data-learning-back]');if(hubBack){hubBack.innerHTML=BACK_ARROW+'<span>Go Back</span>';root.querySelector('.learning-space-heading')?.prepend(hubBack);}const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
+ const hubBack=root.querySelector('[data-learning-back]');if(hubBack){hubBack.innerHTML=BACK_ARROW+'<span>Back</span>';root.querySelector('.learning-space-heading')?.prepend(hubBack);}const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
  function prepareLearningEntry(){
   const win=doc.defaultView,section=learningCardFromHash(win.location.hash);
   if(!section||win.history.state?.learningFromDashboard||win.history.state?.learningStep)return;

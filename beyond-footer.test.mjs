@@ -25,6 +25,6 @@ test('independent Beyond destinations separate the contextual back link from the
   const footer=html.match(/<footer\b[\s\S]*?<\/footer>/)[0];
   assert(header.includes('class="beyond-space-switch" href="/#home"'),file);
   assert(!footer.includes('Back to Speak Boldly'),file);
-  if(parent)assert(header.indexOf('class="beyond-context-back sb-back-control" href="'+parent+'"')<header.indexOf('beyond-space-wordmark')&&header.includes('class="beyond-context-back sb-back-control" href="'+parent+'"'),file);
+  if(parent)assert(header.includes('class="beyond-context-row"')&&header.includes('class="beyond-context-back sb-back-control" href="'+parent+'"'),file);
  }
 });

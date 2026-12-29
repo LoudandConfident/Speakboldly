@@ -1,6 +1,6 @@
 import {cycleDate,portalMonth} from './portal-content-cycle.js';
 import {learningIntro} from './learning-editorial.js';
-import {BACK_ARROW} from './back-control.js';
+import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {createLearningStepHistory} from './learning-step-history.js?v=ready-hub-1';
 import {createRoomActivities} from './studio-room-activities.js?v=listening-title-1';
 const roomTitles={voice:'Voice Lab',roleplay:'Roleplay Room',story:'Story Room'};
@@ -90,7 +90,7 @@ export function initializeStudioPreview(doc){
    cards.set(key,card);
    grid.append(card);
   }
-  home.append(learningIntro(doc,{title:'SB Studio',description:'Choose a room and practise speaking at your own pace.',art:'studio'}),grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW;back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
+  home.append(learningIntro(doc,{title:'SB Studio',description:'Choose a room and practise speaking at your own pace.',art:'studio'}),grid);frame=el('div',null,'studio-room-frame');frame.hidden=true;roomNav=el('nav',null,'studio-room-nav');roomNav.hidden=true;roomNav.setAttribute('aria-label','Studio navigation');back=el('button',null,'button light small');back.innerHTML=BACK_ARROW+'<span>Back</span>';back.type='button';back.setAttribute('aria-label','Back to Studio rooms');back.onclick=backInStudio;roomNav.append(back);
   root.append(roomNav,home,frame);
  }
  new win.MutationObserver(()=>{if(root.hidden){closeActive();restoreTitle();}}).observe(root,{attributes:true,attributeFilter:['hidden']});

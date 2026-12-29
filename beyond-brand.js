@@ -1,5 +1,5 @@
 import './literatespace/beyond-season.js?v=christmas-122';
-import {renderBeyondHeader,renderBeyondFooter} from './beyond-shell.js?v=clear-nav-1';
+import {renderBeyondHeader,renderBeyondFooter} from './beyond-shell.js?v=back-links-1';
 import {applySpeakBoldlyBrand} from './seasonal-brand.js?v=january-7';
 // The blog lives inside Beyond; teaching navigation remains in the teaching space.
 export function initializeBeyondBrand(doc){
@@ -15,7 +15,9 @@ export function initializeBeyondBrand(doc){
   const back=header.querySelector('.sb-back-control'),parts=win.location.hash.split('/');
   const article=parts[0]==='#boldly-notes'&&Boolean(parts[1]);
   back.href=article?'/blog/':'/literatespace/';
-  back.setAttribute('aria-label',article?'Back to Bold Blog':'Back to Beyond');
+  back.setAttribute('aria-label',article?'Back to Bold Blog':'Back to Beyond home');
+  back.querySelector('span').textContent=article?'Bold Blog':'Beyond home';
+  header.querySelector('.beyond-space-section').textContent=article?'Article':'Bold Blog';
   back.onclick=article?event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();win.location.hash='boldly-notes';}:null;
   const active=!root.hidden;header.hidden=!active;doc.body.classList.toggle('beyond-blog-active',active);if(activeBrand===active)return;activeBrand=active;if(!active){applySpeakBoldlyBrand(doc);return;}for(const icon of icons){icon.href='/literatespace/beyond-mark.svg?v=1';icon.type='image/svg+xml';icon.sizes='any';}}
  new win.MutationObserver(update).observe(root,{attributes:true,attributeFilter:['hidden']});win.addEventListener('hashchange',update);update();

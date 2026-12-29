@@ -90,7 +90,7 @@
  }
  html body #portal-studio.studio-open > .studio-room-nav > .button:not([hidden]) {
   position: static !important;
-  flex: 0 0 44px !important;
+  flex: 0 0 auto !important;
  }
  .faq-header, .share-earn-header {
   min-width: 0;

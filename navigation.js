@@ -1,5 +1,10 @@
-import {BACK_ARROW} from './back-control.js';
+import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {initializeSectionLinks} from './section-navigation.js?v=same-tab-112';
+const backDestinations={
+ home:'Home',courses:'Programs',placement:'Assessments','learner-profile':'Your assessment','learner-results':'Your results',
+ 'students-portal':'Portal home','students-portal/student':'Learning Hub',reviews:'Reviews',vision:'Our vision',
+ how:'How it works',contact:'Contact','join-team':'Join us',quote:'Get a quote','speak-hub':'Speak Hub','daily-quote':'Motivation'
+};
 export function initializeNavigation(doc,win){
  initializeSectionLinks(doc,win);
  doc.querySelector('.sb-method-illustrated-button')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.dispatchEvent(new win.MouseEvent('click',{bubbles:true}));}});
@@ -15,7 +20,7 @@ export function initializeNavigation(doc,win){
  down?.addEventListener('click',()=>win.scrollTo({top:doc.documentElement.scrollHeight,behavior:reducedMotion?.matches?'instant':'smooth'}));
  win.addEventListener('scroll',updateDownArrow,{passive:true});win.addEventListener('resize',updateDownArrow);
  if(down&&win.ResizeObserver){const sizeObserver=new win.ResizeObserver(updateDownArrow);sizeObserver.observe(doc.querySelector('main')||doc.body);}
- const trail=[];const back=doc.createElement('a');back.id='page-back-arrow';back.className='plain-back-arrow';back.setAttribute('aria-label','Back to previous page');back.innerHTML=BACK_ARROW+'<span>Go Back</span>';back.hidden=true;back.addEventListener('click',event=>{if(!back.getAttribute('href').startsWith('#'))return;event.preventDefault();if(win.location.hash.startsWith('#students-portal/student/')){const parent=doc.querySelector('[data-learning-back]');if(parent&&!parent.hidden){parent.click();return;}win.location.hash='students-portal/student';return;}win.location.hash=back.hash;});doc.querySelector('main')?.prepend(back);
+ const trail=[];const back=doc.createElement('a');back.id='page-back-arrow';back.className='plain-back-arrow';back.setAttribute('aria-label','Back to previous page');back.innerHTML=BACK_ARROW+'<span>Back</span>';back.hidden=true;back.addEventListener('click',event=>{if(!back.getAttribute('href').startsWith('#'))return;event.preventDefault();if(win.location.hash.startsWith('#students-portal/student/')){const parent=doc.querySelector('[data-learning-back]');if(parent&&!parent.hidden){parent.click();return;}win.location.hash='students-portal/student';return;}win.location.hash=back.hash;});doc.querySelector('main')?.prepend(back);
  const headings=new Map();for(const view of doc.querySelectorAll('[data-view]')){if(view.id==='home')continue;let row,title;if(view.id==='boldly-notes'){row=view.querySelector('.bold-blog-masthead');title=row?.querySelector('h2');}else{row=doc.createElement('div');title=view.id==='students-portal'?view.querySelector(':scope>.eyebrow'):view.id==='placement'?null:view.querySelector('h2');view.prepend(row);if(title)row.append(title);}row.classList.add('sb-page-heading');if(title){title.classList.remove('sb-page-intro-title');title.classList.add('sb-page-title');}headings.set(view.id,row);}
  let active=null,transition=null,request=0;
  function showView(){
@@ -35,7 +40,12 @@ export function initializeNavigation(doc,win){
    if(trail.at(-1)!==next.id){if(trail.at(-2)===next.id)trail.pop();else trail.push(next.id);}
    const parent=next.id==='students-portal'&&win.location.hash.includes('/student/')?'students-portal/student':['assessment','learner-profile','learner-results'].includes(next.id)?'placement':'home';back.href='#'+(parent==='students-portal/student'?parent:trail.at(-2)||parent);
    const deepCourse=next.id==='courses'&&/^\/programs\/[^/]+\/$/.test(win.location.pathname);
-   if(deepCourse)back.href='/programs/';back.hidden=['home','boldly-notes'].includes(next.id);
+   if(deepCourse)back.href='/programs/';
+   const target=deepCourse?'courses':back.hash.slice(1);
+   const label=backDestinations[target];
+   back.querySelector('span').textContent=label||'Back';
+   back.setAttribute('aria-label',label?'Back to '+label:'Back to previous page');
+   back.hidden=['home','boldly-notes'].includes(next.id);
    const heading=headings.get(next.id);if(heading)heading.prepend(back);else doc.querySelector('main')?.prepend(back);active=next;const resetScroll=()=>{if(ticket===request)win.scrollTo({top:0,left:0,behavior:'instant'});};resetScroll();win.requestAnimationFrame(()=>win.requestAnimationFrame(resetScroll));updateDownArrow();
   };
   if(animate&&typeof doc.startViewTransition==='function'){
