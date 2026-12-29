@@ -39,6 +39,43 @@ function promptDeck() {
   return deck;
 }
 
+// Match the site's FAQ backdrop. Keep the decoration out of the live region.
+const questionMarks = [
+  [5, 12, 94, -15],
+  [23, 4, 60, 12],
+  [52, 9, 86, -8],
+  [84, 5, 128, 15],
+  [96, 22, 60, -15],
+  [10, 39, 142, 12],
+  [36, 34, 58, -16],
+  [69, 32, 112, 15],
+  [91, 47, 156, 8],
+  [3, 68, 84, -12],
+  [25, 78, 136, 14],
+  [55, 62, 76, -9],
+  [77, 77, 104, 15],
+  [95, 90, 90, -18],
+  [43, 94, 120, 10],
+  [64, 96, 58, -8],
+];
+
+function makeBackdrop(doc) {
+  const layer = doc.createElement('div');
+  layer.className = 'sb-action-progress-decor';
+  layer.setAttribute('aria-hidden', 'true');
+  questionMarks.forEach(([x, y, size, turn], index) => {
+    const mark = doc.createElement('span');
+    mark.textContent = '?';
+    mark.style.setProperty('--mark-x', x + '%');
+    mark.style.setProperty('--mark-y', y + '%');
+    mark.style.setProperty('--mark-size', size + 'px');
+    mark.style.setProperty('--mark-turn', turn + 'deg');
+    mark.style.setProperty('--mark-delay', index * 45 + 'ms');
+    layer.append(mark);
+  });
+  return layer;
+}
+
 function makeOverlay(doc) {
   const dialog = doc.createElement('dialog');
   dialog.className = 'sb-action-progress';
@@ -69,7 +106,7 @@ function makeOverlay(doc) {
   const center = doc.createElement('div');
   center.className = 'sb-action-progress-center';
   center.append(heading, bar);
-  dialog.append(band('top'), center, band('bottom'));
+  dialog.append(makeBackdrop(doc), band('top'), center, band('bottom'));
   const rotate = () => {
     const visible = slots.filter(bubble => bubble.getClientRects().length);
     if (!visible.length) return;

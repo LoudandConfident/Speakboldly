@@ -13,6 +13,7 @@ html body .sb-action-progress {
   background: #fff;
   color: #193c32;
   overflow: hidden;
+  isolation: isolate;
 }
 html body .sb-action-progress[open] {
   display: grid;
@@ -20,12 +21,42 @@ html body .sb-action-progress[open] {
   justify-items: center;
   gap: clamp(8px, 3vh, 24px);
 }
+.sb-action-progress-center, .sb-action-progress-questions {
+  position: relative;
+  z-index: 1;
+}
 .sb-action-progress-center {
   display: grid;
   justify-items: center;
   gap: 15px;
 }
 .sb-action-progress::backdrop {background:#fff}
+.sb-action-progress-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.sb-action-progress-decor span {
+  position: absolute;
+  top: var(--mark-y);
+  left: var(--mark-x);
+  font: 600 var(--mark-size)/1 'DM Sans', Arial, sans-serif;
+  color: #7c9c69;
+  opacity: .16;
+  transform: translate(-50%, -50%) rotate(var(--mark-turn));
+  animation: sb-action-mark-pop .65s cubic-bezier(.16,.8,.3,1.2) var(--mark-delay) both;
+}
+.sb-action-progress-decor span:nth-child(3n) {color:#b19c63}
+@keyframes sb-action-mark-pop {
+  from {opacity:0;transform:translate(-50%, -50%) rotate(var(--mark-turn)) scale(.45)}
+  to {opacity:.16;transform:translate(-50%, -50%) rotate(var(--mark-turn))}
+}
+@media(max-width:550px) {
+  .sb-action-progress-decor span {font-size:calc(var(--mark-size) * .68)}
+  .sb-action-progress-decor span:nth-child(2n) {display:none}
+}
 #sb-action-progress-title {
   z-index: 1;
   color:#193c32!important;
@@ -86,7 +117,7 @@ html body .sb-action-progress[open] {
   .sb-action-progress-questions span:nth-child(n+3) {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
-  .sb-action-progress-bar::before,.sb-action-progress-questions span {animation:none}
+  .sb-action-progress-bar::before,.sb-action-progress-questions span,.sb-action-progress-decor span {animation:none}
 }
 
 
