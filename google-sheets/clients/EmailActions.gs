@@ -44,17 +44,37 @@ function sbUpcomingClientMeetings(book,clientId){
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
 function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return ['60–75 minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
+function sbLearnerCalendarLinks(meetings) {
+ const stamp=sbCalendarUtc(Date.now());
+ const links=[];
+ for(const row of meetings){
+  const starts=Date.parse(row[5]),id=String(row[0]||'');
+  if(!id||!Number.isFinite(starts)||row[7]==='cancelled')continue;
+  const ends=starts+sbSessionDuration(row)*60000;
+  const program=String(row[10]||'').replace(/^'/,'');
+  const title='Speak Boldly — '+(program==='Assessment'?'Placement test':sbSessionEmailLabel(row));
+  const description='See your Speak Boldly confirmation email for joining details.';
+  const params={action:'TEMPLATE',text:title,dates:sbCalendarUtc(starts)+'/'+sbCalendarUtc(ends),ctz:'Africa/Cairo',details:description};
+  const google='https://calendar.google.com/calendar/render?'+Object.keys(params).map(key=>key+'='+encodeURIComponent(params[key])).join('&');
+  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Speak Boldly//Learner Appointments//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+sbCalendarEscape(id)+'@speakboldly.space','DTSTAMP:'+stamp,'DTSTART:'+sbCalendarUtc(starts),'DTEND:'+sbCalendarUtc(ends),'SUMMARY:'+sbCalendarEscape(title),'DESCRIPTION:'+sbCalendarEscape(description),'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR'].map(sbCalendarFold).join('\r\n')+'\r\n';
+  links.push({id,google,attachment:Utilities.newBlob(text,'text/calendar; charset=utf-8','Speak Boldly'+(meetings.length>1?' appointment '+(links.length+1):' appointment')+'.ics')});
+ }
+ return links;
+}
+
 function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
  if(!/^https:\/\//.test(SB_ZOOM_URL)||!SB_ZOOM_PASSCODE)throw new Error('Set SB_ZOOM_URL and SB_ZOOM_PASSCODE in Apps Script project settings before sending confirmations.');
  const free=meetings.length===1&&String(meetings[0][10]||'')==='Free session';
  const newRound=meetings.length===1&&meetings[0][15]===true;
- const heading=reminder?'Your upcoming class reminder':free?'Your free English session':newRound?'Your new English course round':'Your class confirmation',name=String(client[1]),first=meetings[0]||[],course=first[14]||(!['Assessment','Trial session','Free session'].includes(String(first[10]))?first[10]:'')||client[11]||'',program=sbEmailProgramName(course);
- const lines=meetings.map(r=>{const details=sbSessionEmailDetails(r);return sbSessionEmailLabel(r)+(details?' ('+details+')':'')+' — '+Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy — h:mm a')+' (Cairo time)';});
- const intro=reminder?'This is a reminder for your upcoming English class.':free?'Congratulations! You’ve been granted a free session! This session does not count toward the number of sessions in this round.':newRound?'Congrats for the new round! Keep going!':'Your next upcoming English session is confirmed below.';
- const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
- const rows=meetings.map(r=>{const details=sbSessionEmailDetails(r);return '<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(sbSessionEmailLabel(r))+'</strong></p>'+(details?'<p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(details)+'</p>':'')+'<p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p></td></tr>';}).join('');
+ const placement=meetings.length===1&&String(meetings[0][10]||'').replace(/^'/,'')==='Assessment';
+ const heading=placement?'Your placement test confirmation':reminder?'Your upcoming class reminder':free?'Your free English session':newRound?'Your new English course round':'Your class confirmation',name=String(client[1]),first=meetings[0]||[],course=first[14]||(!['Assessment','Trial session','Free session'].includes(String(first[10]))?first[10]:'')||client[11]||'',program=sbEmailProgramName(course);
+ const calendar=sbLearnerCalendarLinks(meetings), calendarById=new Map(calendar.map(item=>[item.id,item]));
+ const lines=meetings.map(r=>{const details=placement?sbSessionDuration(r)+' minutes':sbSessionEmailDetails(r);return (placement?'Placement test':sbSessionEmailLabel(r))+(details?' ('+details+')':'')+' — '+Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy — h:mm a')+' (Cairo time)';});
+ const intro=placement?'Your English placement test is confirmed.':reminder?'This is a reminder for your upcoming English class.':free?'Congratulations! You’ve been granted a free session! This session does not count toward the number of sessions in this round.':newRound?'Congrats for the new round! Keep going!':'Your next upcoming English session is confirmed below.';
+ const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+(calendar.length?'\n\nAdd to calendar: open the attached calendar file (Apple Calendar / Outlook) or use the Google Calendar link below.\n'+calendar.map(item=>item.google).join('\n'):'')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
+ const rows=meetings.map(r=>{const details=placement?sbSessionDuration(r)+' minutes':sbSessionEmailDetails(r);return '<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(placement?'Placement test':sbSessionEmailLabel(r))+'</strong></p>'+(details?'<p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(details)+'</p>':'')+'<p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p>'+(calendarById.has(String(r[0]))?'<p><a href="'+sbEmailEscape(calendarById.get(String(r[0])).google)+'">Add to Google Calendar</a><br><small>For Apple Calendar or Outlook, open the attached calendar file.</small></p>':'')+'</td></tr>';}).join('');
  const content='<p>'+sbEmailEscape(greeting||'Hello '+name+',')+'</p><p>'+intro+'</p>'+(program?'<p><strong>Program:</strong> '+sbEmailEscape(program)+'</p>':'')+'<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#edf0e6;font-size:14px;line-height:24px;margin:8px 0 24px">'+rows+'</table>'+'<p><a href="'+SB_ZOOM_URL+'" style="display:inline-block;padding:10px 16px;background:#193c32;color:#fffef9;text-decoration:none;border-radius:6px">Join on Zoom</a><br><strong>Zoom passcode:</strong> '+SB_ZOOM_PASSCODE+'</p><p><strong>No same-day cancellations are allowed.</strong></p><p>See you in class!</p>';
- return {...((free||newRound)&&!reminder?{subject:heading+' — Speak Boldly'}:{}),body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
+ return {...((free||newRound||placement)&&!reminder?{subject:heading+' — Speak Boldly'}:{}),calendarAttachments:calendar.map(item=>item.attachment),body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
 }
 
 // Owner-authorized individual emails. Recipients come from Clients, never from browser input.
@@ -161,7 +181,10 @@ function handleClientEmail(p){
     meetings=sbUpcomingClientMeetings(book,id).slice(0,1);if(!meetings.length)throw new Error('No upcoming calendar sessions are saved for this client. Add or sync their appointments first.');
     if(p.sessionId&&String(meetings[0][0])!==String(p.sessionId))throw new Error('The next session changed. Reopen the confirmation preview before sending.');
    }
-   message=sbCalendarEmail(client,meetings,false,sbEnrollmentGreeting(client,logs,kind,meetings,book));
+   const confirmation=sbCalendarEmail(client,meetings,false,sbEnrollmentGreeting(client,logs,kind,meetings,book));
+   const {calendarAttachments,...email}=confirmation;
+   attachments.push(...calendarAttachments);
+   message=email;
   }else{
    const course=sbEmailProgramName(client[11]||''),level=String(client[4]||'');
    const details=kind==='registration'?[course,level?'Level / Program: '+level:''].filter(Boolean).join('\n'):'';
