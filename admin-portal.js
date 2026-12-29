@@ -1,3 +1,4 @@
+import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
 import {SESSION_DURATION_LABEL} from './session-programs.js?v=booking-feedback-1';
 import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
@@ -7,7 +8,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=survey-level-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=client-appointments-1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -18,7 +19,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=round-ledger-2';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-appointments-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
 import {CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=booking-feedback-1';
@@ -95,8 +96,9 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  advance.onclick=()=>{if(!unlocked||!editingId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';form.elements.hours.value='0';hoursAdjustment.reset(client);status.textContent='Choose the next level and program, then Save changes. The student list will show the new level.';form.elements.level.focus();};
  const clientSheet=initializeClientSheet(doc);
 
- const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
- let authorizationClientId=null,confirmationId=null,surveySelection=null;const motivationRequests=new Map(),statusUpdates=new Set();
+ const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="confirmation">Session confirmation</button><button type="button" class="button light small" data-authorize-action="renewal">Renewal reminder</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
+ let authorizationClientId=null,confirmationId=null,surveySelection=null;
+ const renewalReminder=initializeClientRenewalReminder(doc,{send:data=>sheetLibraryRequest('sendClientEmail',data),isCurrent:id=>unlocked&&authorizationClientId===id});const motivationRequests=new Map(),statusUpdates=new Set();
  const surveyButton=authorization.querySelector('[data-authorize-action=survey]');
  function paintSurveyStatus(selection,status){
   selection.status=status;
@@ -160,6 +162,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.addEventListener('click',async()=>{
   if(!unlocked)return;const client=clients.find(c=>c.id===authorizationClientId);if(!client)return;const action=button.dataset.authorizeAction,note=authorization.querySelector('#client-authorization-status');
   if(action==='toggleActive'){await changeClientStatus(client.id,note);return;}
+  if(action==='renewal'){renewalReminder.open(client);return;}
 
   if(action==='survey'){
    const selection=surveySelection;

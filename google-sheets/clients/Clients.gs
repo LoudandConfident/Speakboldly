@@ -147,7 +147,7 @@ function doPost(e) {
  return handleReviewPost(e);
 }
 
-function doGet(event){if(event?.parameter?.calendarFeed&&typeof sbPersonalCalendarFeed==='function')return sbPersonalCalendarFeed(event.parameter.calendarFeed);return clientSyncResponse({ok:true,service:'Speak Boldly Clients'});}
+function doGet(event){if(event?.parameter?.appointmentCalendar&&typeof sbLearnerCalendarDownload==='function')return sbLearnerCalendarDownload(event.parameter);if(event?.parameter?.calendarFeed&&typeof sbPersonalCalendarFeed==='function')return sbPersonalCalendarFeed(event.parameter.calendarFeed);return clientSyncResponse({ok:true,service:'Speak Boldly Clients'});}
 
 function sbSetClientActive(data,book){
  if(typeof data.active!=='boolean'||typeof data.clientId!=='string')throw new Error('Invalid client status.');

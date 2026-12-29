@@ -23,7 +23,7 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
  const dialog=el('dialog',null,'action-popup sb-round-finance-dialog');dialog.setAttribute('aria-label','Round finance');
  const tip=el('div',null,'sb-round-finance-tip');tip.hidden=true;tip.id='sb-round-finance-tip';tip.setAttribute('role','tooltip');
  const retry=button('Refresh finance',()=>open());
- let ledger=null,generation=0,pending=null;
+ let ledger=null,generation=0,pending=null,ledgerUnavailable=false;
  panel.append(el('h3','Revenue and rounds'),toolbar,note,totals,rows,nextHeading,upcoming,status,retry,dialog);
  doc.body.append(tip);
  const validate=result=>{
@@ -76,9 +76,10 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
   try{
    const result=await pending;
    if(epoch!==generation||!isUnlocked())return;
-   ledger=validate(result);status.textContent='';render();onChanged();
+   ledger=validate(result);ledgerUnavailable=false;status.textContent='';render();onChanged();
   }catch(error){
    if(epoch!==generation)return;
+   ledgerUnavailable=true;
    status.textContent=/invalid action|unknown action/i.test(error.message)
     ?'The shared calculator is ready on the website. Activate Round Finance in the Clients Apps Script to start recording dated payments.'
     :error.message;
@@ -137,13 +138,20 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
   };
  }
  month.onchange=render;
+ function paymentInfo(next,roundCount){
+  if(!ledger)return pending?'Loading payment schedule…':ledgerUnavailable?'Payment schedule unavailable · check Revenue and rounds':'No payment schedule loaded';
+  if(!roundCount)return 'No payment schedule recorded · add a round in Daily overview';
+  if(!next)return 'Recorded rounds paid in full';
+  if(!next.due)return format(next.balance)+' outstanding · set a due date in Daily overview';
+  return format(next.balance)+(next.dueDate?' due ':' expected around ')+date(next.due);
+ }
  function bindAppointment(button,item){
   const show=()=>{
    if(!isUnlocked())return;
    const clientRounds=ledger?snapshots().filter(round=>round.clientId===item.clientId):[];
    const next=clientRounds.filter(round=>round.balance>0).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
    tip.replaceChildren(el('strong',item.clientName+' · '+(item.program==='Free session'?'Free session':'Session '+item.number)),
-    el('span',next?format(next.balance)+' expected · '+date(next.due):clientRounds.length?'Recorded rounds paid in full':'Expected payment date to be confirmed'));
+    el('span',paymentInfo(next,clientRounds.length)));
    tip.hidden=false;
    const box=button.getBoundingClientRect();
    tip.style.left=Math.max(8,Math.min(box.left,win.innerWidth-tip.offsetWidth-8))+'px';
@@ -160,6 +168,6 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
  doc.addEventListener('pointerdown',event=>{if(!event.target.closest('.sb-round-appointment'))tip.hidden=true;});
  win.addEventListener('scroll',()=>{tip.hidden=true;},{passive:true});
  return {panel,open,render,bindAppointment,lock(){
-  generation++;pending=null;ledger=null;month.value='';status.textContent='';note.textContent='';tip.hidden=true;if(dialog.open)dialog.close();render();
+  generation++;pending=null;ledger=null;ledgerUnavailable=false;month.value='';status.textContent='';note.textContent='';tip.hidden=true;if(dialog.open)dialog.close();render();
  }};
 }

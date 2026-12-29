@@ -34,8 +34,10 @@ function sbEnrollmentGreeting(client,logs,kind,meetings,book){
  return first?'Welcome, '+first+'!':'';
 }
 function sbEmailEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function sbBrandedEmail(title,content){
- return '<!doctype html><html><body style="margin:0;background:#faf9f4;font-family:Arial,sans-serif;color:#193c32"><table role="presentation" style="width:100%;max-width:600px;margin:auto;background:#fffef9;border-collapse:collapse"><tr><td style="padding:28px 28px 12px"><img src="'+SB_EMAIL_LOGO+'" width="58" height="58" alt="Speak Boldly logo" style="display:block;border-radius:10px"><h1 style="font-size:24px;margin:18px 0">'+sbEmailEscape(title)+'</h1></td></tr><tr><td style="padding:0 28px 28px;font-size:15px;line-height:1.7">'+content+'<p style="margin-top:28px;font-size:11px;line-height:1.45">'+sbEmailEscape(SB_EMAIL_CREDENTIALS).replace(/\n/g,'<br>')+'</p></td></tr></table></body></html>';
+function sbBrandedEmail(title,content,useSiteFont=false){
+ const font=useSiteFont?'Rubik,Arial,sans-serif':'Arial,sans-serif';
+ const head=useSiteFont?'<head><style>@font-face{font-family:Rubik;src:url(https://speakboldly.space/fonts/rubik-latin-variable.woff2) format(\'woff2\');font-weight:300 900}</style></head>':'';
+ return '<!doctype html><html>'+head+'<body style="margin:0;background:#faf9f4;font-family:'+font+';color:#193c32"><table role="presentation" style="width:100%;max-width:600px;margin:auto;background:#fffef9;border-collapse:collapse"><tr><td style="padding:28px 28px 12px"><img src="'+SB_EMAIL_LOGO+'" width="58" height="58" alt="Speak Boldly logo" style="display:block;border-radius:10px"><h1 style="font-size:24px;margin:18px 0">'+sbEmailEscape(title)+'</h1></td></tr><tr><td style="padding:0 28px 28px;font-size:15px;line-height:1.7">'+content+'<p style="margin-top:28px;font-size:11px;line-height:1.45">'+sbEmailEscape(SB_EMAIL_CREDENTIALS).replace(/\n/g,'<br>')+'</p></td></tr></table></body></html>';
 }
 function sbUpcomingClientMeetings(book,clientId){
  const sheet=book.getSheetByName('Sessions');if(!sheet||sheet.getLastRow()<2)return [];
@@ -44,20 +46,35 @@ function sbUpcomingClientMeetings(book,clientId){
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
 function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return ['60–75 minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
-function sbLearnerCalendarLinks(meetings) {
+function sbLearnerCalendarRecord_(id,starts,ends,title){
  const stamp=sbCalendarUtc(Date.now());
+ const description='See your Speak Boldly confirmation email for joining details.';
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Speak Boldly//Learner Appointments//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+sbCalendarEscape(id)+'@speakboldly.space','DTSTAMP:'+stamp,'DTSTART:'+sbCalendarUtc(starts),'DTEND:'+sbCalendarUtc(ends),'SUMMARY:'+sbCalendarEscape(title),'DESCRIPTION:'+sbCalendarEscape(description),'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR'].map(sbCalendarFold).join('\r\n')+'\r\n';
+}
+
+function sbLearnerCalendarDownload(data){
+ const id=String(data.appointmentCalendar||''), start=Number(data.start), end=Number(data.end), title=String(data.title||'');
+ if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+    start<Date.UTC(2020,0,1)||end>Date.UTC(2100,0,1)||end<=start||end-start>86400000||
+    !title.startsWith('Speak Boldly — ')||title.length>180||/[\x00-\x1f\x7f]/.test(title)){
+  return ContentService.createTextOutput('Invalid calendar event.');
+ }
+ return ContentService.createTextOutput(sbLearnerCalendarRecord_(id,start,end,title))
+  .setMimeType(ContentService.MimeType.ICAL).downloadAsFile('Speak Boldly appointment.ics');
+}
+
+function sbLearnerCalendarLinks(meetings) {
+ const deployment=ScriptApp.getService().getUrl();
  const links=[];
  for(const row of meetings){
   const starts=Date.parse(row[5]),id=String(row[0]||'');
-  if(!id||!Number.isFinite(starts)||row[7]==='cancelled')continue;
+  if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!Number.isFinite(starts)||row[7]==='cancelled')continue;
   const ends=starts+sbSessionDuration(row)*60000;
   const program=String(row[10]||'').replace(/^'/,'');
-  const title='Speak Boldly — '+(program==='Assessment'?'Placement test':sbSessionEmailLabel(row));
-  const description='See your Speak Boldly confirmation email for joining details.';
-  const params={action:'TEMPLATE',text:title,dates:sbCalendarUtc(starts)+'/'+sbCalendarUtc(ends),ctz:'Africa/Cairo',details:description};
-  const google='https://calendar.google.com/calendar/render?'+Object.keys(params).map(key=>key+'='+encodeURIComponent(params[key])).join('&');
-  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Speak Boldly//Learner Appointments//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+sbCalendarEscape(id)+'@speakboldly.space','DTSTAMP:'+stamp,'DTSTART:'+sbCalendarUtc(starts),'DTEND:'+sbCalendarUtc(ends),'SUMMARY:'+sbCalendarEscape(title),'DESCRIPTION:'+sbCalendarEscape(description),'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR'].map(sbCalendarFold).join('\r\n')+'\r\n';
-  links.push({id,google,attachment:Utilities.newBlob(text,'text/calendar; charset=utf-8','Speak Boldly'+(meetings.length>1?' appointment '+(links.length+1):' appointment')+'.ics')});
+  const title=('Speak Boldly — '+(program==='Assessment'?'Placement test':sbSessionEmailLabel(row))).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180);
+  const href=deployment?deployment+'?'+Object.entries({appointmentCalendar:id,start:starts,end:ends,title}).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&'):'';
+  const filename='Speak Boldly'+(meetings.length>1?' appointment '+(links.length+1):' appointment')+'.ics';
+  links.push({id,href,attachment:Utilities.newBlob(sbLearnerCalendarRecord_(id,starts,ends,title),'text/calendar; charset=utf-8',filename)});
  }
  return links;
 }
@@ -71,10 +88,10 @@ function sbCalendarEmail(client,meetings,reminder=false,greeting=''){
  const calendar=sbLearnerCalendarLinks(meetings), calendarById=new Map(calendar.map(item=>[item.id,item]));
  const lines=meetings.map(r=>{const details=placement?sbSessionDuration(r)+' minutes':sbSessionEmailDetails(r);return (placement?'Placement test':sbSessionEmailLabel(r))+(details?' ('+details+')':'')+' — '+Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy — h:mm a')+' (Cairo time)';});
  const intro=placement?'Your English placement test is confirmed.':reminder?'This is a reminder for your upcoming English class.':free?'Congratulations! You’ve been granted a free session! This session does not count toward the number of sessions in this round.':newRound?'Congrats for the new round! Keep going!':'Your next upcoming English session is confirmed below.';
- const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+(calendar.length?'\n\nAdd to calendar: open the attached calendar file (Apple Calendar / Outlook) or use the Google Calendar link below.\n'+calendar.map(item=>item.google).join('\n'):'')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
- const rows=meetings.map(r=>{const details=placement?sbSessionDuration(r)+' minutes':sbSessionEmailDetails(r);return '<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(placement?'Placement test':sbSessionEmailLabel(r))+'</strong></p>'+(details?'<p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(details)+'</p>':'')+'<p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p>'+(calendarById.has(String(r[0]))?'<p><a href="'+sbEmailEscape(calendarById.get(String(r[0])).google)+'">Add to Google Calendar</a><br><small>For Apple Calendar or Outlook, open the attached calendar file.</small></p>':'')+'</td></tr>';}).join('');
+ const body=(greeting||'Hello '+name+',')+'\n\n'+intro+(program?'\n\nProgram: '+program:'')+'\n\n'+lines.join('\n')+(calendar.length?'\n\nAdd to calendar: use the link or open the attached calendar file.\n'+calendar.map(item=>item.href).filter(Boolean).join('\n'):'')+'\n\nJoin on Zoom:\n'+SB_ZOOM_URL+'\nPasscode: '+SB_ZOOM_PASSCODE+'\n\nPlease note: No same-day cancellations are allowed.\n\nSee you in class!\nSpeak Boldly';
+ const rows=meetings.map(r=>{const details=placement?sbSessionDuration(r)+' minutes':sbSessionEmailDetails(r);return '<tr><td style="padding:20px;border-bottom:1px solid #d9e0cf;vertical-align:top;line-height:24px"><p style="margin:0 0 10px;font-size:16px;line-height:24px"><strong>'+sbEmailEscape(placement?'Placement test':sbSessionEmailLabel(r))+'</strong></p>'+(details?'<p style="margin:0 0 14px;line-height:24px">'+sbEmailEscape(details)+'</p>':'')+'<p style="margin:0;line-height:26px"><strong>Date:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','EEEE, d MMMM yyyy'))+'<br><strong>Time:</strong> '+sbEmailEscape(Utilities.formatDate(new Date(r[5]),'Africa/Cairo','h:mm a'))+' · Cairo time</p>'+(calendarById.get(String(r[0]))?.href?'<p style="margin:10px 0 0"><a style="display:inline-block;padding:8px 12px;border:1px solid #749281;border-radius:6px;color:#193c32;text-decoration:none;font-weight:bold" href="'+sbEmailEscape(calendarById.get(String(r[0])).href)+'">Add to calendar</a></p>':'')+'</td></tr>';}).join('');
  const content='<p>'+sbEmailEscape(greeting||'Hello '+name+',')+'</p><p>'+intro+'</p>'+(program?'<p><strong>Program:</strong> '+sbEmailEscape(program)+'</p>':'')+'<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#edf0e6;font-size:14px;line-height:24px;margin:8px 0 24px">'+rows+'</table>'+'<p><a href="'+SB_ZOOM_URL+'" style="display:inline-block;padding:10px 16px;background:#193c32;color:#fffef9;text-decoration:none;border-radius:6px">Join on Zoom</a><br><strong>Zoom passcode:</strong> '+SB_ZOOM_PASSCODE+'</p><p><strong>No same-day cancellations are allowed.</strong></p><p>See you in class!</p>';
- return {...((free||newRound||placement)&&!reminder?{subject:heading+' — Speak Boldly'}:{}),calendarAttachments:calendar.map(item=>item.attachment),body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'))};
+ return {...((free||newRound||placement)&&!reminder?{subject:heading+' — Speak Boldly'}:{}),calendarAttachments:calendar.map(item=>item.attachment),body,htmlBody:sbBrandedEmail(heading,content.replace(/<p>/g,'<p style="margin:0 0 18px;line-height:26px">').replace('display:inline-block;padding:10px 16px;','display:inline-block;margin:4px 0 14px;padding:12px 20px;'),true)};
 }
 
 // Owner-authorized individual emails. Recipients come from Clients, never from browser input.
@@ -107,13 +124,13 @@ function handleClientEmail(p){
  const respond=typeof response==='function'?response:clientSyncResponse;
  const id=String(p.clientId||''),kind=String(p.kind||''),requestId=String(p.requestId||'');
  const survey=kind==='survey',surveyStatus=survey&&p.statusOnly===true;
- if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder','survey'].includes(kind)||(!surveyStatus&&!/^[a-zA-Z0-9-]{1,100}$/.test(requestId)))throw new Error('Invalid email request.');
+ if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)||!['confirmation','progress','final','registration','notes','actionplan','paymentReminder','renewalReminder','survey'].includes(kind)||(!surveyStatus&&!/^[a-zA-Z0-9-]{1,100}$/.test(requestId)))throw new Error('Invalid email request.');
  const props=PropertiesService.getScriptProperties(),book=SpreadsheetApp.openById(props.getProperty('CLIENT_SHEET_ID')),clients=book.getSheetByName('Clients');
  const rows=clients.getLastRow()>1?clients.getRange(2,1,clients.getLastRow()-1,12).getValues():[],savedClient=rows.find(r=>String(r[0])===id);
  let client=savedClient;
  if(!client||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(client[2])))throw new Error('Client email missing or invalid.');
  let attachment=null,reportSize=0;
- if(!['confirmation','paymentReminder','survey'].includes(kind)){
+ if(!['confirmation','paymentReminder','renewalReminder','survey'].includes(kind)){
   const word=kind==='notes'&&typeof p.pdfBase64!=='string',encoded=word?p.docxBase64:p.pdfBase64;
   if(typeof encoded!=='string'||encoded.length>7500000||! /^[A-Za-z0-9+/]*={0,2}$/.test(encoded))throw new Error(word?'A valid Word attachment is required.':'A valid completed PDF is required.');
   const bytes=Utilities.base64Decode(encoded);
@@ -158,13 +175,18 @@ function handleClientEmail(p){
   const logs=log.getLastRow()>1?log.getRange(2,1,log.getLastRow()-1,7).getValues():[],existing=logs.find(r=>String(r[0])===requestId);
   if(existing){if(String(existing[1])!==id||String(existing[2])!==kind)throw new Error('Email request identity mismatch.');if(existing[4]==='sent')return respond({ok:true,status:'sent',recipient:String(existing[3])});throw new Error('This email has an uncertain delivery status. Check EmailLog before sending it again.');}
   if(MailApp.getRemainingDailyQuota()<1)throw new Error('Daily email quota reached. Try again tomorrow.');
-  const labels={survey:'Share your feedback',confirmation:'Email confirmation',progress:'Progress report',final:'Final report',registration:'Payment and registration confirmation',notes:'Notes',actionplan:'Action plan',paymentReminder:'Payment reminder for new round'};
+  const labels={survey:'Share your feedback',confirmation:'Email confirmation',progress:'Progress report',final:'Final report',registration:'Payment and registration confirmation',notes:'Notes',actionplan:'Action plan',paymentReminder:'Payment reminder for new round',renewalReminder:'Renewal reminder'};
   let message;
   if(kind==='survey'){
    const surveyUrl='https://feedback.speakboldly.space/survey/ATrfMFAUceSif-w4ubAGIGLNeGXyzqFoypT5fZFS7pI';
    const greeting='Hi '+String(client[1]).replace(/^'/,'').trim()+'!';
    const text='I’d love your feedback on your Speak Boldly lessons, materials, and website. The survey is short, and you can answer anonymously. Thanks for helping me make Speak Boldly better for you!';
    message={body:greeting+'\n\n'+text+'\n\n'+surveyUrl,htmlBody:sbBrandedEmail(labels[kind],'<p>'+sbEmailEscape(greeting)+'</p><p>'+sbEmailEscape(text)+'</p><p><a href="'+sbEmailEscape(surveyUrl)+'">Open the survey</a></p>')};
+  }else if(kind==='renewalReminder'){
+   if(String(client[2]).trim().toLowerCase()!==String(p.expectedRecipient||'').trim().toLowerCase())throw Error('The client email changed. Reopen Actions before sending.');
+   const text=typeof p.message==='string'?p.message.trim():'';
+   if(!text||text.length>1800)throw Error('Enter a renewal message of up to 1800 characters.');
+   message={body:text,htmlBody:sbBrandedEmail(labels[kind],'<p>'+sbEmailEscape(text).replace(/\r?\n/g,'<br>')+'</p>')};
   }else if(kind==='paymentReminder'){
    const text='Kindly complete the payment for your course before your new round begins. Thank you for your continued trust in Speak Boldly—we look forward to supporting your progress. Please email your payment screenshot, name and program to billing@speakboldly.space.';
    message={body:'Hello '+client[1]+',\n\n'+text+'\n\nSpeak Boldly',htmlBody:sbBrandedEmail(labels[kind],'<p>Hello '+sbEmailEscape(client[1])+',</p><p>'+sbEmailEscape(text)+'</p>')};

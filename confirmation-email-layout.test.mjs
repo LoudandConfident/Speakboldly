@@ -19,6 +19,12 @@ test('confirmation emails include the session range and separate appointment det
   assert.doesNotMatch(email.htmlBody,/<\/td><td/);
   for(const text of [email.body,email.htmlBody])assert.doesNotMatch(text,/reply to this e-?mail|Founded by Mira Nasser Louis/i);
   assert.match(email.htmlBody,/Speak Boldly\. All rights reserved/);
+  assert.match(email.htmlBody,/appointmentCalendar=session-1&amp;start=\d+/);
+  assert.match(email.htmlBody,/>Add to calendar<\/a>/);
+  assert.equal(email.calendarAttachments.length,1);
+  const calendar=String(email.calendarAttachments[0].getDataAsString());
+  assert.match(calendar,/DTSTART:20261119T160000Z/);
+  assert.doesNotMatch(calendar,/Monica|[Pp]asscode/);
  }
 });
 
@@ -48,8 +54,8 @@ test('a confirmation without an assessed level includes only the duration in the
  const {context}=createSheetExamFixture();
  const row=['session-1','student-1',1,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','Assessment','Not assessed','',30,''];
  const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
- assert.match(email.body,/English assessment \(60–75 minutes\) —/);
- assert.match(email.htmlBody,/English assessment<\/strong><\/p><p style="margin:0 0 14px;line-height:24px">60–75 minutes<\/p>/);
+ assert.match(email.body,/Placement test \(30 minutes\) —/);
+ assert.match(email.htmlBody,/Placement test<\/strong><\/p><p style="margin:0 0 14px;line-height:24px">30 minutes<\/p>/);
  assert.doesNotMatch(email.htmlBody,/Not assessed|30-minute session/);
 });
 
