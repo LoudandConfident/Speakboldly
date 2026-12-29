@@ -1,0 +1,166 @@
+import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-1';
+
+const remember='sb-learning-hub-signed-in';
+const messages={
+ 'auth/invalid-credential':'The email or password is incorrect.',
+ 'auth/email-already-in-use':'An account already uses this email. Try signing in.',
+ 'auth/weak-password':'Choose a longer password.',
+ 'auth/invalid-email':'Enter a valid email address.',
+ 'auth/too-many-requests':'Please wait a few minutes before trying again.',
+ 'auth/network-request-failed':'Could not connect. Check your internet and try again.'
+};
+
+export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFirebase,getProfile=fetchHubProfile}={}){
+ const host=root.querySelector('#portal-content');
+ if(!host||!endpoint||host.querySelector('.sb-hub-account'))return;
+ const win=doc.defaultView;
+ const styles=doc.createElement('link');
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=learning-hub-accounts-1',import.meta.url).href;
+ doc.head.append(styles);
+ const bar=doc.createElement('section');
+ bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
+ bar.innerHTML='<div><strong data-hub-name></strong><span data-hub-level></span><p data-hub-account-note role="status"></p></div><button type="button" class="button" data-hub-account-open>Sign in</button>';
+ host.querySelector('.learning-space-heading')?.after(bar);
+ const menu=bar.querySelector('button');
+ const dialog=doc.createElement('dialog');
+ dialog.className='action-popup sb-hub-account-dialog';dialog.dataset.signIn='student';
+ dialog.setAttribute('aria-labelledby','sb-hub-account-title');
+ doc.body.append(dialog);
+ let pendingClient,client,role='',mode='',profile=null,busy=false,request=0;
+
+ function service(){
+  if(!pendingClient)pendingClient=load().then(value=>(client=value)).catch(error=>{pendingClient=null;throw error;});
+  return pendingClient;
+ }
+ function setRemember(value){
+  try{if(value)win.sessionStorage.setItem(remember,'1');else win.sessionStorage.removeItem(remember);}catch{}
+ }
+ function paint(value){
+  profile=value;
+  host.dataset.accountRole=value?.role||'';
+  const first=String(value?.displayName||'').trim().split(/\s+/)[0];
+  bar.querySelector('[data-hub-name]').textContent=value?(first?'Hi, '+first+'!':'Welcome back!'):'Your Learning Hub';
+  const level=String(value?.level||'').trim();
+  bar.querySelector('[data-hub-level]').textContent=value?.role==='enrolled'?
+   ('Enrolled learner'+(level?' · '+(/^\d+$/.test(level)?'Level ':'')+level:'')):value?'Free member':'';
+  menu.textContent=value?'Sign out':'Sign in';
+ }
+ function show(title,html){
+  dialog.innerHTML='<button class="popup-close" type="button" data-hub-step="close" aria-label="Close">×</button>'+
+   '<h2 id="sb-hub-account-title" tabindex="-1"></h2>'+html+'<p class="sb-hub-account-feedback" role="status"></p>';
+  dialog.querySelector('h2').textContent=title;
+  if(!dialog.open)dialog.showModal();
+  dialog.querySelector('h2').focus();
+ }
+ function feedback(text){const note=dialog.querySelector('[role=status]');if(note)note.textContent=text;}
+ const option=(step,title,subtitle)=>'<button type="button" class="sb-account-choice" data-hub-step="'+step+'"><span><strong>'+title+'</strong><small>'+subtitle+'</small></span><span aria-hidden="true">›</span></button>';
+ const back=(step,label)=>'<button type="button" class="sb-account-back" data-hub-step="'+step+'">‹ '+label+'</button>';
+ function chooseRole(){
+  show('Learning Hub','<p>How are you joining us today?</p><div class="sb-account-choices">'+
+   option('enrolled','I’m an enrolled learner','My lessons, level and class tools.')+
+   option('free','I’m here as a guest','Come as a guest. Leave as a friend.')+'</div>');
+ }
+ function chooseAccount(){
+  show('Learning Hub','<p>'+(role==='enrolled'?'Enrolled learner':'Free member')+'</p><div class="sb-account-choices">'+
+   option('signin','I already have an account','Sign in with your email and password.')+
+   option('create','It’s my first time','Create an account and verify your email.')+'</div>'+back('roles','Choose account type'));
+ }
+ function accountForm(next){
+  mode=next;
+  const create=mode==='create',reset=mode==='reset';
+  show(create?'Create your account':reset?'Reset your password':'Sign in to Learning Hub','<form>'+
+   (create?'<label>Name<input name="displayName" autocomplete="name" required maxlength="100"></label>':'')+
+   '<label>'+(role==='enrolled'?'Email you registered with':'Email')+'<input name="email" type="email" autocomplete="email" required maxlength="254"></label>'+
+   (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
+   '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
+   (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
+   '</form>'+back(reset?'signin':'account',reset?'Back to sign in':'Back to account options'));
+ }
+ function verification(user, sent){
+  show('Verify your email','<p data-verification-copy></p>'+
+   (sent?'':'<button type="button" class="button" data-hub-step="resend">Send verification email</button>')+
+   back('verified-signin','Go to sign-in'));
+  dialog.querySelector('[data-verification-copy]').textContent=(sent?'We sent a link to ':'Open the verification link sent to ')+user.email+'. Then return here to sign in.';
+ }
+ async function operation(task){
+  if(busy)return;
+  busy=true;
+  const controls=[...dialog.querySelectorAll('button')];controls.forEach(button=>button.disabled=true);
+  feedback('One moment…');
+  try{await task(await service());}catch(error){feedback(messages[error.code]||(error.code?'Could not complete this request. Please try again.':error.message));}
+  finally{busy=false;controls.forEach(button=>button.disabled=false);}
+ }
+ async function signOut(){
+  request++;
+  setRemember(false);
+  paint(null);
+  await client?.signOut();
+ }
+ dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+ dialog.addEventListener('click',event=>{
+  const action=event.target.closest('[data-hub-step]')?.dataset.hubStep;
+  if(busy||!action)return;
+  if(action==='close'){dialog.close();return;}
+  if(action==='roles'){chooseRole();return;}
+  if(['enrolled','free'].includes(action)){role=action;chooseAccount();return;}
+  if(action==='account'){chooseAccount();return;}
+  if(['signin','create','reset'].includes(action)){accountForm(action);return;}
+  if(action==='verified-signin'){void operation(async connector=>{await connector.signOut();accountForm('signin');});return;}
+  if(action==='resend')void operation(async connector=>{
+   const user=connector.current();
+   if(!user)throw Error('Sign in again to request a verification email.');
+   await connector.verify(user);await connector.signOut();verification(user,true);
+  });
+ });
+ dialog.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target,email=form.elements.email.value.trim();
+  void operation(async connector=>{
+   const epoch=++request;
+   if(mode==='reset'){
+    try{await connector.reset(email);}catch(error){if(error.code!=='auth/user-not-found')throw error;}
+    show('Check your email','<p>If there’s an account for this email, you’ll receive a password reset link.</p>'+back('signin','Back to sign in'));
+    return;
+   }
+   if(mode==='create'){
+    const name=form.elements.displayName.value.trim();
+    if(!name)throw Error('Enter your name.');
+    const user=await connector.create(email,form.elements.password.value,name);
+    if(epoch!==request){await connector.signOut();return;}
+    await connector.verify(user);await connector.signOut();verification(user,true);return;
+   }
+   const user=await connector.signIn(email,form.elements.password.value);
+   if(epoch!==request){await connector.signOut();return;}
+   if(!user.emailVerified){verification(user,false);return;}
+   let value;
+   try{value=await getProfile(win,endpoint,user);}catch(error){await connector.signOut();throw error;}
+   if(epoch!==request)return;
+   paint(value);setRemember(true);dialog.close();menu.focus();
+   bar.querySelector('[data-hub-account-note]').textContent=role==='enrolled'&&value.role==='free'?
+    'This email is not on the active Clients list. You’re signed in as a free member.':'';
+  });
+ });
+ menu.addEventListener('click',()=>{
+  bar.querySelector('[data-hub-account-note]').textContent='';
+  if(profile){
+   const portalSignOut=root.querySelector('#portal-sign-out');
+   if(portalSignOut)portalSignOut.click();
+   else void signOut().catch(()=>{});
+   return;
+  }
+  chooseRole();
+ });
+ doc.addEventListener('portal-sign-out',()=>{void signOut().catch(()=>{});if(dialog.open)dialog.close();});
+ paint(null);
+ try{
+  if(win.sessionStorage.getItem(remember)==='1'){
+   const epoch=++request;
+   void service().then(async connector=>{
+    const user=connector.current();
+    if(!user?.emailVerified){setRemember(false);return;}
+    const value=await getProfile(win,endpoint,user);
+    if(epoch===request)paint(value);
+   }).catch(()=>{if(epoch===request)setRemember(false);});
+  }
+ }catch{}
+}
