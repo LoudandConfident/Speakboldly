@@ -559,6 +559,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    else if(preview)compactTools.append(presentationToolbar);
    else header.append(presentationToolbar);
   };
+  moveTools();
   const observer=new doc.defaultView.MutationObserver(moveTools);
   observer.observe(shell,{attributes:true,attributeFilter:['class']});
   signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
