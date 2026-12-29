@@ -8,12 +8,16 @@ export function financeRoundStatus(ledger,sessions,day){
   const classes=sessions.filter(item=>item.clientId===round.clientId&&countable(item)&&item.date>=round.startDate&&(!next||item.date<next.startDate));
   const first=classes.map(item=>item.date).sort()[0];
   const paid=sum(ledger.payments.filter(item=>item.roundId===round.id&&item.date<=day),'cents');
-  const completed=classes.filter(item=>{
+  const completedClasses=classes.filter(item=>{
    if(item.date<day)return true;
    const start=Date.parse(item.startsAt);
    return Number.isFinite(start)&&start+(Number(item.duration)||60)*60000<=Date.now();
-  }).length;
-  return {...round,paid,completed,due:round.dueDate||first||'',balance:Math.max(0,round.targetCents-paid)};
+  });
+  const lastCompleted=completedClasses.map(item=>item.date).sort().at(-1)||'';
+  const completed=completedClasses.length;
+  const endDate=completed>=round.sessionTarget?lastCompleted:'';
+  const elapsedDays=lastCompleted?Math.max(0,Math.round((Date.parse(endDate||day)-Date.parse(round.startDate))/86400000)):null;
+  return {...round,paid,completed,endDate,elapsedDays,due:round.dueDate||first||'',balance:Math.max(0,round.targetCents-paid)};
  });
 }
 

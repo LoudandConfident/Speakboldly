@@ -1,7 +1,7 @@
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';
-import {financeRoundStatus,financePeriod} from './round-finance.js';
+import {financeRoundStatus,financePeriod} from './round-finance.js?v=round-ledger-2';
 
 const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'EGP',minimumFractionDigits:0,maximumFractionDigits:2});
 const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -54,7 +54,10 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
   rows.replaceChildren(...visible.map(round=>{
    const row=el('li'),label=el('strong',name(round.clientId)),info=el('span',format(round.paid)+' of '+format(round.targetCents)+' · '+round.completed+'/'+round.sessionTarget+' sessions'),
    balance=el('span',(round.balance?format(round.balance)+' left':'Balance EGP 0')+' · '+date(round.due));
-   row.append(label,el('small','Round started '+date(round.startDate)),info,balance,button('Set due date',()=>openForm('due',round)));
+   const range=date(round.startDate)+(round.endDate?' – '+date(round.endDate):(round.startDate>today()?' · Scheduled':' · In progress'));
+   const elapsed=round.elapsedDays===null?'':(' · '+round.elapsedDays+' '+(round.elapsedDays===1?'day':'days'));
+   const receivedThisMonth=ledger.payments.filter(item=>item.roundId===round.id&&item.date.startsWith(selected)).reduce((sum,item)=>sum+item.cents,0);
+   row.append(label,el('small',range+elapsed),info,el('small',format(receivedThisMonth)+' received this month'),balance,button('Set due date',()=>openForm('due',round)));
    return row;
   }));
   const upcomingRounds=rounds.filter(round=>round.balance&&round.due.slice(0,7)>selected)
