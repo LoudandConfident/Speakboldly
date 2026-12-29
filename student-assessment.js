@@ -1,4 +1,3 @@
-import {initializeLearningHubAccount} from './learning-hub-account.js?v=learning-hub-accounts-1';
 import {protectStudentReading} from './student-reading-guard.js';
 import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
@@ -48,7 +47,6 @@ export function initializeStudentAssessment(doc) {
  const twisters=deferredController(()=>import('./tongue-twisters.js?v=natural-voice-2').then(m=>m.initializeTongueTwisters(doc)),{doc,host:root.querySelector('#portal-tongue-twisters'),label:'Tongue Twister Pop!'});
  const profile=doc.createElement('section');profile.id='student-assessment-profile';profile.className='assessment-entry';profile.hidden=true;profile.setAttribute('aria-label','Assessment details');
  const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
- initializeLearningHubAccount(doc,root,endpoint);
  const loadingNotice=createLoadingNotice(doc,root.querySelector('#client-portal'),'hub-loading-status'),pendingCatalog=new Map();
  initializePractice(doc);
 
