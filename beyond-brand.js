@@ -1,5 +1,5 @@
 import './literatespace/beyond-season.js?v=christmas-122';
-import {renderBeyondHeader,renderBeyondFooter} from './beyond-shell.js?v=back-controls-1';
+import {renderBeyondHeader,renderBeyondFooter} from './beyond-shell.js?v=clear-nav-1';
 import {applySpeakBoldlyBrand} from './seasonal-brand.js?v=january-7';
 // The blog lives inside Beyond; teaching navigation remains in the teaching space.
 export function initializeBeyondBrand(doc){

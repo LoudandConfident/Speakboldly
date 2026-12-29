@@ -3,7 +3,7 @@ import {createBlogComments} from './blog-comments.js?v=comments-copy-18';
 import {paginateBlogContent,ensureBoldQuestion} from './blog-pagination.js?v=compact-reading-19';
 import {addReadingTools,addBlogSharing,BLOG_WORDS} from './blog-reading-tools.js?v=six-terms-19';
 import {EDITORIAL_POSTS,mergeBlogPosts} from './bold-blog-posts.js?v=studio-reader-2027';
-import {renderBeyondFooter} from './beyond-shell.js?v=back-controls-1';
+import {renderBeyondFooter} from './beyond-shell.js?v=clear-nav-1';
 export function initializeBoldlyNotes(doc,win){
  const root=doc.querySelector('#boldly-notes');if(!root||root.dataset.stayTuned==='true')return;
  const list=root.querySelector('[data-notes-list]'),reader=root.querySelector('[data-notes-reader]'),status=root.querySelector('[data-notes-status]');let generation=0,posts=[],post=null,comments=null;

@@ -76,3 +76,13 @@ test('contact actions preserve the learner inquiry and use only the configured a
  for(const x of links)assert(safeGuideHref(x.href,'https://speakboldly.space'));
  for(const href of ['javascript:alert(1)','https://wa.me/123456','mailto:someone@other.example','https://ig.me/m/someone-else','https://evil.example/'])assert.equal(safeGuideHref(href,'https://speakboldly.space'),null);
 });
+test('the guide routes books and worksheets separately and remembers the named program for follow-ups',()=>{
+ const folders=guideReply('Where are my student books and practice sheets?',faq);
+ assert.deepEqual(folders.links.map(link=>link.href),['/learn/sb-student-zone/','/learn/practice-zone/']);
+ const program=guideReply('Tell me about Business English',faq);
+ assert.match(program.text,/coming soon/);
+ assert.match(guideReply('And how much?',faq,program.next).text,/4,500 EGP/);
+ const exam=guideReply('فين الامتحان؟',faq);
+ assert.match(exam.text,/الامتحانات/);
+ assert.equal(exam.links[0].href,'/learn/test-yourself/');
+});

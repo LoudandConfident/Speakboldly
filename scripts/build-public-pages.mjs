@@ -139,7 +139,7 @@ for(const [index,q] of dailyQuotes.entries()){
  let html=readFileSync(file,'utf8');const url=origin+'/motivation/'+name;
  // Retained motivation URLs also need the current homepage and navigation shell.
  const currentShell=readFileSync(resolve(root,'index.html'),'utf8');
- html=html.replace(/beyond-shared\.css\?[^"]+/g,'beyond-shared.css?v=back-controls-1');
+ html=html.replace(/beyond-shared\.css\?[^"]+/g,'beyond-shared.css?v=clear-nav-1');
  const currentHome=currentShell.match(/<div id="home"[\s\S]*?(?=<section id="speak-hub")/)?.[0];
  if(currentHome)html=html.replace(/<div id="home"[\s\S]*?(?=<section id="speak-hub")/,()=>currentHome.replace('<div id="home" data-view>','<div id="home" data-view hidden>'));
  const header=currentShell.match(/<header>[\s\S]*?<\/header>/)?.[0];if(header)html=html.replace(/<header>[\s\S]*?<\/header>/,()=>header);
@@ -210,14 +210,15 @@ for(const [file,section]of [
  const path=resolve(root,file);let html=readFileSync(path,'utf8');
  html=html.replace(/<header\b[\s\S]*?<\/header>/,renderBeyondHeader(section,file.includes('/archive/')?'/literatespace/monthly-edit/':'/literatespace/')).replace(/<footer\b[\s\S]*?<\/footer>/,renderBeyondFooter());
  html=html.replace(/<body([^>]*)>/,(_,attrs)=>'<body'+attrs.replace(/ data-beyond-space(?:="[^"]*")?/g,'')+' data-beyond-space>');
- html=html.replace(/beyond-shared\.css\?[^\"]+/g,'beyond-shared.css?v=back-controls-1');
- if(!html.includes('/back-control.css'))html=html.replace('<body','<link rel="stylesheet" href="/back-control.css?v=1"><body');
+ html=html.replace(/beyond-shared\.css\?[^\"]+/g,'beyond-shared.css?v=clear-nav-1');
+ if(!html.includes('/back-control.css'))html=html.replace('<body','<link rel="stylesheet" href="/back-control.css?v=clear-nav-1"><body');
+ html=html.replace(/back-control\.css\?v=[a-z0-9-]+/g,'back-control.css?v=clear-nav-1');
  if(!html.includes('beyond-season.js?'))html=html.replace('</body>','<script type="module" src="/literatespace/beyond-season.js?v=christmas-122"></script></body>');
- if(!html.includes('/literatespace/beyond-shared.css?')){const link='<link rel="stylesheet" href="/literatespace/beyond-shared.css?v=back-controls-1">';html=html.includes('</head>')?html.replace('</head>',link+'</head>'):html.replace('<body',link+'<body');}
+ if(!html.includes('/literatespace/beyond-shared.css?')){const link='<link rel="stylesheet" href="/literatespace/beyond-shared.css?v=clear-nav-1">';html=html.includes('</head>')?html.replace('</head>',link+'</head>'):html.replace('<body',link+'<body');}
  writeFileSync(path,html);
 }
 // Retained Motivation and Beyond pages also use the current site typography.
-const siteTypeLink='<link rel="stylesheet" href="/site-type.css?v=rubik-phone-1">';
+const siteTypeLink='<link rel="stylesheet" href="/site-type.css?v=clear-nav-1">';
 const standaloneTypePages=['literatespace/index.html','literatespace/interpret-boldly/index.html',
  'literatespace/sign-language/index.html','literatespace/monthly-edit/index.html',
  'literatespace/monthly-edit/archive/2026-11/index.html','beyond-words/index.html'];

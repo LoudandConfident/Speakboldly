@@ -58,4 +58,45 @@ html body.beyond-blog-active:has(main>#boldly-notes:not([hidden]))>#beyond-blog-
  height:auto!important;
  padding-block:0!important;
 }
-html body.beyond-blog-active>#beyond-blog-header>:not(.sb-back-control) {display:none!important}
+
+
+
+/* Put the label and arrow together in normal flow, with a generous tap area. */
+html body main > [data-view]:not(#home) .sb-page-heading > #page-back-arrow:not([hidden]),
+html body #students-portal #portal-content .learning-space-heading > :is([data-learning-back], .dashboard-return):not([hidden]) {
+ position:static!important;
+ justify-self:start!important;
+ flex:0 0 auto!important;
+ width:max-content!important;
+ max-width:100%!important;
+ gap:6px;
+ padding-inline:10px!important;
+ border:1px solid #c5d2c0!important;
+ border-radius:10px!important;
+ background:#f8faf5!important;
+ color:#193c32!important;
+ font-size:13px;
+ font-weight:550;
+ line-height:1.2;
+ white-space:nowrap;
+}
+html body main > [data-view]:not(#home) .sb-page-heading > #page-back-arrow svg,
+html body #students-portal #portal-content .learning-space-heading > :is([data-learning-back], .dashboard-return) svg {
+ width:16px!important;
+ height:16px!important;
+}
+html body #students-portal #portal-content .learning-space-heading:has(> :is([data-learning-back], .dashboard-return):not([hidden])) {
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ row-gap:8px!important;
+}
+html body #students-portal #portal-content .learning-space-heading:has(> :is([data-learning-back], .dashboard-return):not([hidden])) > h3 {
+ grid-area:2 / 1!important;
+ min-width:0;
+}
+html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading > p {grid-area:3 / 1!important}
+@media(max-width:760px) {
+ html body main .sb-page-heading:has(>#page-back-arrow:not([hidden])) {
+  flex-wrap:wrap;
+ }
+}
