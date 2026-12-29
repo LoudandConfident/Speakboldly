@@ -1,7 +1,7 @@
 // ADD as a separate GeneralEnglishExams.gs file. Never replace Code.gs.
 // See GENERAL-ENGLISH-EXAMS-SETUP.md. Existing exam attempts and signatures stay intact.
 const SB_GE_HEADERS=['ID','Created at','Level','Status','Record JSON'];
-const SB_GE_ACTIONS=['geExamSettings','geExamStart','geExamGet','geExamDraft','geExamSubmit','geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord','geExamPdf','geExamRequestExtra','geExamApproveExtra','geSpeakingList','geSpeakingStart','geSpeakingGet','geSpeakingSave','geSpeakingWord','geTaskReminder','geTaskReminderPreview'];
+const SB_GE_ACTIONS=['geExamSettings','geExamStart','geExamGet','geExamDraft','geExamSubmit','geExamOwnerSettings','geExamSaveSettings','geExamList','geExamReview','geExamRetry','geExamWord','geExamPdf','geExamRequestExtra','geExamApproveExtra','geSpeakingList','geSpeakingStart','geSpeakingGet','geSpeakingSave','geSpeakingWord','geSpeakingPdf','geTaskReminder','geTaskReminderPreview'];
 function sbGeneralEnglishExamsHandleEvent(event){
  if(typeof sbInstructorRepairEvent==='function'){const repaired=sbInstructorRepairEvent(event);if(repaired!==null)return repaired;}
  if(typeof sbRewardsHandleEvent==='function'){const rewardResponse=sbRewardsHandleEvent(event);if(rewardResponse!==null)return rewardResponse;}
@@ -209,6 +209,26 @@ function setupGeneralEnglishSpeaking(){
  const lock=LockService.getScriptLock();lock.waitLock(20000);try{const book=sbExamBook();let sheet=book.getSheetByName('GE speaking assessments');if(!sheet)sheet=book.insertSheet('GE speaking assessments');if(!sheet.getLastRow()){sheet.appendRow(SB_GE_SPEAKING_HEADERS);sheet.setFrozenRows(1);}else if(JSON.stringify(sheet.getRange(1,1,1,6).getValues()[0])!==JSON.stringify(SB_GE_SPEAKING_HEADERS))throw Error('Speaking headers differ. Existing data was not changed.');sbSetupEnglishSpeakingTemplates();PropertiesService.getScriptProperties().setProperty('SB_GE_SPEAKING_READY','true');console.log('Speaking tests for Levels 1–12 are ready: four sections, 100 marks, private notes. Existing written exams, clients and calendar data were not changed. No emails sent. Deploy a New version of the existing web app.');}finally{lock.releaseLock();}
 }
 function sbGeSpeakingTemplate(level){const raw=PropertiesService.getScriptProperties().getProperty('SB_GE_SPEAKING_LEVEL_'+level);if(!raw)throw Error('Run setupGeneralEnglishSpeaking to add this level’s speaking tasks.');const value=JSON.parse(raw);if(value.level!==level||value.sections.length!==4||value.sections.some(s=>s.marks!==25||s.criteria.length!==5||s.criteria.some(c=>c.max!==5)))throw Error('Speaking template is invalid. Check the private installer.');return value;}
+function sbGeOralTemplate(level){
+ const saved=sbGeSpeakingTemplate(level);
+ const [interview,roleplay,summary,followUp]=saved.sections;
+ const task=(original,title,labels)=>({...original,title,marks:10,
+  criteria:labels.map(([id,label])=>({id,label,max:5}))});
+ const question=level<=4?'What did you decide? Why?':level<=8?'What else could you have done, and what would you do next?':'Which assumption mattered most in your decision, and what new evidence might change your view?';
+ return {...saved,version:2,totalMarks:40,sections:[
+  {id:'warmup',title:'Warm-up',marks:0,criteria:[],learnerPrompt:'Let’s start with a short conversation.',
+   steps:['Tell your coach one thing you did this week.','Share something you would like to do soon.'],
+   coachInstructions:'Allow a relaxed opening. Use one natural follow-up. Keep this stage unscored.'},
+  task(interview,'Interview and report',[['interaction','Questions, follow-ups and interaction'],['reporting','Accurate, clear report']]),
+  task(summary,'Listen and summarize',[['understanding','Main point and supporting details'],['summary','Organization and paraphrasing']]),
+  task(roleplay,'Roleplay',[['outcome','Task outcome and response to changes'],['language','Clarity and language for the situation']]),
+  task({...followUp,learnerPrompt:'Talk through what happened in the roleplay and answer your coach’s follow-up questions.',
+   steps:['Explain what you decided.','Give a reason and answer a follow-up question.'],
+   coachInstructions:'Ask about the learner’s actual choices in the roleplay. Use one unexpected but level-appropriate follow-up. Invite an example.',
+   coachBrief:[question],followUps:[]},'Follow-up interview',[['reasoning','Reasons, examples and spontaneous responses'],['delivery','Fluency and intelligibility']])
+ ]};
+}
+
 function sbGeSpeakingSheet(){const sheet=sbExamBook().getSheetByName('GE speaking assessments');if(!sheet)throw Error('Run setupGeneralEnglishSpeaking first.');return sheet;}
 function sbGeSpeakingRows(sheet){return sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,6).getValues().map((row,i)=>({index:i+2,record:JSON.parse(String(row[5]))})):[];}
 function sbGeSpeakingSaveRow(sheet,index,r){const raw=JSON.stringify(r);if(raw.length>45000)throw Error('Notes are too long. Shorten them before saving.');sheet.getRange(index,1,1,6).setValues([[r.id,r.createdAt,r.learnerName,r.level,r.status,raw]]);}
@@ -217,14 +237,14 @@ function sbGeSpeakingView(r){const result=JSON.parse(JSON.stringify(r));delete r
 function sbGeSpeakingHandle(p){
  const ready=PropertiesService.getScriptProperties().getProperty('SB_GE_SPEAKING_READY')==='true';if(!ready){if(p.action==='geSpeakingList')return{ok:true,ready:false,records:[],nextBefore:null};throw Error('Run setupGeneralEnglishSpeaking and deploy a New version of the existing web app.');}
  const lock=LockService.getScriptLock();lock.waitLock(20000);try{const sheet=sbGeSpeakingSheet(),rows=sbGeSpeakingRows(sheet);
-  if(p.action==='geSpeakingList'){const before=p.before===undefined?Infinity:Number(p.before);if(before!==Infinity&&(!Number.isSafeInteger(before)||before<2))throw Error('Invalid assessment page.');const chosen=rows.filter(x=>x.index<before).reverse(),page=chosen.slice(0,50);return{ok:true,ready:true,records:page.map(({record:r})=>({id:r.id,learnerName:r.learnerName,level:r.level,status:r.status,updatedAt:r.updatedAt,totals:sbGeSpeakingTotals(r)})),nextBefore:chosen.length>50?page[page.length-1].index:null};}
-  if(p.action==='geSpeakingStart'){const level=Number(p.level),name=String(p.learnerName||'').trim(),email=String(p.email||'').trim(),clientId=String(p.clientId||''),requestId=String(p.requestId||'');if(!Number.isInteger(level)||level<1||level>12||!name||name.length>100||/[\r\n]/.test(name)||email.length>254||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||clientId.length>100||! /^[a-zA-Z0-9-]{16,100}$/.test(requestId))throw Error('Check the learner name, level and email.');const fingerprint=sbExamHash(JSON.stringify([level,name,email,clientId])),existing=rows.find(x=>x.record.startRequestId===requestId);if(existing){if(existing.record.startFingerprint!==fingerprint)throw Error('This start request changed. Start a new assessment.');return{ok:true,record:sbGeSpeakingView(existing.record)};}const template=sbGeSpeakingTemplate(level),now=new Date().toISOString(),r={id:Utilities.getUuid(),createdAt:now,updatedAt:now,completedAt:'',learnerName:name,email,clientId,level,template,version:1,status:'Draft',stage:0,sections:Object.fromEntries(template.sections.map(s=>[s.id,{notes:'',corrections:'',scores:Object.fromEntries(s.criteria.map(c=>[c.id,null]))}])),feedback:'',timer:{remainingSeconds:120,deadline:null},startRequestId:requestId,startFingerprint:fingerprint,lastSaveId:'',lastSaveFingerprint:''};sbGeSpeakingSaveRow(sheet,sheet.getLastRow()+1,r);return{ok:true,record:sbGeSpeakingView(r)};}
+  if(p.action==='geSpeakingList'){const before=p.before===undefined?Infinity:Number(p.before);if(before!==Infinity&&(!Number.isSafeInteger(before)||before<2))throw Error('Invalid assessment page.');const chosen=rows.filter(x=>x.index<before).reverse(),page=chosen.slice(0,50);return{ok:true,ready:true,oralFormat:2,records:page.map(({record:r})=>({id:r.id,learnerName:r.learnerName,level:r.level,status:r.status,updatedAt:r.updatedAt,totals:sbGeSpeakingTotals(r)})),nextBefore:chosen.length>50?page[page.length-1].index:null};}
+  if(p.action==='geSpeakingStart'){const level=Number(p.level),name=String(p.learnerName||'').trim(),email=String(p.email||'').trim(),clientId=String(p.clientId||''),requestId=String(p.requestId||'');if(!Number.isInteger(level)||level<1||level>12||!name||name.length>100||/[\r\n]/.test(name)||email.length>254||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||clientId.length>100||! /^[a-zA-Z0-9-]{16,100}$/.test(requestId))throw Error('Check the learner name, level and email.');const fingerprint=sbExamHash(JSON.stringify(p.format==='oral40'?[level,name,email,clientId,p.format]:[level,name,email,clientId])),existing=rows.find(x=>x.record.startRequestId===requestId);if(existing){if(existing.record.startFingerprint!==fingerprint)throw Error('This start request changed. Start a new assessment.');return{ok:true,record:sbGeSpeakingView(existing.record)};}const template=p.format==='oral40'?sbGeOralTemplate(level):sbGeSpeakingTemplate(level),now=new Date().toISOString(),r={id:Utilities.getUuid(),createdAt:now,updatedAt:now,completedAt:'',learnerName:name,email,clientId,level,template,version:1,status:'Draft',stage:0,sections:Object.fromEntries(template.sections.map(s=>[s.id,{notes:'',corrections:'',scores:Object.fromEntries(s.criteria.map(c=>[c.id,null]))}])),feedback:'',timer:{remainingSeconds:120,deadline:null},startRequestId:requestId,startFingerprint:fingerprint,lastSaveId:'',lastSaveFingerprint:''};sbGeSpeakingSaveRow(sheet,sheet.getLastRow()+1,r);return{ok:true,record:sbGeSpeakingView(r)};}
   const saved=rows.find(x=>x.record.id===String(p.id||''));if(!saved)throw Error('This speaking assessment was not found. Refresh the list.');const r=saved.record;
   if(p.action==='geSpeakingGet')return{ok:true,record:sbGeSpeakingView(r)};
-  if(p.action==='geSpeakingWord'){const file=sbGeSpeakingWord(r);return{ok:true,file:{name:file.getName(),mimeType:file.getContentType(),base64:Utilities.base64Encode(file.getBytes())}};}
+  if(p.action==='geSpeakingWord'||p.action==='geSpeakingPdf'){const file=p.action==='geSpeakingPdf'?sbGeSpeakingPdf(r):sbGeSpeakingWord(r);return{ok:true,file:{name:file.getName(),mimeType:file.getContentType(),base64:Utilities.base64Encode(file.getBytes())}};}
   if(p.action!=='geSpeakingSave')throw Error('Unknown speaking action.');const requestId=String(p.requestId||''),fingerprint=sbExamHash(JSON.stringify([p.version,p.stage,p.sections,p.feedback,p.complete,p.reopen,p.timerCommand]));if(!/^[a-zA-Z0-9-]{16,100}$/.test(requestId))throw Error('Missing save request.');if(r.lastSaveId===requestId){if(r.lastSaveFingerprint!==fingerprint)throw Error('This save request changed.');return{ok:true,record:sbGeSpeakingView(r)};}if(p.version!==r.version)throw Error('This assessment changed on another device. Reload its saved version before editing.');
   if(r.status==='Completed'&&!p.reopen)throw Error('Choose Edit assessment before changing a completed assessment.');
-  if(!Number.isInteger(p.stage)||p.stage<0||p.stage>3)throw Error('Choose a valid speaking step.');const sections={};for(const section of r.template.sections){const input=p.sections?.[section.id];if(!input||typeof input!=='object')throw Error('Speaking notes are missing a section.');const notes=input.notes,corrections=input.corrections;if(typeof notes!=='string'||notes.length>3000||typeof corrections!=='string'||corrections.length>1500)throw Error('Use up to 3,000 characters for notes and 1,500 for corrections in each section.');const scores={};for(const criterion of section.criteria){const score=input.scores?.[criterion.id];if(score!==null&&(typeof score!=='number'||!Number.isFinite(score)||score<0||score>5||score*2!==Math.round(score*2)))throw Error('Each criterion needs 0–5 marks, in half-mark steps, or can remain blank in a draft.');scores[criterion.id]=score;}sections[section.id]={notes,corrections,scores};}
+  if(!Number.isInteger(p.stage)||p.stage<0||p.stage>=r.template.sections.length)throw Error('Choose a valid speaking step.');const sections={};for(const section of r.template.sections){const input=p.sections?.[section.id];if(!input||typeof input!=='object')throw Error('Speaking notes are missing a section.');const notes=input.notes,corrections=input.corrections;if(typeof notes!=='string'||notes.length>3000||typeof corrections!=='string'||corrections.length>1500)throw Error('Use up to 3,000 characters for notes and 1,500 for corrections in each section.');const scores={};for(const criterion of section.criteria){const score=input.scores?.[criterion.id];if(score!==null&&(typeof score!=='number'||!Number.isFinite(score)||score<0||score>criterion.max||(r.template.version===2?!Number.isInteger(score):score*2!==Math.round(score*2))))throw Error('Enter marks within the displayed range or leave them blank in a draft.');scores[criterion.id]=score;}sections[section.id]={notes,corrections,scores};}
   if(typeof p.feedback!=='string'||p.feedback.length>3000)throw Error('Use up to 3,000 characters for overall feedback.');const candidate={...r,sections};if(p.complete&&!sbGeSpeakingTotals(candidate).complete)throw Error('Mark every criterion before completing the speaking assessment. Drafts can contain blank marks.');
   r.sections=sections;r.feedback=p.feedback;r.stage=p.stage;r.status=p.complete?'Completed':'Draft';r.completedAt=p.complete?new Date().toISOString():'';
   const remaining=r.timer.deadline?Math.max(0,Math.ceil((r.timer.deadline-Date.now())/1000)):r.timer.remainingSeconds;
@@ -232,7 +252,36 @@ function sbGeSpeakingHandle(p){
   if(p.complete)r.timer={remainingSeconds:remaining,deadline:null};r.updatedAt=new Date().toISOString();r.version++;r.lastSaveId=requestId;r.lastSaveFingerprint=fingerprint;sbGeSpeakingSaveRow(sheet,saved.index,r);return{ok:true,record:sbGeSpeakingView(r)};
  }finally{lock.releaseLock();}
 }
-function sbGeSpeakingWord(r){const totals=sbGeSpeakingTotals(r),lines=['General English — Level '+r.level+' speaking assessment','Learner: '+r.learnerName,'Status: '+r.status,'Last saved (Cairo): '+new Date(r.updatedAt).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),'Speaking is assessed separately from the written exam.',totals.complete?'Speaking total: '+totals.total+' / 100':'Draft: '+totals.missing+' criteria are unmarked; no final total.',''];for(const section of r.template.sections){const data=r.sections[section.id];lines.push(section.title+' · '+totals.sections[section.id]+' / 25',section.learnerPrompt,...section.steps.map(x=>'• '+x),'');for(const criterion of section.criteria)lines.push(criterion.label+': '+(data.scores[criterion.id]===null?'Not marked':data.scores[criterion.id]+' / 5'));lines.push('What I heard / examples:',data.notes||'(No notes)','Corrections and next steps:',data.corrections||'(None recorded)','');}lines.push('Overall feedback:',r.feedback||'(Not recorded)','','English Language Coaching','© 2026 Founded by Mira Nasser Louis.');return sbGeReviewWord({level:r.level,name:r.learnerName},{lines,filename:'Speak-Boldly-Speaking-Level-'+r.level+'-'+r.learnerName.replace(/[^a-zA-Z0-9 -]/g,'').slice(0,60)+'.docx'});}
+function sbGeSpeakingReportLines(r){
+ const totals=sbGeSpeakingTotals(r);
+ const lines=['General English · Level '+r.level+' oral assessment','Learner: '+r.learnerName,
+  'Status: '+r.status,'Last saved (Cairo): '+new Date(r.updatedAt).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),
+  totals.complete?'Speaking total: '+totals.total+' / '+r.template.totalMarks:'Draft · '+totals.missing+' criteria still to mark',''];
+ for(const section of r.template.sections){
+  const data=r.sections[section.id];
+  lines.push(section.title+' · '+(section.marks?totals.sections[section.id]+' / '+section.marks:'Unscored'),section.learnerPrompt);
+  for(const criterion of section.criteria){
+   const score=data.scores[criterion.id];
+   lines.push(criterion.label+': '+(score===null?'Not marked':score+' / '+criterion.max));
+  }
+  lines.push('Notes: '+(data.notes||'(None recorded)'),'Corrections and next steps: '+(data.corrections||'(None recorded)'),'');
+ }
+ lines.push('Overall feedback: '+(r.feedback||'(Not recorded)'),'','Speak Boldly · English Language Coaching');
+ return lines;
+}
+function sbGeSpeakingFilename(r){
+ return 'Speak-Boldly-Oral-Level-'+r.level+'-'+r.learnerName.replace(/[^a-zA-Z0-9 -]/g,'').slice(0,60);
+}
+function sbGeSpeakingWord(r){
+ return sbGeReviewWord({level:r.level,name:r.learnerName},{lines:sbGeSpeakingReportLines(r),filename:sbGeSpeakingFilename(r)+'.docx'});
+}
+function sbGeSpeakingPdf(r){
+ const name=sbGeSpeakingFilename(r),escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm}body{color:#193c32;background:#fffdf6;font:11pt/1.5 Arial,sans-serif}h1{font-size:20pt}p{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>Speak Boldly · Oral assessment</h1>'+
+  sbGeSpeakingReportLines(r).map(line=>'<p>'+escape(line)+'</p>').join('')+'</body></html>';
+ return Utilities.newBlob(html,'text/html',name+'.html').getAs('application/pdf').setName(name+'.pdf');
+}
+
 
 const SB_GE_TASK_REMINDERS=[
 'Did you use your English today? It’s just 10 minutes… maybe 30… okay, it’s an hour! So what? Get up and practise!',

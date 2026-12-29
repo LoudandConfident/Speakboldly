@@ -1,3 +1,4 @@
+import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=oral40-1';
 import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
 import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
@@ -9,7 +10,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=learning-hub-invitation';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=oral-exam-actions-1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -107,7 +108,16 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  advance.onclick=()=>{if(!unlocked||!editingId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';form.elements.hours.value='0';hoursAdjustment.reset(client);status.textContent='Choose the next level and program, then Save changes. The student list will show the new level.';form.elements.level.focus();};
  const clientSheet=initializeClientSheet(doc);
 
- const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="confirmation">Session confirmation</button><button type="button" class="button light small" data-authorize-action="renewal">Renewal reminder</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
+ const oralDialog=doc.createElement('dialog');
+ oralDialog.className='action-popup instructor-exam-dialog';
+ oralDialog.setAttribute('aria-label','Oral exam');
+ const closeOral=doc.createElement('button');
+ closeOral.className='popup-close';closeOral.type='button';closeOral.textContent='×';
+ closeOral.setAttribute('aria-label','Close oral exam');
+ closeOral.onclick=()=>oralDialog.close();
+ oralDialog.append(closeOral);doc.body.append(oralDialog);
+ const oralExam=initializeGeneralEnglishSpeaking(doc,()=>unlocked,()=>clients,oralDialog);
+ const authorization=doc.createElement('dialog');authorization.id='client-authorization-dialog';authorization.className='action-popup';authorization.setAttribute('aria-labelledby','client-authorization-title');authorization.innerHTML='<button type="button" class="popup-close" aria-label="Close client actions">×</button><h2 id="client-authorization-title">Actions</h2><p id="client-authorization-name"></p><div class="client-authorization-actions"><button type="button" class="button light small" data-authorize-action="toggleActive">Deactivate</button><button type="button" class="button light small" data-authorize-action="oral">Oral exam</button><button type="button" class="button light small" data-authorize-action="progress">Send Progress Report</button><button type="button" class="button light small" data-authorize-action="final">Send final Report</button><button type="button" class="button light small" data-authorize-action="actionplan">Send Action plan</button><button type="button" class="button light small" data-authorize-action="survey">Send survey</button><button type="button" class="button light small" data-authorize-action="confirmation">Session confirmation</button><button type="button" class="button light small" data-authorize-action="renewal">Renewal reminder</button><button type="button" class="button light small" data-authorize-action="motivation">Send daily motivation</button><button type="button" class="button light small" data-authorize-action="registration">Send Payment and registration confirmation</button></div><p id="client-authorization-status" role="status"></p>';doc.body.append(authorization);decorateClientActions(doc,authorization);authorization.querySelector('.popup-close').onclick=()=>authorization.close();
 
  const inviteButton=doc.createElement('button');
  inviteButton.type='button';inviteButton.dataset.authorizeAction='hubInvite';
@@ -196,6 +206,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  authorization.querySelectorAll('[data-authorize-action]').forEach(button=>button.addEventListener('click',async()=>{
   if(!unlocked)return;const client=clients.find(c=>c.id===authorizationClientId);if(!client)return;const action=button.dataset.authorizeAction,note=authorization.querySelector('#client-authorization-status');
   if(action==='toggleActive'){await changeClientStatus(client.id,note);return;}
+  if(action==='oral'){authorization.close();oralExam.openForClient(client);oralDialog.showModal();return;}
   if(action==='renewal'){renewalReminder.open(client);return;}
   if(action==='hubInvite'){
    button.disabled=true;inviteBox.hidden=true;inviteCode.value='';note.textContent='Creating invitation…';
@@ -425,7 +436,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   });
  }
  function showDashboard(){root.querySelector('#admin-overview').hidden=false;root.querySelector('#admin-client-page').hidden=true;doc.defaultView.location.hash='students-portal/teacher';}
- function lock(){delete loginError.dataset.state;if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;calendarPackagesLoaded=false;taughtSessions=[];examTools.lock();speakingPapers.lock();instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();dashboardTabs.lock();documents?.lock();switches?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
+ function lock(){delete loginError.dataset.state;if(authorization.open)authorization.close();authorizationClientId=null;confirmationId=null;sheetGeneration++;sheetLoading=false;refreshClients.disabled=false;root.querySelector('#admin-add-client').disabled=false;const dialog=root.querySelector('#teacher-login-dialog');if(dialog?.open)dialog.close();if(!root.hidden)doc.querySelector('#students-portal').classList.remove('portal-session-active');unlocked=false;calendarPackagesLoaded=false;taughtSessions=[];examTools.lock();speakingPapers.lock();if(oralDialog.open)oralDialog.close();oralExam.lock();instructorBooks?.close();seasonalThemes?.lock();rewardsAdmin.lock();french?.lock();nativeEnglish?.lock();motivationFreeze?.lock();motivationMessages?.lock();boldlyNotes?.lock();overview?.lock();dashboardTabs.lock();documents?.lock();switches?.lock();clientSheet?.lock();calendar?.lock();gate.hidden=false;dashboard.hidden=true;login.reset();loginError.textContent='';password.removeAttribute('aria-invalid');clearForm();tbody.replaceChildren();clients=[];status.textContent='';}
  let loginMemory={};const loginLimit=()=>{try{return JSON.parse(doc.defaultView.localStorage.getItem(LOGIN_LIMIT_KEY)||JSON.stringify(loginMemory));}catch{return loginMemory;}};
  const saveLoginLimit=value=>{loginMemory=value;try{doc.defaultView.localStorage.setItem(LOGIN_LIMIT_KEY,JSON.stringify(value));}catch{}};
 
