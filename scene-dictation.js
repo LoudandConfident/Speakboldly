@@ -1,3 +1,5 @@
+import {createClipResumeStore} from './hub-personalization.js';
+import {trackHubNative,trackHubYouTube} from './hub-video-resume.js';
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
 import {SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=fortnight-2';
 import {cycleDate} from './portal-content-cycle.js';
@@ -70,8 +72,9 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
  exercise.append(answerLabel,referenceTools,check,feedback);
  root.append(feature,schedule,controls,scenePrompt,player,playerStatus,watchOnYouTube,practiceGuide,exercise);
 
- let rotation,media;
+ let rotation,media,stopResume;
  function stop(){
+  stopResume?.();stopResume=null;
   if(media){
    const previous=media;
    media=null;
@@ -133,17 +136,29 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   const scene=rotation.playlists[series.value]?.[sceneSelect.selectedIndex];
   if(!scene)return;
   stop();
+  const identity=doc.documentElement.dataset.hubAccountId;
+  const clipId=scene.videoId||scene.id;
+  let resume;
+  if(identity&&clipId){try{resume=createClipResumeStore(win.localStorage,identity);}catch{}}
   if(scene.videoId){
    const frame=el('iframe');
    const source=new URL('https://www.youtube-nocookie.com/embed/'+scene.videoId);
    source.search=new URLSearchParams({playsinline:'1',cc_lang_pref:'en',cc_load_policy:'1',rel:'0'}).toString();
+   if(resume){
+    source.searchParams.set('enablejsapi','1');
+    source.searchParams.set('origin',win.location.origin);
+    const at=resume.read(clipId);if(at)source.searchParams.set('start',String(at));
+   }
    frame.title=scene.title+(scene.publisher?' · '+scene.publisher:'');
    frame.referrerPolicy='strict-origin-when-cross-origin';
    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
    frame.allowFullscreen=true;
    frame.src=source.href;
    player.append(frame);
-   playerStatus.textContent='Tap Play in the player. If English captions are available, tap CC.';
+   if(resume)stopResume=trackHubYouTube(win,frame,resume,clipId);
+   const at=resume?.read(clipId)||0;
+   playerStatus.textContent=at?'Pick up where you left off at '+Math.floor(at/60)+':'+String(at%60).padStart(2,'0')+'. Tap Play.':
+    'Tap Play in the player. If English captions are available, tap CC.';
    practiceGuide.hidden=false;
    exercise.hidden=false;
    return;
@@ -175,6 +190,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   captions.addEventListener('error',fail,{once:true});
   video.addEventListener('error',fail,{once:true});
   media=video;
+  if(resume)stopResume=trackHubNative(win,video,resume,clipId);
   video.append(captions);
   player.append(video);
   playerStatus.textContent='Loading scene with English captions…';

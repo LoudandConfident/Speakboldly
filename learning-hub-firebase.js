@@ -28,6 +28,13 @@ export async function loadHubFirebase(){
  };
 }
 
+export async function checkHubEnrollmentInvite(win,endpoint,email,invite){
+ const result=await win.fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+  body:JSON.stringify({action:'learningHubEnrollmentInviteCheck',email,invite}),signal:win.AbortSignal?.timeout?.(15000)});
+ const data=await result.json();
+ if(!result.ok||data.ok!==true)throw Error('This invitation could not be verified. Use the email registered with your coach and the current invitation code.');
+}
+
 export async function fetchHubProfile(win,endpoint,user){
  if(!user?.emailVerified)throw Error('Verify your email before signing in.');
  const idToken=await user.getIdToken(true);

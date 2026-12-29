@@ -87,7 +87,7 @@ export function nativeSelection(now=new Date(),settings={}){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=key=>parts.find(part=>part.type===key).value,day=get('year')+'-'+get('month')+'-'+get('day'),actualMonth=day.slice(0,7),frozen=day<NATIVE_ROTATION_START;
  const manual=settings.mode==='manual',offset=frozen?0:Math.max(0,(Number(get('year'))-2027)*12+Number(get('month'))-2)+1;
  const novelCycle=portalMonth(now);
- const novelIndex=cycleIndex(novelCycle.index-(2026*12+9),MONTHLY_NOVELS.length);
+ const novelIndex=cycleIndex(novelCycle.index-MONTHLY_NOVEL_START,MONTHLY_NOVELS.length);
  return {key:!manual&&frozen?'2026-10':actualMonth,link:manual?Math.max(0,Math.min(11,Number(settings.manualLink)||0)):offset%12,
   novel:manual?Math.max(0,Math.min(23,Number(settings.manualNovel)||0)):novelIndex,novelNext:novelCycle.next,
   listeningNext:frozen?new Date(NATIVE_ROTATION_START+'T00:00:00Z'):novelCycle.next,
@@ -97,7 +97,7 @@ export function monthlyLearningPage(now=new Date(),settings={}){const selected=n
 export function monthlyLearningForKey(key){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key))throw new Error('Choose a valid month.');const date=new Date(key+'-01T12:00:00Z'),year=Number(key.slice(0,4)),month=Number(key.slice(5)),index=((year*12+month-1-(2026*12+9))%12+12)%12;return {...MONTHLY_LEARNING_PAGES[index],key,label:new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',month:'long',year:'numeric'}).format(date)};}
 export function validateMonthlyPage(value){const page={};for(const [key,max]of [['source',150],['title',200],['url',2000],['brief',3000]]){if(typeof value?.[key]!=='string'||!value[key].trim()||value[key].trim().length>max)throw new Error('Check '+key+' (maximum '+max+' characters).');page[key]=value[key].trim();}const url=new URL(page.url);if(url.protocol!=='https:'||url.username||url.password||/[\s\\]/.test(page.url))throw new Error('Use a complete HTTPS link.');return page;}
 export function monthlyFeature(doc,page){ const text=(tag,value)=>{const node=doc.createElement(tag);node.textContent=value;return node;};const feature=doc.createElement('article');feature.className='monthly-learning-feature';const month=text('p',page.label);month.className='eyebrow';const source=text('p',page.source);source.className='monthly-learning-source';const link=text('a','Visit this month’s page');link.className='button';link.href=page.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Visit '+page.title+' on '+page.source+' (opens in a new tab)');feature.append(month,text('h4',page.title),source,text('p',page.brief),link);return feature;}
-import {MONTHLY_NOVELS} from './novels-catalog.js?v=complete-simplified-library-24';
+import {MONTHLY_NOVELS,MONTHLY_NOVEL_START} from './novels-catalog.js?v=complete-simplified-library-24';
 
 const bbcLessons=[
  ['Upper-intermediate English','hard_course','Choose a lesson and listen for the main idea. Pick one expression you could use in a conversation.'],

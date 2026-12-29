@@ -77,7 +77,10 @@ export function initializeDailyMission(doc,win=doc.defaultView){
   function track(step){
    const saved=store.records().find(item=>item.id==='mission:'+attemptDay)?.steps||[];
    if(!saved.includes(step))store.mission(attemptDay,step);
-   if(checks.every(check=>check===step||saved.includes(check))&&!saved.includes('complete'))store.mission(attemptDay,'complete');
+   if(checks.every(check=>check===step||saved.includes(check))&&!saved.includes('complete')){
+    store.mission(attemptDay,'complete');
+    doc.dispatchEvent(new win.CustomEvent('sb-learning-mission-complete',{detail:attemptDay}));
+   }
   }
   const readInstruction='Read the paragraph after listening. Try to say the words the same way you heard them.';
   const steps=[];

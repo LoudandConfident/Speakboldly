@@ -1,3 +1,5 @@
+import {hubAccountToken} from './hub-account-session.js';
+import {learnerDashboardAccess} from './hub-personalization.js';
 import {protectStudentReading} from './student-reading-guard.js';
 import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
@@ -135,7 +137,7 @@ export function initializeStudentAssessment(doc) {
  const retryFiles=text('button','Retry loading files');retryFiles.type='button';retryFiles.className='button light small';retryFiles.hidden=true;status.after(retryFiles);
  let catalogRequest=0,catalogInFlight=0;
  async function authorizeStudentBook(book){
-  const access=await call('studentBookAccess',{book});
+  const access=await call('studentBookAccess',{book,idToken:await hubAccountToken(doc)});
   if(access.available!==true)throw Error('The Student Book is unavailable.');
   return access;
  }
@@ -143,7 +145,7 @@ export function initializeStudentAssessment(doc) {
  async function findStudentBook(){
   const series=studentBookForLevel(learningLevel);
   if(activeLearningSection!=='material'||libraryFolder!=='general'||!series||!hasHubGrant('material:'+series.level))return null;
-  const result=await call('studentBookAccess',{book:studentBookVersion(series),checkOnly:true});
+  const result=await call('studentBookAccess',{book:studentBookVersion(series),checkOnly:true,idToken:await hubAccountToken(doc)});
   return {series,available:result.available===true};
  }
  async function reloadFiles(silent=false){const endLoading=silent?()=>{}:loadingNotice.start('Loading your files…');const current=epoch,request=++catalogRequest;catalogInFlight++;retryFiles.hidden=true;if(!publicSectionSelected())status.textContent='Loading files…';try{
@@ -156,11 +158,19 @@ export function initializeStudentAssessment(doc) {
   status.textContent='';
   return;
  }
+ if(content.dataset.accountRole==='enrolled'&&activeLearningSection==='material'){
+  renderFiles([]);
+  throw Error('Your assigned Student Book could not load. Ask your coach to check your level and book access.');
+ }
  const response=await call('studentPortalAccess');if(current!==epoch||request!==catalogRequest)return;updatePasswordMetadata(response);updateLearningDocumentAccess(doc,response.items);renderFiles(response.items);if(!busy)showAssessment(response.items);if(!publicSectionSelected())status.textContent=nativeBook?'The interactive books for Level '+nativeBook.series.level+' are currently unavailable. Any shared files are shown below.':'';return response;}catch(error){if(current===epoch&&request===catalogRequest)fileLoadError(error);throw error;}finally{catalogInFlight--;endLoading();}}
  retryFiles.onclick=async()=>{retryFiles.disabled=true;try{await reloadFiles();}catch{}finally{retryFiles.disabled=false;}};
  function updatePasswordMetadata(response){passwordMetadata=null;}
  tabs.forEach(tab=>tab.onclick=async()=>{
   const id=tab.dataset.portalTab;
+  if(content.dataset.accountRole==='free'&&['calendar','contact','exams','exercises','material','listening'].includes(id)){
+   status.textContent='This area is for enrolled learners.';
+   return;
+  }
   if(openingCard)return;
   const ticket={id,epoch};
   openingCard=ticket;
@@ -193,7 +203,11 @@ export function initializeStudentAssessment(doc) {
     learningLevel=null;activeLearningSection=id;assessmentUnlocked=true;exercisesUnlocked=false;
    }
    if(id==='material'||id==='listening'){
-    const key=await enterHubArea(doc,studentZone);
+    const role=content.dataset.accountRole;
+    const assigned=learnerDashboardAccess({role,level:content.dataset.accountLevel}).assignedLevel;
+    if(role==='free'||role==='enrolled'&&!assigned)throw Error('This area opens when your coach assigns you a Student Book.');
+    const zone=role==='enrolled'?{...studentZone,choices:studentZone.choices.filter(choice=>choice.key==='material:'+assigned)}:studentZone;
+    const key=await enterHubArea(doc,zone);
     if(!key||!current())return;
     const [section,value]=key.split(':');
     libraryFolder=section==='material'?'general':value;

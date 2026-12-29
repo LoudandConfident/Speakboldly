@@ -1,3 +1,4 @@
+export const MONTHLY_NOVEL_START=2026*12+9;
 export const MONTHLY_NOVELS=[
  {
   "id": "1260",

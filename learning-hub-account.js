@@ -1,4 +1,6 @@
-import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-1';
+import {setHubAccountUser} from './hub-account-session.js';
+import {initializeHubReminders} from './hub-reminders-panel.js';
+import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-1';
 
 const remember='sb-learning-hub-signed-in';
 const messages={
@@ -10,10 +12,11 @@ const messages={
  'auth/network-request-failed':'Could not connect. Check your internet and try again.'
 };
 
-export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFirebase,getProfile=fetchHubProfile}={}){
+export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFirebase,getProfile=fetchHubProfile,checkInvite=checkHubEnrollmentInvite}={}){
  const host=root.querySelector('#portal-content');
  if(!host||!endpoint||host.querySelector('.sb-hub-account'))return;
  const win=doc.defaultView;
+ initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
  styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=learning-hub-accounts-1',import.meta.url).href;
  doc.head.append(styles);
@@ -35,9 +38,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  function setRemember(value){
   try{if(value)win.sessionStorage.setItem(remember,'1');else win.sessionStorage.removeItem(remember);}catch{}
  }
- function paint(value){
+ function paint(value,user=null){
   profile=value;
+  setHubAccountUser(doc,value?user:null);
   host.dataset.accountRole=value?.role||'';
+  host.dataset.accountLevel=value?.role==='enrolled'?String(value.level||''):'';
+  if(value&&user?.uid)doc.documentElement.dataset.hubAccountId=user.uid;
+  else delete doc.documentElement.dataset.hubAccountId;
+  doc.dispatchEvent(new win.CustomEvent('sb-learning-account-changed',{detail:value||null}));
   const first=String(value?.displayName||'').trim().split(/\s+/)[0];
   bar.querySelector('[data-hub-name]').textContent=value?(first?'Hi, '+first+'!':'Welcome back!'):'Your Learning Hub';
   const level=String(value?.level||'').trim();
@@ -71,6 +79,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   show(create?'Create your account':reset?'Reset your password':'Sign in to Learning Hub','<form>'+
    (create?'<label>Name<input name="displayName" autocomplete="name" required maxlength="100"></label>':'')+
    '<label>'+(role==='enrolled'?'Email you registered with':'Email')+'<input name="email" type="email" autocomplete="email" required maxlength="254"></label>'+
+   (create&&role==='enrolled'?'<label>Invitation code from your coach<input name="invite" autocomplete="off" required maxlength="72"></label>':'')+
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
    '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
    (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
@@ -125,6 +134,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    if(mode==='create'){
     const name=form.elements.displayName.value.trim();
     if(!name)throw Error('Enter your name.');
+    if(role==='enrolled')await checkInvite(win,endpoint,email,form.elements.invite.value.trim());
     const user=await connector.create(email,form.elements.password.value,name);
     if(epoch!==request){await connector.signOut();return;}
     await connector.verify(user);await connector.signOut();verification(user,true);return;
@@ -135,9 +145,11 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    let value;
    try{value=await getProfile(win,endpoint,user);}catch(error){await connector.signOut();throw error;}
    if(epoch!==request)return;
-   paint(value);setRemember(true);dialog.close();menu.focus();
-   bar.querySelector('[data-hub-account-note]').textContent=role==='enrolled'&&value.role==='free'?
-    'This email is not on the active Clients list. You’re signed in as a free member.':'';
+   if(role==='enrolled'&&value.role!=='enrolled'){
+    await connector.signOut();
+    throw Error('We couldn’t match this email to an active enrolment. Use the email you registered with or choose the guest option.');
+   }
+   paint(value,user);setRemember(true);dialog.close();menu.focus();
   });
  });
  menu.addEventListener('click',()=>{
@@ -159,7 +171,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
     const user=connector.current();
     if(!user?.emailVerified){setRemember(false);return;}
     const value=await getProfile(win,endpoint,user);
-    if(epoch===request)paint(value);
+    if(epoch===request)paint(value,user);
    }).catch(()=>{if(epoch===request)setRemember(false);});
   }
  }catch{}
