@@ -1,3 +1,4 @@
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
 import {initializeRoundFinance} from './instructor-round-finance.js?v=client-appointments-1';
 import {cairoToday} from './admin-calendar.js?v=advanced-sessions-1';
 import {clockText12} from './platform-time.js';
@@ -286,7 +287,10 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  lesson.lang=excerpt.lang='fr';
  const frenchButton=button('Open French practice',()=>doc.querySelector('#instructor-french-button')?.click());
  frenchCard.append(el('h3','French'),lesson,excerpt,frenchButton);
- daily.append(roundFinance.panel,periodCard,stats,payments,classes);
+ const renewals=el('section',null,'instructor-dashboard-card');
+ const renewalList=el('ul');
+ renewals.append(el('h3','Renewal reminders'),renewalList);
+ daily.append(roundFinance.panel,periodCard,stats,payments,classes,renewals);
  const teachingMetrics=doc.querySelector('#admin-dashboard .admin-metrics');
  if(teachingMetrics)daily.append(teachingMetrics);
  daily.append(frenchCard);
@@ -306,6 +310,14 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    row.append(colorClient(name,item));
    return row;
   }));
+  const due=calendarReady?getClients().map(client=>({client,progress:clientSessionProgress(client,sessions,{today})})).filter(entry=>entry.progress?.due):[];
+  renewalList.replaceChildren(...due.map(({client,progress})=>{
+   const row=el('li'),label=client.name+' · '+sessionProgressLabel(progress);
+   row.append(el('strong',label+' '),
+    button('Open reminder',()=>doc.dispatchEvent(new win.CustomEvent('instructor-renewal-open',{detail:client.id}))));
+   return row;
+  }));
+  renewals.hidden=!due.length;
   classStatus.textContent=items.length?'':calendarReady?'No classes scheduled today.':(calendarStatus.textContent||'Appointments will appear here after sync.');
   if(lessonDay===today)return;
   const day=today;lessonDay=day;lesson.textContent='Lecture du jour';excerpt.textContent='';

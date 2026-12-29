@@ -1,5 +1,6 @@
 import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
+import {cairoPortalDay} from './portal-content-cycle.js';
 import {initializeHubReminders} from './hub-reminders-panel.js';
 import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-2';
 
@@ -39,6 +40,21 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  function setRemember(value){
   try{if(value)win.sessionStorage.setItem(remember,'1');else win.sessionStorage.removeItem(remember);}catch{}
  }
+ function learnerNote(){
+  const note=bar.querySelector('[data-hub-account-note]');
+  const identity=doc.documentElement.dataset.hubAccountId;
+  if(!profile||!identity){note.textContent='';return;}
+  const day=cairoPortalDay(new win.Date()).toISOString().slice(0,10);
+  let complete=false;
+  try{complete=win.localStorage.getItem('sb-hub-task-v1:'+identity+':daily:'+day)==='1';}catch{}
+  const name=String(profile.displayName||'').trim().split(/\s+/)[0];
+  const greeting=name?name+', ':'';
+  note.textContent=complete
+   ? greeting+'you’ve finished today’s challenge. Pick up a scene or try a quick speaking practice.'
+   : greeting+(profile.role==='enrolled'
+     ? 'your class materials are ready when you are. Start with today’s challenge or open your book.'
+     : 'try today’s challenge or warm up in SB Studio.');
+ }
  function paint(value,user=null){
   profile=value;
   setHubAccountUser(doc,value?user:null,endpoint);
@@ -66,6 +82,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   bar.querySelector('[data-hub-level]').textContent=value?.role==='enrolled'?
    ('Enrolled learner'+(level?' · '+(/^\d+$/.test(level)?'Level ':'')+level:'')):value?'Free member':'';
   menu.textContent=value?'Sign out':'Sign in';
+  learnerNote();
  }
  function show(title,html){
   dialog.innerHTML='<button class="popup-close" type="button" data-hub-step="close" aria-label="Close">×</button>'+
@@ -177,6 +194,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   chooseRole();
  });
  doc.addEventListener('portal-sign-out',()=>{void signOut().catch(()=>{});if(dialog.open)dialog.close();});
+ doc.addEventListener('sb-learning-mission-complete',learnerNote);
  paint(null);
  try{
   if(win.sessionStorage.getItem(remember)==='1'){

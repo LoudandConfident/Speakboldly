@@ -1,3 +1,4 @@
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';
@@ -152,6 +153,8 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
    const next=clientRounds.filter(round=>round.balance>0).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
    tip.replaceChildren(el('strong',item.clientName+' · '+(item.program==='Free session'?'Free session':'Session '+item.number)),
     el('span',paymentInfo(next,clientRounds.length)));
+   const progress=clientSessionProgress(getClients().find(client=>client.id===item.clientId),getSessions(),{today:today()});
+   if(progress)tip.append(el('span',sessionProgressLabel(progress)+(progress.due?' · renewal reminder due':'')));
    tip.hidden=false;
    const box=button.getBoundingClientRect();
    tip.style.left=Math.max(8,Math.min(box.left,win.innerWidth-tip.offsetWidth-8))+'px';
