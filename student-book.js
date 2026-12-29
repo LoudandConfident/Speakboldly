@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=chapter-practice-2',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=phase-2-a4',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -169,6 +169,33 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   return drawer;
  }
  const actions=el('div',null,'book-header-actions');
+ const compactTools=el('div',null,'book-compact-tools');
+ const toggleTools=button('Hide tools','book-tools-toggle');
+ const fullscreenToggleTools=button('Hide tools','book-tools-toggle');
+ compactTools.id='book-reader-tools';
+ toggleTools.setAttribute('aria-controls',compactTools.id);
+ let toolbarCollapsed=false;
+ function setToolbarVisibility(collapsed){
+  toolbarCollapsed=collapsed;
+  shell.classList.toggle('book-tools-collapsed',collapsed);
+  compactTools.hidden=collapsed;
+  for(const control of [toggleTools,fullscreenToggleTools]){
+   control.textContent=collapsed?'Show tools':'Hide tools';
+   control.setAttribute('aria-expanded',String(!collapsed));
+  }
+ }
+ for(const control of [toggleTools,fullscreenToggleTools])control.onclick=()=>setToolbarVisibility(!toolbarCollapsed);
+ if(preview){
+  setToolbarVisibility(false);
+  const resize=new doc.defaultView.ResizeObserver(()=>{
+   const height=header.offsetHeight;
+   if(height)shell.style.setProperty('--book-header-height',height+'px');
+  });
+  resize.observe(header);
+  signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
+ }
+
+
  exit.replaceWith(actions);
  const fullscreen=button('Full screen','book-fullscreen-toggle');
  const closeFullscreen=button('Exit full screen','book-fullscreen-exit');
@@ -176,9 +203,11 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  fullscreen.setAttribute('aria-pressed','false');
  closeFullscreen.hidden=true;
  actions.append(contents,fullscreen,exit);
+ if(preview)actions.prepend(toggleTools);
  const fullscreenBar=el('div',null,'book-fullscreen-bar');
  fullscreenBar.hidden=true;
  fullscreenBar.append(closeFullscreen);
+ if(preview)fullscreenBar.prepend(fullscreenToggleTools);
  shell.prepend(fullscreenBar);
  const applyFullscreen=active=>{
   shell.classList.toggle('book-fullscreen',active);
@@ -438,7 +467,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   audio.onclick=()=>openCurrentAudio(audio);
   primary.append(audio);
   if(item.book.loadMethod){
-   const interactiveLabel='Interactive book';
+   const interactiveLabel='Open interactive book';
    const chapter=button(readingOnly?'Retry opening book':interactiveLabel,'book-preview-tab');
    chapter.hidden=readingOnly;
    chapter.setAttribute('aria-pressed','false');
@@ -465,7 +494,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=chapter-practice-2'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=phase-2-a4'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
@@ -491,7 +520,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      void loadReaderFont(doc,'italic');
      methodActive=true;
      if(readingOnly)chapter.hidden=true;
-     else chapter.textContent='PDF edition';
+     else chapter.textContent='Open PDF';
      chapter.setAttribute('aria-pressed','true');
      showMethod(pendingMethodKind);
      notice.textContent='';
@@ -518,7 +547,8 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    guide.onclick=()=>{if(methodActive&&presentation)methodView.openResources('guide');else void openGuide(guide);};
    primary.append(guide);
   }
-  header.append(primary);
+  compactTools.append(primary);
+  header.append(compactTools);
   main.prepend(sideDrawer(shelf,'Book tools','left'));
  }
   const presentationToolbar=presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
@@ -526,6 +556,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   // Use the same controls and annotation state in both layouts.
   const moveTools=()=>{
    if(shell.classList.contains('book-fullscreen'))fullscreenBar.prepend(presentationToolbar);
+   else if(preview)compactTools.append(presentationToolbar);
    else header.append(presentationToolbar);
   };
   const observer=new doc.defaultView.MutationObserver(moveTools);

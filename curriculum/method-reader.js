@@ -360,6 +360,11 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }else{
    const sheet=el('figure',null,'method-document');
    sheet.append(el('figcaption',art.label),definitionList(art.rows));
+   if(chapter.motion&&chapter.greetingModel.length>1&&art.label==='The situation at a glance'){
+    const animate=button('Play scene',()=>openScene(leaf,chapter));
+    animate.setAttribute('aria-haspopup','dialog');
+    sheet.append(animate);
+   }
    leaf.append(sheet);
   }
  }
@@ -395,7 +400,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     if(!panel.open||expanded.has(panel))return;
     expanded.add(panel);
     const feedback=createStudioFeedback(doc,{objective:chapter.goal,level:item.book.series.band,responseLabel:'Transcript or notes from your recording',onComplete:()=>saveActivity(leaf,id)});
-    const recorder=createStudioRecorder(doc,{duration:90,onTranscript:text=>feedback.setResponse(text),onRecord:()=>saveActivity(leaf,id)});
+    const recorder=createStudioRecorder(doc,{duration:item.book.series.level>=11?210:item.book.series.level>=7?135:90,onTranscript:text=>feedback.setResponse(text),onRecord:()=>saveActivity(leaf,id)});
     panel.append(recorder.root,feedback.root);
     register(leaf,()=>{recorder.stop();feedback.stop();});
    });
@@ -432,8 +437,10 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
  function addStudentPart(leaf,chapter,index){
   if(chapter.review){
    const exercise=chapter.reviewSequences[index];
-   paragraphs(leaf,exercise.intro||[]);
-   if(exercise.tasks)leaf.append(worksheet(leaf,exercise.tasks));
+   if(index===8){
+    for(const [i,text] of exercise.intro.entries())leaf.append(fold('Source '+(i+1),el('p',text)));
+   }else paragraphs(leaf,exercise.intro||[]);
+   if(exercise.tasks)leaf.append(fold('Do the review exercises',worksheet(leaf,exercise.tasks)));
    if(exercise.track!==undefined){const track=chapter.tracks[exercise.track];leaf.append(listeningTask(leaf,track,track.title));}
    if(exercise.game)game(leaf,chapter);
    if(exercise.speaking)speaking(leaf,chapter,exercise.speaking,'',index===9);
@@ -471,11 +478,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    leaf.append(fold('Check the reading',worksheet(leaf,chapter.reading.tasks)));
    if(purposeTrack(chapter,'reading',1))leaf.append(listeningTask(leaf,purposeTrack(chapter,'reading',1),'Listen to the reading'));
    if(chapter.readingSpeaking?.length)leaf.append(fold('Talk about the reading',bullets(chapter.readingSpeaking)));
-   if(chapter.advancedDossier){
-    const dossier=chapter.advancedDossier;
-    leaf.append(fold('Source comparison',...dossier.sources.map(([title,source])=>fold(title,el('p',source))),
-     el('p',dossier.question)));
-   }
+   if(chapter.advancedDossier)leaf.append(el('p','Continue to the companion source on the next page.'));
    break;
   case 7:
    paragraphs(leaf,[chapter.pronunciation.point]);
@@ -505,7 +508,10 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   if(completed.has(id))state.textContent='Practised in this reading tab.';
   if(index<6){
    const activity=chapter.written[index];
-   paragraphs(leaf,activity.reading||[]);
+   if(chapter.review&&activity.reading?.length){
+    for(const [i,text] of activity.reading.entries())leaf.append(fold('Source '+(i+1),el('p',text)));
+   }else paragraphs(leaf,activity.reading||[]);
+   if(index===3&&chapter.advancedDossier)leaf.append(el('p','The two sources are on the next page.'));
    if(activity.track!==undefined)leaf.append(listeningTask(leaf,chapter.tracks[activity.track],chapter.tracks[activity.track].title));
    if(activity.model)paragraphs(leaf,[activity.model]);
    const form=worksheet(leaf,activity.tasks,id);
@@ -640,6 +646,16 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       body.append(task);
      }
     });
+    const dossier=chapter.advancedDossier;
+    if(dossier&&parts.some(part=>part.step===(activeBook?3:6))){
+     const [first,second]=dossier.sources;
+     addPage(chapter,pageKey+'-source-comparison','Compare the sources',body=>{
+      if(activeBook)body.append(fold(first[0],el('p',first[1])));
+      body.append(el('h4',second[0],'method-part-title'),el('p',second[1]),el('h4','Compare the evidence','method-part-title'));
+      body.append(worksheet(body,chapter.reading.tasks.slice(0,2)));
+      if(dossier.track!==undefined)body.append(listeningTask(body,chapter.tracks[dossier.track],'Listen to the companion source'));
+     });
+    }
    }
    for(const page of extra){
     addPage(chapter,edition.version+'-'+kind+'-'+chapter.number+'-practice-'+page.key,page.title,body=>{
