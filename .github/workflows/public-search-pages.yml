@@ -42,6 +42,7 @@ on:
       - scripts/check-comment-service.mjs
       - scripts/check-public-seo-live.mjs
       - scripts/sync-public-blog.mjs
+      - review-copy-edits.js
       - scripts/sync-public-reviews.mjs
       - scripts/build-search-assets.mjs
       - .github/workflows/public-search-pages.yml
