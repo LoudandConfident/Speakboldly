@@ -590,6 +590,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   const activeBook=kind==='activity';
   const chapters=el('ul',null,activeBook?'book-activity-chapters':'book-method-chapters');
   const pages=[],sections=[],hydrate=[],legacyKeys=new Map();
+  const practiceSpace=new WeakMap();
   const chapterByNumber=new Map(edition.chapters.map(chapter=>[chapter.number,chapter]));
   function addPage(chapter,key,title,render){
    const leaf=el('article',null,activeBook?'book-activity-page method-leaf':'book-edition-page method-leaf');
@@ -603,6 +604,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const body=el('div',null,'method-page-body');
    body.tabIndex=0;
    body.setAttribute('aria-label',title+' page content');
+   body.addEventListener('toggle',event=>{
+    if(event.target.tagName==='DETAILS')fitPage(body);
+   },{capture:true});
    const footer=el('footer',null,'method-page-footer');
    const number=el('span',String(pageNumber),'method-page-number');
    number.setAttribute('aria-label','Page '+pageNumber);
@@ -611,6 +615,10 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    pages.push(leaf);
    hydrate.push(()=>{
     render(body);
+    const end=el('div',null,'method-content-end');
+    end.setAttribute('aria-hidden','true');
+    body.append(end);
+    practiceSpace.set(body,{chapter,end});
     presentation?.decoratePage(kind,pageNumber,leaf);
    });
   }
@@ -733,11 +741,41 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0
   };
   function fitPage(body){
-   if(!body.clientHeight||body.classList.contains('method-function-body'))return;
-   for(const size of ['large','medium','regular','compact','dense']){
-    body.dataset.pageFit=size;
-    if(body.scrollHeight<=body.clientHeight+1)break;
+   const space=practiceSpace.get(body);
+   if(!space||!body.clientHeight)return;
+   if(space.panel)space.panel.hidden=true;
+   if(!body.classList.contains('method-function-body')){
+    for(const size of ['large','medium','regular','compact','dense']){
+     body.dataset.pageFit=size;
+     if(body.scrollHeight<=body.clientHeight+1)break;
+    }
    }
+   const bodyTop=body.getBoundingClientRect().top;
+   const end=space.end.getBoundingClientRect().top;
+   const remaining=Math.floor(body.clientHeight-(end-bodyTop+body.scrollTop))-7;
+   if(remaining<67)return;
+   if(!space.panel){
+    const chapter=space.chapter;
+    const content=body.textContent;
+    const prompts=[chapter.languageFunction?.speaking,...(chapter.speaking||[]).map(task=>task.prompt)];
+    const prompt=prompts.find(text=>text&&!content.includes(text))||
+     'Use a phrase from “'+chapter.title+'” in a new example. Say it aloud, then write a possible reply.';
+    const panel=el('section',null,'method-apply-space');
+    const label=el('label');
+    const answer=el('textarea');
+    answer.rows=2;
+    answer.maxLength=2000;
+    answer.placeholder='Write your response';
+    label.append(el('strong',activeBook?'Extend your practice':'Apply it'),el('span',prompt),answer);
+    panel.append(label);
+    body.append(panel);
+    space.panel=panel;
+    space.answer=answer;
+   }
+   space.panel.classList.toggle('method-apply-space-compact',remaining<104);
+   space.panel.hidden=false;
+   space.panel.style.blockSize=remaining+'px';
+   if(space.answer.clientHeight<25&&!space.answer.value)space.panel.hidden=true;
   }
   const resize=new win.ResizeObserver(entries=>{
    for(const {target} of entries)fitPage(target);
