@@ -1682,25 +1682,22 @@
 .method-art-play {position:absolute;inset:.35em .35em auto auto;background:#fffdf5}
 .method-scene-dialog canvas {display:block;width:100%;height:auto;border-radius:.42em;margin-bottom:.55em}
 
-/* Fit the lesson inside the A4 frame, growing the type and art on lighter pages. */
+/* Adjust art and spacing while keeping the same reading size throughout the book. */
 .method-page-body {
- --page-type:clamp(.88rem,1.14cqw,1rem);
+ --page-type:clamp(.92rem,1.32cqw,1.12rem);
  --page-art:7.5em;
  --page-art-large:9em;
  font-size:calc(var(--page-type) * var(--book-zoom,1));
 }
 .method-page-body[data-page-fit="large"] {
- --page-type:clamp(1.05rem,1.75cqw,1.48rem);
  --page-art:9em;
  --page-art-large:11em;
 }
 .method-page-body[data-page-fit="medium"] {
- --page-type:clamp(.99rem,1.48cqw,1.22rem);
  --page-art:8em;
  --page-art-large:9.5em;
 }
 .method-page-body:is([data-page-fit="compact"],[data-page-fit="dense"]) {
- --page-type:clamp(.83rem,1.04cqw,.93rem);
  --page-art:5.4em;
  --page-art-large:6.1em;
 }
@@ -1716,7 +1713,6 @@
  --page-art:4.6em;
  --page-art-large:5.2em;
 }
-.method-leaf .method-page-body[data-page-fit="dense"] :is(p,li,label,summary) {line-height:1.2}
 .method-leaf .method-page-body[data-page-fit="dense"] :is(p,ul,ol,.method-part) {margin-block:.2em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-part {padding-block-start:.25em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-page-practice {margin-top:.15em}
@@ -1766,7 +1762,6 @@
 .book-preview-header .book-method-notice:empty {display:none}
 .student-book .book-method-view .method-leaf .method-page-header {height:auto;min-height:0;margin:0;padding:.36em var(--method-page-inset) .43em}
 .student-book .book-method-view .method-leaf .method-page-title {font-size:1.06em;line-height:1.13;margin:.12em 0 0;overflow-wrap:anywhere}
-.method-page-body:is([data-page-fit="compact"],[data-page-fit="dense"]) {--page-type:clamp(.9rem,1.08cqw,1rem)}
 @media(max-width:520px) {
  .student-book .book-preview-header .book-heading {grid-column:1/-1}
  .student-book .book-preview-header .book-header-actions {grid-area:2/1/3/-1;justify-content:flex-start}
@@ -1792,3 +1787,49 @@
 }
 
 .student-book .book-method-view .method-leaf .method-page-footer {margin:0}
+
+/* The compact and focus modes reuse the same page controls and reader state. */
+.book-chapter-accessible-title {position:absolute!important;inline-size:1px!important;block-size:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.student-book .book-preview-shell[data-toolbar-mode=compact] .book-preview-header {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
+.student-book .book-preview-shell[data-toolbar-mode=compact] .book-header-actions {grid-area:1/2}
+[data-toolbar-mode=compact] .book-enter-focus,
+[data-toolbar-mode=compact] .book-heading > :not(h1),
+[data-toolbar-mode=compact] .book-header-actions > :not(.book-tools-toggle),
+[data-toolbar-mode=compact] :is(.book-flow-tools,.book-flow-picker,.book-page-steps,.book-side-drawer),
+[data-toolbar-mode=focus] :is(.book-header,.book-fullscreen-bar,.book-side-drawer,.book-flow-tools,.book-flow-picker,.book-preview-chapters,.book-page-steps) {display:none!important}
+.student-book .book-shell[data-toolbar-mode=focus] {
+ position:fixed;inset:0;z-index:11;display:grid;width:100%;height:100dvh;
+ grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:#e9eee7;
+}
+.student-book .book-shell[data-toolbar-mode=focus] .book-layout {grid-area:1/1;grid-template-columns:minmax(0,1fr);width:100%;max-width:none;padding:0 0 52px}
+.student-book .book-shell[data-toolbar-mode=focus] .book-layout > :is(.book-pages,.book-activity-reader) {grid-area:1/1;max-height:none}
+.book-focus-tools:not([hidden]) {display:grid;position:absolute;z-index:5;inset-inline-end:10px;inset-block-end:max(7px,env(safe-area-inset-bottom));gap:5px;justify-items:end}
+.book-focus-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.book-focus-tools button {color:#193c32;background:#fff;border:1px solid #b4c6b8;border-radius:7px;min-height:38px;padding:3px 8px;font:600 .75rem var(--book-type)}
+.book-focus-panel:not([hidden]) {grid-row:1;max-height:40dvh;overflow:auto;max-width:min(90vw,40rem);padding:7px;background:#f8fbf7;border:1px solid #b4c6b8;border-radius:8px;box-shadow:0 2px 12px #193c3230}
+.book-focus-panel .instructor-book-tools {display:flex;flex-wrap:wrap;margin:0;padding:0}
+.student-book [data-toolbar-mode=focus] .book-flow-footer {
+ position:absolute;bottom:max(7px,env(safe-area-inset-bottom));inset-inline-start:10px;inset-inline-end:auto;
+ width:auto;margin:0;padding:0;border:0;background:transparent;z-index:4;
+}
+[data-toolbar-mode=focus] .book-flow-toolbar {display:flex}
+[data-toolbar-mode=focus] .book-flow-actions {margin:0;gap:4px}
+[data-toolbar-mode=focus] .book-flow-actions > button {min-height:38px}
+.book-reading-fit {max-width:100%;font:inherit}
+.student-book .book-method-view [data-reading-fit=width] .book-flow-sheet[data-page-count="1"] {--wide-leaf:100cqw}
+.student-book .book-method-view [data-reading-fit=width][data-single-page=false] .book-flow-sheet[data-page-count="2"] {--wide-leaf:calc((100cqw - var(--wide-gap)) / 2)}
+.student-book .book-method-view [data-reading-fit=page] .book-flow-sheet[data-page-count="1"] {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297))}
+.student-book .book-method-view [data-reading-fit=page][data-single-page=false] .book-flow-sheet[data-page-count="2"] {--wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc(100cqh * 210 / 297))}
+.method-leaf .method-page-body :is(p,li,label,summary) {line-height:1.43}
+.method-leaf .method-function-body {padding-block-start:.9em}
+.method-leaf .method-function-models {grid-template-columns:minmax(5em,27%) 1fr;gap:.4em .7em;font-size:1em}
+.method-function-note {margin:.7em 0;padding:.5em .7em;border-inline-start:3px solid var(--cover-main);background:#edf2e8}
+.method-function-note p {margin:.2em 0}
+.method-function-body :is(p,dd,textarea) {overflow-wrap:anywhere}
+@media(max-width:660px){
+ .student-book .book-shell[data-toolbar-mode=focus] .book-layout {padding-bottom:96px}
+ .book-focus-tools:not([hidden]) {inset-inline:8px}
+ .student-book [data-toolbar-mode=focus] .book-flow-footer {bottom:calc(max(7px,env(safe-area-inset-bottom)) + 43px)}
+ .student-book .book-preview-shell[data-toolbar-mode=compact] .book-heading {grid-area:1/1}
+ .book-method-view .book-flow-tools {flex-wrap:wrap}
+}

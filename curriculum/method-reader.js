@@ -1,7 +1,7 @@
 import {methodPracticePages,renderMethodPractice} from './method-practice.js?v=chapter-practice-2';
 import {chapterMotionTheme,mountChapterMotion} from '../book-chapter-motion.js';
 import {createMethodListening} from './method-listening.js?v=chapter-workbooks-2';
-import {bookSinglePageQuery,createBookFlow} from '../book-reading-flow.js?v=student-reading-only-1';
+import {bookSinglePageQuery,createBookFlow} from '../book-reading-flow.js?v=refinement-1';
 import {animateWordMove,badgeCorrection,dialoguePlayer} from './method-motion.js?v=chapter-workbooks-2';
 import {listeningIcon} from '../listening-icon.js';
 import {createStudioFeedback,createStudioRecorder,studioElements} from '../studio-activity-tools.js?v=chapter-practice-2';
@@ -111,6 +111,19 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   };
   form.append(check,retry,result);
   return form;
+ }
+ function openWorksheet(leaf,title,render){
+  if(!worksheetDialog){
+   worksheetDialog=el('dialog',null,'book-method-resources method-workbook-dialog');
+   worksheetDialog.append(button('Back to the page',()=>worksheetDialog.close()),el('div'));
+   worksheetDialog.addEventListener('close',()=>worksheetDialog.lastElementChild.replaceChildren());
+   (leaf.closest('.book-shell')||doc.body).append(worksheetDialog);
+  }
+  const panel=worksheetDialog.lastElementChild;
+  panel.replaceChildren();
+  worksheetDialog.setAttribute('aria-label',title);
+  render(panel);
+  worksheetDialog.showModal();
  }
  function grammarBlock(role,value){
   const block=el('span');
@@ -431,6 +444,38 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   });
   contents.append(download);
  }
+ function functionExample(body,lesson){
+  const labels=['Respond','Follow up','Build on the reply','Move the conversation on'];
+  const heading=el('h4',lesson.title,'method-part-title');
+  const models=definitionList(lesson.turns.map((turn,i)=>[labels[i],turn]));
+  models.classList.add('method-function-models');
+  const exchange=dialogueText([lesson.cue,...lesson.turns].map((line,i)=>(i%2?'Speaker B: ':'Speaker A: ')+line));
+  const warning=el('aside',null,'method-function-note');
+  warning.append(el('strong','Common mistake'),el('p',lesson.warning));
+  body.append(heading,el('p',lesson.when),models,fold('Read the mini-dialogue',exchange),warning);
+  if(lesson.extension){
+   const note=el('aside',null,'method-function-note');
+   note.append(el('strong',lesson.extension.heading),el('p',lesson.extension.body));
+   body.append(note);
+  }
+ }
+ function functionPractice(body,chapter,activeBook){
+  const lesson=chapter.languageFunction;
+  body.append(el('h4',lesson.title,'method-part-title'),el('p',lesson.when));
+  body.append(el('p','You hear “'+lesson.cue+'”'));
+  const model=lesson.turns[0];
+  const options=[...lesson.turns.slice(1),model];
+  const rotation=chapter.number%options.length;
+  const tasks=[{prompt:'Which reply fits this moment in the conversation?',options:options.slice(rotation).concat(options.slice(0,rotation)),answer:[model],
+   model:'This responds to the opening cue. The other choices fit later turns.'}];
+  if(activeBook)tasks.push({prompt:'Write a different reply with the same purpose. Add a follow-up that would keep this exchange going.',
+   model:'Try a reply that addresses the cue directly. Compare its tone with “'+model+'” and check that your follow-up refers to what the other speaker said.'});
+  body.append(worksheet(body,tasks));
+  const task=el('aside',null,'method-function-note');
+  task.append(el('strong','Conversation Challenge'),el('p',lesson.speaking));
+  body.append(task);
+  if(activeBook)body.append(fold('Check your response',bullets(['Answer the other speaker’s actual point.','Use an expression that fits the relationship and setting.','Listen and continue from your partner’s reply.'])));
+ }
  function purposeTrack(chapter,purpose,fallback){
   return chapter.tracks[chapter.listeningByPurpose?.[purpose]??fallback];
  }
@@ -490,7 +535,8 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    break;
   case 8:
    paragraphs(leaf,[chapter.expressionContext]);
-   leaf.append(definitionList(chapter.expressions));
+   const expressions=chapter.expressions.filter(([,note])=>!chapter.languageFunction||!/^Model a useful phrase\b/.test(note));
+   if(expressions.length)leaf.append(chapter.languageFunction?fold('More useful expressions',definitionList(expressions)):definitionList(expressions));
    if(chapter.checkingDialogue)leaf.append(fold('Read the second conversation',stepDialogue(leaf,chapter.checkingDialogue)));
    if(chapter.badgeDemo){
     const demo=badgeCorrection(doc,{el,button,...chapter.badgeDemo});
@@ -530,18 +576,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      exercises.append(question);
     }
     leaf.append(exercises);
-    const open=button('Do these exercises',()=>{
-     if(!worksheetDialog){
-      const dialog=el('dialog',null,'book-method-resources method-workbook-dialog');
-      dialog.append(button('Back to the page',()=>dialog.close()),el('div'));
-      dialog.addEventListener('close',()=>dialog.lastElementChild.replaceChildren());
-      (leaf.closest('.book-shell')||doc.body).append(dialog);
-      worksheetDialog=dialog;
-     }
-     worksheetDialog.setAttribute('aria-label','Chapter '+chapter.number+' exercises');
-     worksheetDialog.lastElementChild.replaceChildren(form);
-     worksheetDialog.showModal();
-    });
+    const open=button('Do these exercises',()=>openWorksheet(leaf,'Chapter '+chapter.number+' exercises',panel=>panel.append(form)));
     open.setAttribute('aria-haspopup','dialog');
     leaf.append(open);
    }else leaf.append(paired||index===3?fold('Open the exercises',form):form);
@@ -566,6 +601,8 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const header=el('header',null,'method-page-header');
    header.append(el('p',chapter.optionalProject?'Optional capstone':'Chapter '+String(chapter.number).padStart(2,'0'),'method-page-meta'),el('h3',title,'method-page-title'));
    const body=el('div',null,'method-page-body');
+   body.tabIndex=0;
+   body.setAttribute('aria-label',title+' page content');
    const footer=el('footer',null,'method-page-footer');
    const number=el('span',String(pageNumber),'method-page-number');
    number.setAttribute('aria-label','Page '+pageNumber);
@@ -583,14 +620,15 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const layout=chapter.layout?.[kind]||(activeBook?activityPages:studentPages);
    const practice=chapter.pagePractice?.[kind]||[];
    const extra=methodPracticePages(chapter,activeBook);
-   sixPageDestinations[kind].forEach((page,index)=>{
-    legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1),start+page-1);
-   });
+   const layoutPages=[];
+   const functionKey=edition.version+'-'+kind+'-'+chapter.number+'-language-functions';
+   const joinFunction=()=>flow.goTo(byKey.get(functionKey));
    let partNumber=0;
    for(const [index,page] of layout.entries()){
     const pageKey=edition.version+'-'+kind+'-'+chapter.number;
     const title=chapter.review&&!activeBook?(chapter.reviewSequences[partNumber]?.title||revisionSections[partNumber]):page.title;
     const pageNumber=pages.length+1;
+    layoutPages.push(pageNumber);
     legacyKeys.set(pageKey+'-illustrated-'+(index+1),pageNumber);
     const parts=page.parts.map(([lessonStep,partTitle])=>{
      const review=chapter.review&&!activeBook;
@@ -609,7 +647,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       body.append(fold('Optional extension · '+original.title,...parts));
      }
      if(index===0&&extra.length){
-      const link=button(activeBook?'Open chapter exercises':'Open chapter practice',()=>flow.goTo(start+layout.length));
+      const link=button(activeBook?'Open chapter exercises':'Open chapter practice',()=>flow.goTo(byKey.get(pageKey+'-practice-'+extra[0].key)));
       link.classList.add('method-practice-link');
       body.append(link);
      }
@@ -620,6 +658,11 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       const heading=el('h4',null,'method-part-title');
       heading.append(el('span',String(number).padStart(2,'0'),'method-part-number'),doc.createTextNode(' '+title));
       block.append(heading);
+      if(chapter.languageFunction&&step===8){
+       const link=button(activeBook?'Practise Language Functions':'Open Language Functions',joinFunction);
+       link.classList.add('method-practice-link');
+       block.append(el('p',chapter.languageFunction.title),link);
+      }
       if(step===5&&!activeBook&&!chapter.review)block.append(el('strong','Game','method-game-label'));
       body.append(block);
       if(activeBook)activityPart(block,chapter,step,parts.length>1);else addStudentPart(block,chapter,step);
@@ -646,6 +689,20 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       body.append(task);
      }
     });
+    if(chapter.languageFunction&&parts.some(part=>part.step===8)){
+     addPage(chapter,functionKey,activeBook?'Language Functions · Practice':'Language Functions',body=>{
+      body.classList.add('method-function-body');
+      if(activeBook)functionPractice(body,chapter,true);
+      else{
+       const lesson=chapter.languageFunction;
+       functionExample(body,lesson);
+       body.append(el('strong','Conversation Challenge'),el('p',lesson.speaking));
+       const check=button('Try the response',()=>openWorksheet(body,'Language Functions quick check',panel=>functionPractice(panel,chapter,false)));
+       check.setAttribute('aria-haspopup','dialog');
+       body.append(check);
+      }
+     });
+    }
     const dossier=chapter.advancedDossier;
     if(dossier&&parts.some(part=>part.step===(activeBook?3:6))){
      const [first,second]=dossier.sources;
@@ -657,6 +714,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      });
     }
    }
+   sixPageDestinations[kind].forEach((page,index)=>{
+    legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1),layoutPages[page-1]||layoutPages.at(-1));
+   });
    for(const page of extra){
     addPage(chapter,edition.version+'-'+kind+'-'+chapter.number+'-practice-'+page.key,page.title,body=>{
      renderMethodPractice(doc,body,page,chapter,item.book.series.band,{
@@ -673,7 +733,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    toSource:page=>Number(pages[page-1]?.dataset.methodChapter)||0
   };
   function fitPage(body){
-   if(!body.clientHeight)return;
+   if(!body.clientHeight||body.classList.contains('method-function-body'))return;
    for(const size of ['large','medium','regular','compact','dense']){
     body.dataset.pageFit=size;
     if(body.scrollHeight<=body.clientHeight+1)break;
@@ -684,7 +744,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   });
   signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   let activePage=1;
-  const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,visibleOnly:item.book.readingOnly,
+  const flow=createBookFlow(doc,host,{pages,sections,idPrefix:'method-'+kind,readingFit:true,kind:activeBook?'Activity Book':'Student Book',signal,preview:true,paginate:true,spreadGuide:true,visibleOnly:item.book.readingOnly,
    initialPage:mapping.fromKey(presentation?.initialKey(kind))||1,
    onNear(number,visible){
     if(!visible)return;

@@ -38,7 +38,7 @@ async function loadReaderFont(doc,style='normal'){
 }
 export function studentBookStyle(win){
  if(styleRequest)return styleRequest;
- const stylesheet=win.fetch(new URL('./student-book.css?v=phase-2-a4',import.meta.url)).then(response=>{
+ const stylesheet=win.fetch(new URL('./student-book.css?v=refinement-1',import.meta.url)).then(response=>{
   if(!response.ok)throw Error('The student book layout could not load.');
   return response.text();
  });
@@ -170,23 +170,59 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  }
  const actions=el('div',null,'book-header-actions');
  const compactTools=el('div',null,'book-compact-tools');
- const toggleTools=button('Hide tools','book-tools-toggle');
- const fullscreenToggleTools=button('Hide tools','book-tools-toggle');
+ const toggleTools=button('Compact view','book-tools-toggle');
+ const fullscreenToggleTools=button('Compact view','book-tools-toggle');
+ const focusMode=button('Focus mode','book-tools-toggle book-enter-focus');
+ const focusBar=el('div',null,'book-focus-tools');
+ focusBar.hidden=true;
+ const focusTeach=button('Teaching tools','book-focus-teach');
+ const focusRestore=button('Expand tools','book-focus-restore');
+ const focusExit=button('Exit focus','book-focus-exit');
+ const focusControls=el('div',null,'book-focus-actions');
+ const focusPanel=el('div',null,'book-focus-panel');
+ focusPanel.id='book-focus-tool-panel';
+ focusPanel.hidden=true;
+ focusTeach.setAttribute('aria-expanded','false');
+ focusTeach.setAttribute('aria-controls',focusPanel.id);
+ focusControls.append(focusTeach,focusRestore,focusExit);
+ focusBar.append(focusControls,focusPanel);
  compactTools.id='book-reader-tools';
- toggleTools.setAttribute('aria-controls',compactTools.id);
- let toolbarCollapsed=false;
- function setToolbarVisibility(collapsed){
-  toolbarCollapsed=collapsed;
-  shell.classList.toggle('book-tools-collapsed',collapsed);
-  compactTools.hidden=collapsed;
+ const modes=['expanded','compact','focus'];
+ const modeKey='sb-book-toolbar-mode-v1';
+ let toolbarMode='expanded',beforeFocus='expanded';
+ let placePresentation=()=>{};
+ function setToolbarMode(mode){
+  if(!modes.includes(mode))return;
+  if(mode==='focus'&&toolbarMode!=='focus')beforeFocus=toolbarMode;
+  toolbarMode=mode;
+  shell.dataset.toolbarMode=mode;
+  const expanded=mode==='expanded';
+  compactTools.hidden=!expanded;
+  focusBar.hidden=mode!=='focus';
+  focusPanel.hidden=true;
+  focusTeach.setAttribute('aria-expanded','false');
+  if(mode==='focus')setContents(false);
   for(const control of [toggleTools,fullscreenToggleTools]){
-   control.textContent=collapsed?'Show tools':'Hide tools';
-   control.setAttribute('aria-expanded',String(!collapsed));
+   control.textContent=expanded?'Compact view':'Expand tools';
+   control.setAttribute('aria-expanded',String(expanded));
+   control.setAttribute('aria-controls',compactTools.id);
   }
+  placePresentation();
+  try{doc.defaultView.localStorage.setItem(modeKey,mode);}catch{}
  }
- for(const control of [toggleTools,fullscreenToggleTools])control.onclick=()=>setToolbarVisibility(!toolbarCollapsed);
+ for(const control of [toggleTools,fullscreenToggleTools])control.onclick=()=>setToolbarMode(toolbarMode==='expanded'?'compact':'expanded');
+ focusMode.onclick=()=>{setToolbarMode('focus');focusExit.focus();};
+ focusRestore.onclick=()=>{setToolbarMode('expanded');toggleTools.focus();};
+ focusExit.onclick=()=>{setToolbarMode(beforeFocus);focusMode.focus();};
+ focusTeach.hidden=!presentation;
+ focusTeach.onclick=()=>{
+  focusPanel.hidden=!focusPanel.hidden;
+  focusTeach.setAttribute('aria-expanded',String(!focusPanel.hidden));
+ };
  if(preview){
-  setToolbarVisibility(false);
+  let preferred='expanded';
+  try{preferred=doc.defaultView.localStorage.getItem(modeKey)||preferred;}catch{}
+  setToolbarMode(modes.includes(preferred)?preferred:'expanded');
   const resize=new doc.defaultView.ResizeObserver(()=>{
    const height=header.offsetHeight;
    if(height)shell.style.setProperty('--book-header-height',height+'px');
@@ -203,12 +239,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
  fullscreen.setAttribute('aria-pressed','false');
  closeFullscreen.hidden=true;
  actions.append(contents,fullscreen,exit);
- if(preview)actions.prepend(toggleTools);
+ if(preview)actions.prepend(toggleTools,focusMode);
  const fullscreenBar=el('div',null,'book-fullscreen-bar');
  fullscreenBar.hidden=true;
  fullscreenBar.append(closeFullscreen);
  if(preview)fullscreenBar.prepend(fullscreenToggleTools);
- shell.prepend(fullscreenBar);
+ shell.prepend(focusBar,fullscreenBar);
  const applyFullscreen=active=>{
   shell.classList.toggle('book-fullscreen',active);
   fullscreenBar.hidden=!active;
@@ -240,12 +276,12 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   if(shell.classList.contains('book-fullscreen'))applyFullscreen(false);
  },{signal});
  doc.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||!shell.classList.contains('book-fullscreen'))return;
+  if(event.key!=='Escape'||(toolbarMode!=='focus'&&!shell.classList.contains('book-fullscreen')))return;
   const activeDialog=event.target.closest?.('dialog[open]');
   if(activeDialog&&activeDialog!==host)return;
   event.preventDefault();
   event.stopPropagation();
-  exitFullscreen();
+  if(toolbarMode==='focus')focusExit.click();else exitFullscreen();
  },{capture:true,signal});
  signal.addEventListener('abort',()=>{
   if(doc.fullscreenElement===shell)void doc.exitFullscreen().catch(()=>{});
@@ -494,7 +530,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=phase-2-a4'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=refinement-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
@@ -520,7 +556,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
      void loadReaderFont(doc,'italic');
      methodActive=true;
      if(readingOnly)chapter.hidden=true;
-     else chapter.textContent='Open PDF';
+     else chapter.textContent='Reference PDF';
      chapter.setAttribute('aria-pressed','true');
      showMethod(pendingMethodKind);
      notice.textContent='';
@@ -547,6 +583,33 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
    guide.onclick=()=>{if(methodActive&&presentation)methodView.openResources('guide');else void openGuide(guide);};
    primary.append(guide);
   }
+  if(presentation&&item.book.loadMethodPdf){
+   const print=button('Download A4 PDF','book-preview-tab');
+   const printStatus=el('p',null,'book-method-notice');
+   printStatus.setAttribute('role','status');
+   header.append(printStatus);
+   print.onclick=async()=>{
+    if(print.disabled)return;
+    const kind=methodActive?methodKind:(workbook&&!workbook.shell.hidden?'activity':'student');
+    const win=doc.defaultView;
+    print.disabled=true;
+    printStatus.textContent='Preparing the A4 PDF…';
+    try{
+     const pdf=await item.book.loadMethodPdf(kind,()=>!signal.aborted);
+     if(!pdf||signal.aborted)return;
+     const url=win.URL.createObjectURL(pdf);
+     const link=el('a');
+     link.href=url;
+     link.download=item.book.series.name+' - '+(kind==='activity'?'Activity Book':'Student Book')+' - A4.pdf';
+     doc.body.append(link);link.click();link.remove();
+     win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);
+     printStatus.textContent='A4 PDF downloaded.';
+    }catch{
+     if(!signal.aborted)printStatus.textContent='The A4 PDF could not load. Try again.';
+    }finally{print.disabled=false;}
+   };
+   primary.append(print);
+  }
   compactTools.append(primary);
   header.append(compactTools);
   main.prepend(sideDrawer(shelf,'Book tools','left'));
@@ -554,13 +617,14 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
   const presentationToolbar=presentation?.mount({shell,header,shelf,sidebar,heading,setContents});
  if(presentationToolbar){
   // Use the same controls and annotation state in both layouts.
-  const moveTools=()=>{
-   if(shell.classList.contains('book-fullscreen'))fullscreenBar.prepend(presentationToolbar);
+  placePresentation=()=>{
+   if(toolbarMode==='focus')focusPanel.append(presentationToolbar);
+   else if(shell.classList.contains('book-fullscreen'))fullscreenBar.prepend(presentationToolbar);
    else if(preview)compactTools.append(presentationToolbar);
    else header.append(presentationToolbar);
   };
-  moveTools();
-  const observer=new doc.defaultView.MutationObserver(moveTools);
+  placePresentation();
+  const observer=new doc.defaultView.MutationObserver(placePresentation);
   observer.observe(shell,{attributes:true,attributeFilter:['class']});
   signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
  }

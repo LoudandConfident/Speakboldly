@@ -77,12 +77,16 @@ test('both shelf cards open the illustrated Student Book and its recorded Activi
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
  const encoder=new TextEncoder();
  const assetContents={
-  'language-and-culture-book':'illustrated student pages',
-  'language-and-culture-manifest':JSON.stringify({sections:{},companions:[],listeningPages:{student:{9:[{track:'student-track'}]}},recordings:{'student-track':{'en-GB':'student-recording'}}}),
-  'language-and-culture-chapter-edition':'[]',
-  'session-manifest':JSON.stringify({activityPdf:true,listeningPages:{student:{5:[{track:'session-track'}]},activity:{4:[{track:'activity-track'}]}},recordings:{'activity-track':{'en-GB':'activity-recording'}}}),
-  'session-activity':'activity pages',
-  'activity-recording':'recorded activity audio'
+  'reviewed-book':'illustrated student pages',
+  'reviewed-manifest':JSON.stringify({
+   sections:{},companions:[],activityPdf:true,
+   listeningPages:{student:{9:[{track:'student-track'}]},activity:{4:[{track:'activity-track'}]}},
+   recordings:{'student-track':{'en-GB':'student-recording'},'activity-track':{'en-GB':'activity-recording'}}
+  }),
+  'reviewed-activity':'activity pages',
+  'activity-recording':'recorded activity audio',
+  'method-print-student':'current Student Book print edition',
+  'method-print-activity':'current Activity Book print edition'
  };
  const win={atob,crypto,Blob,async fetch(url){
   const [,version,asset]=url.pathname.match(/\/([^/]+)\/([^/]+)\.enc$/);
@@ -97,6 +101,8 @@ test('both shelf cards open the illustrated Student Book and its recorded Activi
    assert.equal(version,studentBookVersion(series));
    return {contentKey:raw.toString('base64')};
   };
+  const learner=await loadNativeStudentBook(win,authorize,()=>true,{series,languageAndCulture:true,readingOnly:true});
+  assert.equal(learner.book.loadMethodPdf,undefined);
   for(const openActivity of [false,true]){
    const result=await loadNativeStudentBook(win,authorize,()=>true,{series,openActivity,languageAndCulture:true});
    assert.equal(result.book.openActivity,openActivity);
@@ -105,6 +111,11 @@ test('both shelf cards open the illustrated Student Book and its recorded Activi
    assert.deepEqual(result.book.listeningPages.activity,{4:[{track:'activity-track'}]});
    assert.equal(await (await result.book.loadActivity(()=>true)).inline.blob.text(),'activity pages');
    assert.equal(await (await result.book.readRecording('activity-track','en-GB',()=>true)).inline.blob.text(),'recorded activity audio');
+   const kind=openActivity?'activity':'student';
+   const printable=await result.book.loadMethodPdf(kind,()=>true);
+   assert.equal(printable.type,'application/pdf');
+   assert.equal(await printable.text(),'current '+(openActivity?'Activity Book':'Student Book')+' print edition');
+   assert.equal(await result.book.loadMethodPdf(kind,()=>false),null);
   }
  }
 });

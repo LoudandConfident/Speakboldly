@@ -23,7 +23,7 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
  }
  async function fetchFile(name){
   const asset=new URL(name+'.enc',root);
-  if(name==='method-v2')asset.searchParams.set('v','chapter-practice-2');
+  if(name==='method-v2')asset.searchParams.set('v','refinement-1');
   if(name.startsWith('method-listening/'))asset.searchParams.set('v',/\.80-(?:gb|us)$/.test(name)?'chapter-practice-1':series.level===1?'chapter-workbooks-2':series.level===2?'full-chapter-books-1':'complete-series-1');
   if(name==='session-manifest')asset.searchParams.set('v','listening-1');
   if(name==='language-and-culture-manifest')asset.searchParams.set('v','chapter-audio-1');
@@ -96,6 +96,13 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?JSON.parse(decoder.decode(data)):null;
  }:null;
  const mimeType='application/pdf';
+ const loadMethodPdf=async(kind,selected)=>{
+  if(!['student','activity'].includes(kind)||!valid()||!selected())return null;
+  const activeKey=await key();
+  if(!activeKey||!valid()||!selected())return null;
+  const bytes=await openFile('method-print-'+kind,activeKey);
+  return valid()&&selected()?new win.Blob([bytes],{type:mimeType}):null;
+ };
  const loadActivity=activityPdf?async selected=>{
   const activeKey=await key();
   if(!activeKey||!selected())return null;
@@ -103,6 +110,6 @@ export async function loadNativeStudentBook(win,authorize,valid,{series,openActi
   return valid()&&selected()?{inline:{blob:new win.Blob([bytes],{type:mimeType}),mimeType}}:null;
  }:null;
  return {...studentBookCards(series)[openActivity?1:0],title:series.name,inline:{blob:new win.Blob([document],{type:mimeType}),mimeType},
-  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,loadGuide,loadMethod,loadMethodRecording,
+  book:{level:series.level,series,openActivity,lessonEdition:languageAndCulture,reviewed,sections,activitySections,illustrations,companions,lessons,listeningPages,load,readRecording,loadActivity,loadGuide,loadMethod,loadMethodRecording,loadMethodPdf,
    recordedAccents:track=>Object.keys(recordings[track]||{})}};
 }

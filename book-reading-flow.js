@@ -1,6 +1,6 @@
 export const bookSinglePageQuery='(max-width: 899px), (pointer: coarse) and (max-height: 600px)';
 
-export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPrefix=kind.toLowerCase().replace(/ /g,'-'),onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false,visibleOnly=false}){
+export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPrefix=kind.toLowerCase().replace(/ /g,'-'),onChange,onNear,signal,scrollHost=doc.defaultView,preview=false,paginate=false,spreadGuide=false,visibleOnly=false,readingFit=false}){
  const win=doc.defaultView;
  const paged=preview||paginate;
  const mountSpread=paged&&visibleOnly;
@@ -53,6 +53,21 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPre
  const zoom=el('output','100%','book-flow-zoom');
  zoom.setAttribute('aria-label','Zoom level');
  tools.append(zoomOut,zoom,zoomIn);
+ if(readingFit){
+  const fit=el('select',null,'book-reading-fit');
+  fit.setAttribute('aria-label','Fit book pages');
+  fit.add(new win.Option('Fit to page','page'));
+  fit.add(new win.Option('Fit to width','width'));
+  try{fit.value=win.localStorage.getItem('sb-book-reading-fit')==='width'?'width':'page';}catch{}
+  host.dataset.readingFit=fit.value;
+  fit.onchange=()=>{
+   host.dataset.readingFit=fit.value;
+   try{win.localStorage.setItem('sb-book-reading-fit',fit.value);}catch{}
+   setZoom(0,{scroll:false});
+   shownSection?.scroll.scrollTo(0,0);
+  };
+  tools.prepend(fit);
+ }
  let singleOverride;
  if((preview&&!paginate)||spreadGuide){
   const layout=button('One page','Switch reading layout',()=>{
@@ -82,13 +97,14 @@ export function createBookFlow(doc,host,{pages,sections,initialPage=1,kind,idPre
  for(const [index,section] of starts.entries()){
   const chapter=el('section',null,'book-flow-section');
   const heading=el('h2',section.title,'book-flow-chapter-title');
-  if(paginate&&index>0){
+  if(paginate&&index>0&&!readingFit){
    const image=el(section.photo?'img':'span',null,'book-chapter-photo book-chapter-thumbnail');
    if(section.photo){image.src=new URL('./images/student-book-chapter-'+section.photo+'.webp',import.meta.url).href;image.alt='';}
    else image.dataset.photo=String((index-1)%3);
    image.setAttribute('aria-hidden','true');
    heading.prepend(image);
   }
+  if(readingFit)heading.classList.add('book-chapter-accessible-title');
   heading.id=idPrefix+'-chapter-'+section.page;
   chapter.setAttribute('aria-labelledby',heading.id);
   const scroll=el('div',null,'book-flow-scroll');
