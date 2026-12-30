@@ -240,7 +240,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    script.open=true;
    audio.append(script);
   }
-  for(const [title,questions] of [['Before listening',track.before],['Listen for the main idea',track.gist],['Listen for details',track.detail],['After listening',track.follow]])audio.append(el('strong',title),bullets(questions));
+  for(const [title,questions] of [['Before listening',track.before],['Listen for the main idea',track.gist],['Listen for details',track.detail],['After listening',track.follow]]){
+   if(questions.length)audio.append(el('strong',title),bullets(questions));
+  }
   return audio;
  }
  function listeningTask(leaf,track,label){
@@ -494,7 +496,9 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
   }
   switch(index){
   case 0:
-   paragraphs(leaf,[chapter.scene,'I can '+chapter.goal+'.']);
+   paragraphs(leaf,[chapter.scene]);
+   if(chapter.objectives?.length)leaf.append(el('strong','By the end, I can'),bullets(chapter.objectives));
+   else paragraphs(leaf,['I can '+chapter.goal+'.']);
    visual(leaf,chapter);
    paragraphs(leaf,chapter.warmup);
    break;
@@ -505,10 +509,18 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    }else leaf.append(exchange);
    const track=purposeTrack(chapter,'dialogue',0);
    if(track)leaf.append(listeningTask(leaf,track,track.title));
+   if(chapter.conversationPrompts){
+    leaf.append(fold('Check the conversation',worksheet(leaf,chapter.conversationPrompts.comprehension)));
+    leaf.append(fold('Keep talking',bullets(chapter.conversationPrompts.followup)));
+   }
    break;
   case 2:
    paragraphs(leaf,[chapter.wordContext]);
    leaf.append(definitionList(chapter.words.map(entry=>[entry.term,entry.definition])));
+   if(chapter.wordStudio){
+    leaf.append(fold('Examples in use',definitionList(chapter.words.map(word=>[word.term,word.example]))));
+    for(const {title,entries} of chapter.wordStudio)leaf.append(fold(title,definitionList(entries)));
+   }
    leaf.append(fold('Use it',worksheet(leaf,chapter.written[0].tasks)));
    if(purposeTrack(chapter,'supplement',2))leaf.append(listeningTask(leaf,purposeTrack(chapter,'supplement',2),'Extra listening'));
    break;
@@ -531,6 +543,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    soundModel.append(el('em',chapter.pronunciation.model));
    leaf.append(soundModel);
    paragraphs(leaf,[chapter.pronunciation.try]);
+   if(chapter.soundSteps)leaf.append(fold('Listen, articulate, connect, record and review',bullets(chapter.soundSteps,true)));
    if(purposeTrack(chapter,'pronunciation',3))leaf.append(listeningTask(leaf,purposeTrack(chapter,'pronunciation',3),'Listen to the sound model'));
    break;
   case 8:
@@ -557,7 +570,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    if(chapter.review&&activity.reading?.length){
     for(const [i,text] of activity.reading.entries())leaf.append(fold('Source '+(i+1),el('p',text)));
    }else paragraphs(leaf,activity.reading||[]);
-   if(index===3&&chapter.advancedDossier)leaf.append(el('p','The two sources are on the next page.'));
+   if(index===3&&chapter.advancedDossier&&!chapter.editorialPages)leaf.append(el('p','The two sources are on the next page.'));
    if(activity.track!==undefined)leaf.append(listeningTask(leaf,chapter.tracks[activity.track],chapter.tracks[activity.track].title));
    if(activity.model)paragraphs(leaf,[activity.model]);
    const form=worksheet(leaf,activity.tasks,id);
@@ -581,8 +594,8 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
     leaf.append(open);
    }else leaf.append(paired||index===3?fold('Open the exercises',form):form);
   }else{
-   speaking(leaf,chapter,chapter.speaking[index-6],id,index===9,paired);
-   if(index===9&&purposeTrack(chapter,'pronunciation',3))leaf.append(listeningTask(leaf,purposeTrack(chapter,'pronunciation',3),'Listen to the sound model'));
+   speaking(leaf,chapter,chapter.speaking[index-6],id,index===9||(index===6&&Boolean(chapter.soundSteps)),paired);
+   if((index===9||(index===6&&chapter.soundSteps))&&purposeTrack(chapter,'pronunciation',3))leaf.append(listeningTask(leaf,purposeTrack(chapter,'pronunciation',3),'Listen to the sound model'));
   }
   leaf.append(state);
  }
@@ -711,7 +724,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
       }
      });
     }
-    const dossier=chapter.advancedDossier;
+    const dossier=activeBook&&chapter.editorialPages?null:chapter.advancedDossier;
     if(dossier&&parts.some(part=>part.step===(activeBook?3:6))){
      const [first,second]=dossier.sources;
      addPage(chapter,pageKey+'-source-comparison','Compare the sources',body=>{
@@ -725,6 +738,16 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    sixPageDestinations[kind].forEach((page,index)=>{
     legacyKeys.set(edition.version+'-'+kind+'-'+chapter.number+'-page-'+(index+1),layoutPages[page-1]||layoutPages.at(-1));
    });
+   for(const page of chapter.editorialPages?.[kind]||[]){
+    addPage(chapter,edition.version+'-'+kind+'-'+chapter.number+'-editorial-'+page.key,page.title,body=>{
+     paragraphs(body,page.context||[]);
+     if(page.document)pageArt(body,page.document,chapter);
+     if(page.steps?.length)body.append(bullets(page.steps,true));
+     if(page.tasks?.length)body.append(fold('Open the exercises',worksheet(body,page.tasks)));
+     if(page.speaking)speaking(body,chapter,page.speaking,chapter.number+'-'+page.key,Boolean(page.record),true);
+     if(page.track!==undefined)body.append(listeningTask(body,chapter.tracks[page.track],chapter.tracks[page.track].title));
+    });
+   }
    for(const page of extra){
     addPage(chapter,edition.version+'-'+kind+'-'+chapter.number+'-practice-'+page.key,page.title,body=>{
      renderMethodPractice(doc,body,page,chapter,item.book.series.band,{
@@ -817,7 +840,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
    const guide=current.teacherGuide;
    const panel=el('div',null,'method-resources');
    panel.append(el('h3',chapterLabel(current)),el('p','Can-do · '+guide.mission),
-    definitionList([
+    definitionList(guide.route||[
      ['0–8 min','Set the scene and ask the first question.'],
      ['8–20 min','Work through the dialogue. Check the main idea and one detail.'],
      ['20–32 min','Model the grammar and change one detail aloud.'],
@@ -825,7 +848,7 @@ export function createMethodReader(doc,item,{signal,presentation,stopAudio,onCha
      ['42–55 min',guide.decision],
      ['55–60 min',guide.evidence],
      ['Homework or optional extension',guide.homework||'Complete a remaining Activity Book task or prepare for the next chapter.'],
-     ['Support',guide.support],['Extend',guide.challenge]
+     ['Remedial practice',guide.support],['Optional extension',guide.challenge]
     ]));
    container.append(panel);
    return;

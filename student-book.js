@@ -530,7 +530,7 @@ export function openStudentBook(doc,item,source,{makeSource,releaseSource,back,s
     notice.textContent='Opening '+item.book.series.name+'…';
     try{
      if(!methodReader){
-      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=refinement-3'),item.book.loadMethod(()=>!signal.aborted)]);
+      const [{createMethodReader},edition]=await Promise.all([import('./curriculum/method-reader.js?v=regular-english-pilot-1'),item.book.loadMethod(()=>!signal.aborted)]);
       if(signal.aborted)return;
       if(!edition)throw Error('The interactive book could not load.');
       methodView={host:el('section',null,'book-pages book-method-view'),panels:{}};
