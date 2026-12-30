@@ -1,20 +1,16 @@
-import {courses} from './courses.js?v=advanced-sessions-1';
+import {courses} from './courses.js?v=60-minute-sessions-1';
 export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.filter(c=>!c.formatOnly).map(({id,title})=>({id,title}))];
 export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&!course.catalogHidden).map(({id,title})=>({id,title}));
 export const CLIENT_PACKAGE_SIZES=[4,8,12];
 export const sessionProgramLabel=title=>courses.find(course=>course.title===title)?.displayTitle||title;
 export const SESSION_MINUTES=60;
-export const EXTENDED_SESSION_MINUTES=75;
-export const SESSION_DURATION_LABEL=`${SESSION_MINUTES}–${EXTENDED_SESSION_MINUTES} minutes`;
+export const SESSION_DURATION_LABEL=`${SESSION_MINUTES} minutes`;
 export function clientSessionMinutes(){return [SESSION_MINUTES];}
 export const SESSION_TYPES=[{id:'session',title:'Session'},{id:'workshop',title:'Workshop'},{id:'assessment',title:'Placement test'}];
 export const INSTRUCTOR_APPOINTMENT_TYPES=[{id:'session',title:'Session — '+SESSION_DURATION_LABEL,duration:SESSION_MINUTES},{id:'workshop',title:'Workshop — '+SESSION_DURATION_LABEL,duration:SESSION_MINUTES},{id:'assessment',title:'Placement test — '+SESSION_DURATION_LABEL,duration:SESSION_MINUTES}];
 export function isWorkshopProgram(program){const course=courses.find(item=>item.title===program);return course?.category==='Workshops'||/workshop/i.test(program||'');}
 export function appointmentDurationForType(type){const item=INSTRUCTOR_APPOINTMENT_TYPES.find(item=>item.id===type);if(!item)throw new Error('Choose an appointment type.');return item.duration;}
-export function appointmentDurationChoices(type,allowExtended=false){
- const duration=appointmentDurationForType(type);
- return allowExtended?[duration,EXTENDED_SESSION_MINUTES]:[duration];
-}
+export function appointmentDurationChoices(type){return [appointmentDurationForType(type)];}
 export function calendarProgramForType(type,program){
  if(type==='trial')return 'Trial session';
  if(type==='assessment')return 'Assessment';

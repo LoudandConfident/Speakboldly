@@ -2,7 +2,7 @@ import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin
 import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
 import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
-import {SESSION_DURATION_LABEL} from './session-programs.js?v=booking-feedback-1';
+import {SESSION_DURATION_LABEL} from './session-programs.js?v=60-minute-sessions-1';
 import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
 import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
@@ -24,14 +24,14 @@ import {initializeInstructorOverview} from './instructor-overview.js?v=booking-f
 import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-appointments-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=exam-final-draft-1';
-import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=four-session-packages';
+import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
 import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor-exam-controls-1';
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=client-renewal-tooltip-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=60-minute-sessions-1';
 import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=four-session-packages';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';

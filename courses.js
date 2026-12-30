@@ -43,7 +43,7 @@ export const courses = [
       "Building supportive routines and breaks",
       "Reviewing and adjusting your approach"
     ],
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop",
     "noWatermark": true,
@@ -70,7 +70,7 @@ export const courses = [
       "Tone and vocabulary choices",
       "Editing your own writing"
     ],
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop",
     "quoteOnly": true,
@@ -94,7 +94,7 @@ export const courses = [
     "detailDescription": "Each level includes 12 chapter sessions and an end-of-level exam. Your placement helps identify the right starting level. Session dates are agreed with your instructor.",
     "viewDescription": "Build everyday English through a 12-level curriculum. Each level has 12 chapters, taught across 12 sessions, plus one end-of-level exam. Choose two or three sessions a week to suit your routine.",
     "outcomes": "You’ll develop clearer ways to express your ideas and take part in everyday conversations. You’ll also build a practical routine for recognising mistakes and continuing your progress between sessions.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Ongoing coaching",
     "programPlan": "Build practical English with a learning plan shaped around your level and goals. Choose the weekly schedule that suits your routine.",
     "displayTitle": "General English",
@@ -146,7 +146,7 @@ export const courses = [
     "detailDescription": "Sessions centre on real situations you want to handle more comfortably, such as introducing yourself, asking questions and explaining your ideas. Your instructor adjusts the practice to your English level and goals, helping you notice useful language and build habits between sessions. This is an ongoing program; how long you continue depends on your English level.",
     "viewDescription": "Develop everyday English through one private session a week, with practice shaped around your level and priorities. Each session combines useful language, conversation, and feedback you can apply during the week.",
     "outcomes": "You’ll strengthen the language you need to explain yourself and respond more comfortably. You’ll leave with practical activities that help you keep improving independently between sessions.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Ongoing coaching",
     "programPlan": "Ongoing General English coaching, with a monthly schedule and a learning plan shaped by your progress. We review your goals, practise all four skills and agree when you are ready for the next level.",
     "catalogHidden": true,
@@ -169,9 +169,9 @@ export const courses = [
         "schedule": "16 sessions per month"
       }
     ],
-    "description": "Ongoing General English coaching with four 60–75-minute sessions a week (16 sessions per month). Develop speaking, listening, reading and writing through practice tailored to your level, goals and progress.",
+    "description": "Ongoing General English coaching with four 60-minute sessions a week (16 sessions per month). Develop speaking, listening, reading and writing through practice tailored to your level, goals and progress.",
     "summary": "Keep English in your routine with more frequent, personalised coaching.",
-    "viewDescription": "Ongoing General English coaching with four 60–75-minute sessions a week (16 sessions per month). Develop speaking, listening, reading and writing through practice tailored to your level, goals and progress.",
+    "viewDescription": "Ongoing General English coaching with four 60-minute sessions a week (16 sessions per month). Develop speaking, listening, reading and writing through practice tailored to your level, goals and progress.",
     "outcomes": "You’ll practise more frequently, review useful language regularly, and build habits that help you keep improving between sessions.",
     "topics": [
       "Frequent speaking and listening practice",
@@ -180,10 +180,10 @@ export const courses = [
       "Independent practice between sessions"
     ],
     "art": "momentum",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "comingSoon": false,
     "programKind": "Ongoing coaching",
-    "programPlan": "Ongoing General English coaching with four 60–75-minute sessions a week, billed as 16 sessions per month. Your level and next steps depend on your progress."
+    "programPlan": "Ongoing General English coaching with four 60-minute sessions a week, billed as 16 sessions per month. Your level and next steps depend on your progress."
   },
   {
     "id": "urgent-session",
@@ -192,7 +192,7 @@ export const courses = [
     "level": "Your current English level",
     "duration": "1 session",
     "category": "Session",
-    "description": "Book session by session, with no commitment. A little pricier, but useful when something urgent comes up. Enjoy 60–75 minutes of interactive conversation about the topic you need, or a topic your instructor chooses based on your previously communicated needs and English level.",
+    "description": "Book session by session, with no commitment. A little pricier, but useful when something urgent comes up. Enjoy 60 minutes of interactive conversation about the topic you need, or a topic your instructor chooses based on your previously communicated needs and English level.",
     "price": 550,
     "showComingSoonPrice": true,
     "topics": [
@@ -201,11 +201,11 @@ export const courses = [
       "A trial to help you choose your next step"
     ],
     "art": "urgent",
-    "summary": "One 60–75-minute conversation session tailored to your immediate needs.",
+    "summary": "One 60-minute conversation session tailored to your immediate needs.",
     "detailDescription": "Before the session, tell your instructor your topic, current English level and what you need help with. Use the conversation to rehearse an upcoming situation, work through an immediate communication need or explore what kind of coaching would help you next. Each session stands on its own, with no ongoing commitment.",
-    "viewDescription": "Use one 60–75-minute session to focus on an immediate English need, rehearse a situation, or try private coaching. Share your topic and goals beforehand so your instructor can shape the conversation around you.",
+    "viewDescription": "Use one 60-minute session to focus on an immediate English need, rehearse a situation, or try private coaching. Share your topic and goals beforehand so your instructor can shape the conversation around you.",
     "outcomes": "You’ll practise useful wording for your chosen situation and receive feedback on what to improve. You’ll finish with clearer next steps for preparing on your own, without committing to an ongoing course.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Planned"
   },
   {
@@ -213,12 +213,12 @@ export const courses = [
     "catalogHidden": true,
     "title": "Make-up / revision session",
     "level": "Already enrolled clients",
-    "duration": "1 session · 60–75 minutes",
+    "duration": "1 session · 60 minutes",
     "category": "Session",
     "price": 350,
-    "description": "An additional 60–75-minute session for already enrolled clients who want to revise previous lessons or add extra practice to their current program.",
+    "description": "An additional 60-minute session for already enrolled clients who want to revise previous lessons or add extra practice to their current program.",
     "summary": "Extra revision and practice for already enrolled clients.",
-    "viewDescription": "Add a 60–75-minute session to your current coaching program. Revisit lessons, practise areas you find challenging, and clarify questions with your instructor.",
+    "viewDescription": "Add a 60-minute session to your current coaching program. Revisit lessons, practise areas you find challenging, and clarify questions with your instructor.",
     "outcomes": "You’ll consolidate what you have learned and leave with clearer next steps for your ongoing practice.",
     "topics": [
       "Revision of previous lessons",
@@ -226,7 +226,7 @@ export const courses = [
       "Questions and personalised feedback"
     ],
     "art": "general",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Planned"
   },
   {
@@ -255,7 +255,7 @@ export const courses = [
     "detailDescription": "Practise describing your experience, strengths and achievements in your own words. Work on focused answers, follow-up questions and the questions you want to ask an employer, using mock interviews and feedback to prepare. Bring your current CV if you’d like help making it clearer, more focused and better suited to the role. This optional support is included at no extra cost.",
     "viewDescription": "Prepare for English-language interviews through two focused sessions of practice and personal feedback. Rehearse your introduction, common questions, and examples that show your experience. Upgrade your CV with optional review and improvements, included at no extra cost.",
     "outcomes": "You’ll develop more focused answers and clearer ways to explain your strengths and achievements. You’ll also learn how to rehearse independently and handle follow-up questions with greater confidence. You can also leave with a clearer, more focused CV that presents your experience and achievements effectively.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop",
     "programPlan": "A focused 2 sessions workshop with a defined communication goal. It is a short programme of practice and feedback, rather than an ongoing monthly General English course."
@@ -280,7 +280,7 @@ export const courses = [
     "detailDescription": "Bring examples of the kinds of messages you need to write, such as requests, updates or follow-ups. Practise adapting your tone to the reader, arranging key information clearly and revising drafts with instructor feedback.",
     "viewDescription": "Practise professional emails and business messages across five sessions using situations relevant to your work. Explore tone, structure, requests, and follow-ups while revising drafts with instructor feedback.",
     "outcomes": "You’ll develop clearer messages that suit your reader and make the next action easy to understand. You’ll also build an editing checklist to review your writing before sending it.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "comingSoon": false,
     "programKind": "Workshop",
@@ -306,7 +306,7 @@ export const courses = [
     "detailDescription": "Practise introducing a topic, linking ideas and making your point without losing your audience. Work through meeting contributions, presentation openings and question-and-answer situations, with feedback on clarity, delivery and pronunciation.",
     "viewDescription": "Develop your English for meetings, presentations, and public speaking through five practical sessions. Rehearse contributions, organise your message, and handle questions with feedback on clarity and delivery.",
     "outcomes": "You’ll practise making your point clearly and supporting it with useful examples. You’ll also develop a repeatable preparation routine for presenting ideas and responding to an audience.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop"
   },
@@ -356,7 +356,7 @@ export const courses = [
     "outcomes": "You’ll build familiarity with exam tasks and practise organising answers within the available time. You’ll also learn how to review your performance and plan more focused independent preparation.",
     "catalogHidden": true,
     "retired": true,
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "In planning",
     "dimmed": true,
     "plannedYear": 2027
@@ -381,7 +381,7 @@ export const courses = [
     "comingSoon": true,
     "catalogHidden": true,
     "retired": true,
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "In planning",
     "dimmed": true,
     "plannedYear": 2027
@@ -408,7 +408,7 @@ export const courses = [
     "detailDescription": "Practise stressed syllables and stress shifts, sentence emphasis, rising and falling intonation, and connected speech. Use your voice to express confidence, uncertainty, excitement, politeness and sarcasm through real-life conversations.",
     "viewDescription": "Six practical sessions with speaking drills, dialogues, listening discrimination, role-play and recording challenges. Learn to stress important words and develop a more natural English rhythm.",
     "outcomes": "You’ll learn to notice stress and intonation patterns, use your voice to change meaning and review your own recordings with a practical self-assessment routine.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "sessionMinutes": 60,
     "programKind": "Workshop"
   },
@@ -429,7 +429,7 @@ export const courses = [
     "detailDescription": "Practise explaining a technical issue, describing how a system works and sharing progress with colleagues. Sessions can focus on troubleshooting conversations, project updates and technical vocabulary relevant to your work.",
     "viewDescription": "Practise English for technical explanations, troubleshooting, and project discussions across eight sessions. Use situations and vocabulary relevant to your work in information technology.",
     "outcomes": "You’ll develop clearer ways to explain problems, describe systems, and share progress with colleagues. You’ll also practise checking understanding and organising technical information for different listeners.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Planned"
   },
   {
@@ -448,7 +448,7 @@ export const courses = [
     "detailDescription": "Explore how pictures, spoken explanations, written examples and practical activities can support learning. The course encourages flexible teaching rather than limiting a learner to one fixed type, with ideas for presenting and practising the same topic in different ways.",
     "viewDescription": "Explore how visual examples, conversation, reading, and hands-on activities can support different learners. Across eight sessions, practise adapting the same topic in several ways while keeping learning preferences flexible.",
     "outcomes": "You’ll develop a wider range of activities and clearer ways to respond to learners’ needs. You’ll also learn to observe what helps, gather feedback, and adjust your approach as learners progress.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Workshop",
     "dimmed": true,
     "noWatermark": true,
@@ -473,7 +473,7 @@ export const courses = [
     "priceLabel": "8 sessions",
     "viewDescription": "Build practical teaching skills through eight sessions on lesson planning, classroom communication, and learner participation. Designed for instructors with 0–2 years of experience, admission requires an interview and an English exam score of at least 93%.",
     "outcomes": "You’ll practise planning purposeful lessons, giving clear instructions, and helping learners take part. You’ll also develop ways to review your teaching, use feedback, and continue improving independently.",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "programKind": "Workshop",
     "dimmed": true,
     "noWatermark": true,
@@ -485,14 +485,14 @@ export const courses = [
     "title": "In-person sessions",
     "level": "All levels · tailored to your needs",
     "duration": "Flexible sessions",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "category": "Pro Services",
     "formatOnly": true,
     "quoteOnly": true,
     "art": "inperson",
     "summary": "Private English coaching, face to face and shaped around your goals.",
     "description": "Build confidence through face-to-face English coaching tailored to your level, interests and everyday needs. Discuss your preferred location, schedule and goals so we can prepare a suitable quote.",
-    "viewDescription": "Meet your coach in person for practical conversation, useful vocabulary and clear feedback. Sessions last 60–75 minutes, with the setting and learning plan agreed around your needs.",
+    "viewDescription": "Meet your coach in person for practical conversation, useful vocabulary and clear feedback. Sessions last 60 minutes, with the setting and learning plan agreed around your needs.",
     "outcomes": "Use English more comfortably in situations that matter to you, with personalised support and practical ideas to use between sessions.",
     "topics": [
       "Everyday conversation and speaking confidence",
@@ -510,14 +510,14 @@ export const courses = [
     "title": "Group sessions",
     "level": "Friends, colleagues or learners with shared goals",
     "duration": "Flexible group sessions",
-    "sessionDuration": "60–75 minutes",
+    "sessionDuration": "60 minutes",
     "category": "Pro Services",
     "formatOnly": true,
     "quoteOnly": true,
     "art": "group",
     "summary": "Practise together, exchange ideas and build confidence as a group.",
     "description": "Learn English with friends, colleagues or a group with shared communication goals. Tell us about the participants, their levels and your preferred format so we can suggest a suitable plan and quote.",
-    "viewDescription": "Build your English through guided discussions, collaborative activities and realistic conversations. Sessions last 60–75 minutes and can be arranged online or in person, depending on the group’s needs.",
+    "viewDescription": "Build your English through guided discussions, collaborative activities and realistic conversations. Sessions last 60 minutes and can be arranged online or in person, depending on the group’s needs.",
     "outcomes": "Develop confidence taking turns, asking questions and responding to others while practising language relevant to your group.",
     "topics": [
       "Guided conversations and shared learning goals",
@@ -530,7 +530,7 @@ export const courses = [
     "programKind": "Pro Service",
     "audienceBadge": "Pro Service"
   },
- {id:'corporate-deals',catalogHidden:true,formatOnly:true,title:'Corporate deals',level:'Teams & organisations',duration:'Tailored to your team',sessionDuration:'60–75 minutes',category:'Pro Services',programKind:'Pro Service',audienceBadge:'Pro Service',quoteOnly:true,dimmed:true,noWatermark:true,art:'group',summary:'Practical English shaped around your team’s work.',description:'Build a coaching plan around your team’s communication needs, current levels and working schedule.',viewDescription:'Discuss your team’s goals and the situations where English matters most. We’ll shape the format, schedule and learning priorities around your organisation.',outcomes:'Help your team communicate more confidently and clearly at work.',topics:['A needs analysis for your team','Practical workplace communication','An agreed schedule and coaching format','A quote tailored to your organisation']}
+ {id:'corporate-deals',catalogHidden:true,formatOnly:true,title:'Corporate deals',level:'Teams & organisations',duration:'Tailored to your team',sessionDuration:'60 minutes',category:'Pro Services',programKind:'Pro Service',audienceBadge:'Pro Service',quoteOnly:true,dimmed:true,noWatermark:true,art:'group',summary:'Practical English shaped around your team’s work.',description:'Build a coaching plan around your team’s communication needs, current levels and working schedule.',viewDescription:'Discuss your team’s goals and the situations where English matters most. We’ll shape the format, schedule and learning priorities around your organisation.',outcomes:'Help your team communicate more confidently and clearly at work.',topics:['A needs analysis for your team','Practical workplace communication','An agreed schedule and coaching format','A quote tailored to your organisation']}
 
 ];
 export function matches(c,category,query){return !c.catalogHidden&&(category==='All courses'||c.category===category)&&`${c.displayTitle||c.title} ${c.level} ${c.description}`.toLowerCase().includes(query.toLowerCase().trim());}

@@ -1,4 +1,4 @@
-import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=four-session-packages';
+import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=60-minute-sessions-1';
 
 export const CLIENT_LEVELS=Array.from({length:8},(_,i)=>String(i+1));
 const LEGACY_CLIENT_LEVELS=['Not assessed','A1','A2','B1','B2','C1','C2','E-mail and business writing','Public speaking','Interview training','IELTS'];

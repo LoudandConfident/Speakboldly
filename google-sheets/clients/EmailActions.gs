@@ -45,7 +45,7 @@ function sbUpcomingClientMeetings(book,clientId){
 }
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
-function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return ['60–75 minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
+function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return [sbSessionDuration(row)+' minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
 function sbLearnerCalendarRecord_(id,starts,ends,title){
  const stamp=sbCalendarUtc(Date.now());
  const description='See your Speak Boldly confirmation email for joining details.';

@@ -427,7 +427,7 @@ function sbListSheetSessions(){
  const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
  return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),...(r[15]===true?{newRound:true}:{}),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
 }
-function sbRequestedSessionDuration(input){return Number(input?.duration)===75?75:60;}
+function sbRequestedSessionDuration(){return 60;}
 function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
  const duration=sbRequestedSessionDuration(input),newRound=input.newRound===true;
@@ -477,7 +477,7 @@ function handleSheetSessionAction(p){
   const deliveries=emailLog&&emailLog.getLastRow()>1?emailLog.getRange(2,1,emailLog.getLastRow()-1,5).getValues():[];
   const notesSent=new Map(deliveries.filter(row=>row[2]==='notes'&&row[4]==='sent'&&String(row[0]).startsWith('notes-')).map(row=>[String(row[0]).slice(6),String(row[1])]));
   for(const item of classes)if(notesSent.get(item.id)===item.clientId)item.notesSent=true;
-  return respond({ok:true,classes,blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionDurationMax:75,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
+  return respond({ok:true,classes,blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionDurationMax:60,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
  }finally{lock.releaseLock();}
 }
 // Kept as a no-op so old scheduled triggers cannot send emails after this update.
@@ -563,7 +563,7 @@ function sbUpcomingClientMeetings(book,clientId){
 }
 function sbEmailProgramName(value){return value==='Trial session'?'Conversation-based General English — Trial session':String(value||'').replace(/^General English/,'Conversation-based General English');}
 function sbSessionEmailLabel(row){const program=String(row[10]||'').replace(/^'/,'');if(program==='Free session')return 'Complimentary English session';if(program==='Trial session')return 'Conversation-based General English — Trial session';if(program==='Assessment')return 'English assessment';return (program?sbEmailProgramName(program.replace(/^General English — [48] sessions$/,'General English')):'English class')+' — Session '+row[2];}
-function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return ['60–75 minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
+function sbSessionEmailDetails(row){const level=String(row[11]||'').replace(/^'/,'');return [sbSessionDuration(row)+' minutes',level&&level!=='Not assessed'?'Level '+level:''].filter(Boolean).join(' · ');}
 function sbLearnerCalendarRecord_(id,starts,ends,title){
  const stamp=sbCalendarUtc(Date.now());
  const description='See your Speak Boldly confirmation email for joining details.';
@@ -1311,7 +1311,7 @@ function sbRegistrationNotify(sheet,index,row){
   if(MailApp.getRemainingDailyQuota()<1)throw new Error('Daily email quota reached.');
   const item=sbRegistrationView(row),type=sbRegistrationType(item.kind,item.program),slot=sbRegistrationSlots(item.date,item.kind,item.program).find(slot=>slot.time===item.time);
   const url='https://speakboldly.space/instructor.html?bookingRequest='+encodeURIComponent(item.id);
-  const lines=['Name: '+item.name,'Email: '+item.email,'Program: '+item.program,'Appointment: '+type.title,'Date: '+item.date,'Time: '+sbDisplayTime(item.time)+'–'+sbDisplayTime(slot?.endTime||'')+' (Cairo time)','Duration: 60–75 minutes','Payment reported by student: '+item.paid,'',item.kind==='trial'?'Trial session: no payment screenshot required.':'Payment screenshots are sent separately to '+SB_PAYMENT_EMAIL+'. Check payment before approving.','','Accept: '+url+'&decision=accept','Decline: '+url+'&decision=decline','','Sign in to the Instructor Portal and confirm your decision. The slot is not reserved until accepted.','','Speak Boldly'];
+  const lines=['Name: '+item.name,'Email: '+item.email,'Program: '+item.program,'Appointment: '+type.title,'Date: '+item.date,'Time: '+sbDisplayTime(item.time)+'–'+sbDisplayTime(slot?.endTime||'')+' (Cairo time)','Duration: '+type.duration+' minutes','Payment reported by student: '+item.paid,'',item.kind==='trial'?'Trial session: no payment screenshot required.':'Payment screenshots are sent separately to '+SB_PAYMENT_EMAIL+'. Check payment before approving.','','Accept: '+url+'&decision=accept','Decline: '+url+'&decision=decline','','Sign in to the Instructor Portal and confirm your decision. The slot is not reserved until accepted.','','Speak Boldly'];
   const verifiedFrom=sbVerifiedFrom('billing@speakboldly.space');
   row[14]='sending';row[15]='';sheet.getRange(index+2,1,1,16).setValues([row]);
   sbSendDomainEmail({to,subject:'Registration request — '+type.title+' — '+item.name,body:lines.join('\n'),name:'Speak Boldly',replyTo:'billing@speakboldly.space'},verifiedFrom);row[14]='sent';

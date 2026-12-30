@@ -1,4 +1,4 @@
-import {CLIENT_PROGRAMS,isWorkshopProgram} from './session-programs.js?v=booking-feedback-1';
+import {CLIENT_PROGRAMS,isWorkshopProgram} from './session-programs.js?v=60-minute-sessions-1';
 import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 export function renderBookingRequestCards(doc,root,requests,isUnlocked,clients=[]){

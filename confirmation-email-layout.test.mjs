@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSheetExamFixture} from './sheet-exam-fixture.mjs';
 
-test('confirmation emails include the session range and separate appointment details',()=>{
+test('confirmation emails match the saved duration and calendar attachment',()=>{
  const {context}=createSheetExamFixture();
- for(const duration of [30,60,90,120]){
+ for(const duration of [30,60,75,90,120]){
   const row=['session-1','student-1',2,'2026-11-19','18:00','2026-11-19T16:00:00Z','','pending','','','General English','2','',duration,'General English'];
   const email=context.sbCalendarEmail(['student-1','Monica'],[row]);
   for(const text of [email.body,email.htmlBody]){
    assert.match(text,/Level 2/);
-   assert.match(text,/60–75 minutes/);
+   assert.match(text,new RegExp(duration+' minutes'));
   }
   assert.match(email.htmlBody,/Date:<\/strong>/);
   assert.match(email.htmlBody,/Time:<\/strong>/);

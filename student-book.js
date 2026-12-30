@@ -1,5 +1,5 @@
 import {listeningIcon} from './listening-icon.js';
-import {createBookSessionGuide} from './book-session-guide.js?v=advanced-sessions-1';
+import {createBookSessionGuide} from './book-session-guide.js?v=60-minute-sessions-1';
 import {mountChapterMotion} from './book-chapter-motion.js?v=reviewed-books-1';
 import {createEditionLayout} from './student-book-edition.js?v=listening-title-1';
 import {bookAccentControl,bookAccentSpeech} from './book-accent-control.js?v=chapter-context-1';

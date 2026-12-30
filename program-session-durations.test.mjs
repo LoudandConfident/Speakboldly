@@ -15,18 +15,20 @@ test('make-up sessions are available only for enrolled email addresses and last 
  const session=f.owner({action:'listSessions'}).classes[0];assert.equal(session.duration,60);assert.equal(session.program,'Make-up / revision session');
 });
 
-for(const filename of ['UnifiedCode.gs','Clients.gs'])test(filename+': a 75-minute appointment is reserved, reloaded and protected from overlaps',()=>{
+for(const filename of ['UnifiedCode.gs','Clients.gs'])test(filename+': legacy 75-minute requests save as 60-minute appointments',()=>{
  const f=registrationFixture(filename),{date,time}=f.slot;
  const session={clientId:'student-1',number:1,date,time,program:'Assessment',duration:75};
  const saved=f.owner({action:'saveSession',session});
  assert.equal(saved.ok,true,saved.error);
  const current=f.owner({action:'listSessions'});
- assert.equal(current.sessionDurationMax,75);
+ assert.equal(current.sessionDurationMax,60);
  const [item]=current.classes;
- assert.equal(item.duration,75);
- assert.equal(Date.parse(item.endsAt)-Date.parse(item.startsAt),75*60000);
- const oneHourLater=String(Number(time.slice(0,2))+1).padStart(2,'0')+time.slice(2);
- const overlapping=f.owner({action:'saveSession',session:{...session,number:2,time:oneHourLater,duration:60}});
+ assert.equal(item.duration,60);
+ assert.equal(Date.parse(item.endsAt)-Date.parse(item.startsAt),60*60000);
+ const overlapping=f.owner({action:'saveSession',session:{...session,number:2,time:time.slice(0,2)+':30'}});
  assert.equal(overlapping.ok,false);
  assert.match(overlapping.error,/overlap/);
+ const oneHourLater=String(Number(time.slice(0,2))+1).padStart(2,'0')+time.slice(2);
+ const next=f.owner({action:'saveSession',session:{...session,number:2,time:oneHourLater,duration:60}});
+ assert.equal(next.ok,true,next.error);
 });

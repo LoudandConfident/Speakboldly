@@ -21,7 +21,7 @@ for(const filename of ['UnifiedCode.gs','Clients.gs']){
  test(filename+': registration stays pending, notifies privately, requires owner approval and retries safely',()=>{
   const f=registrationFixture(filename),before=f.sheets.get('Sessions').rows.length;
   assert.equal(f.request({action:'listRegistrationRequests'}).ok,false);
-  const result=f.submit();assert.equal(result.ok,true);assert.equal(result.status,'awaiting');assert.equal(f.sheets.get('Sessions').rows.length,before);assert.equal(f.emails.length,1);assert.match(f.emails[0].body,/new@example.com/);assert.match(f.emails[0].body,/Accept:/);assert.match(f.emails[0].body,/Decline:/);assert.match(f.emails[0].body,/60–75 minutes/);
+  const result=f.submit();assert.equal(result.ok,true);assert.equal(result.status,'awaiting');assert.equal(f.sheets.get('Sessions').rows.length,before);assert.equal(f.emails.length,1);assert.match(f.emails[0].body,/new@example.com/);assert.match(f.emails[0].body,/Accept:/);assert.match(f.emails[0].body,/Decline:/);assert.match(f.emails[0].body,/60 minutes/);
   assert.equal(f.submit().ok,true);assert.equal(f.submit({requestId:'retry-different-id'}).requestId,result.requestId);assert.equal(f.emails.length,1);
   assert.equal(f.calendar().days.flatMap(d=>d.slots).find(s=>s.date===f.slot.date&&s.time===f.slot.time).status,'available');
   assert(!JSON.stringify(f.calendar()).includes('new@example.com'));assert(!JSON.stringify(f.calendar()).includes('New Student'));

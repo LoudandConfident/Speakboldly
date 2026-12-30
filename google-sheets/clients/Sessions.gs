@@ -41,7 +41,7 @@ function sbListSheetSessions(){
  const sheet=sbSessionsSheet(),rows=sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,16).getValues():[];
  return rows.filter(r=>r[0]).map(r=>({id:String(r[0]),clientId:String(r[1]),number:Number(r[2]),date:String(r[3]),time:String(r[4]),name:'',program:String(r[10]||'').replace(/^'/,''),level:String(r[11]||'').replace(/^'/,''),startsAt:String(r[5]),duration:sbSessionDuration(r),course:String(r[14]||'').replace(/^'/,''),endsAt:new Date(Date.parse(r[5])+sbSessionDuration(r)*60000).toISOString(),...(r[15]===true?{newRound:true}:{}),reminderStatus:String(r[7]),reminderAt:new Date(r[6]).toISOString(),sentAt:r[8]?new Date(r[8]).toISOString():null}));
 }
-function sbRequestedSessionDuration(input){return Number(input?.duration)===75?75:60;}
+function sbRequestedSessionDuration(){return 60;}
 function sbSaveSheetSession(input,allowPast=false,allowOverlap=false){
  const c={clientId:String(input.clientId||''),number:Number(input.number),date:String(input.date||''),time:String(input.time||''),program:String(input.program||'').trim(),course:String(input.course||'').trim(),level:String(input.level||'').trim()};
  const duration=sbRequestedSessionDuration(input),newRound=input.newRound===true;
@@ -91,7 +91,7 @@ function handleSheetSessionAction(p){
   const deliveries=emailLog&&emailLog.getLastRow()>1?emailLog.getRange(2,1,emailLog.getLastRow()-1,5).getValues():[];
   const notesSent=new Map(deliveries.filter(row=>row[2]==='notes'&&row[4]==='sent'&&String(row[0]).startsWith('notes-')).map(row=>[String(row[0]).slice(6),String(row[1])]));
   for(const item of classes)if(notesSent.get(item.id)===item.clientId)item.notesSent=true;
-  return respond({ok:true,classes,blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionDurationMax:75,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
+  return respond({ok:true,classes,blockedDates:typeof sbCalendarAvailability==='function'?sbCalendarAvailability(sbExamBook()):[],calendarAvailabilityReady:typeof sbCalendarAvailability==='function',sessionDurationReady:true,sessionDurationMax:60,sessionEditingReady:typeof sbEditSheetSession==='function',emailReady:ready});
  }finally{lock.releaseLock();}
 }
 // Kept as a no-op so old scheduled triggers cannot send emails after this update.
