@@ -17,3 +17,6 @@ html body dialog.sb-hub-account-dialog{width:min(450px,calc(100vw - 24px));max-h
 .sb-hub-reminders ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:9px}
 .sb-hub-reminders li{background:#fbfaf6;border-radius:8px;padding:10px}
 .sb-hub-reminders li p{margin:4px 0 8px}
+
+html.sb-hub-auth-gated,html.sb-hub-auth-gated body{overflow:hidden;overscroll-behavior:none}
+.sb-hub-account-dialog{overscroll-behavior:contain}

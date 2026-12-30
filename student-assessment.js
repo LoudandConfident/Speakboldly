@@ -1,3 +1,4 @@
+import {hubAccountSession} from './hub-account-session.js';
 import {hubAccountToken} from './hub-account-session.js';
 import {enrolledDashboardSections,learnerDashboardAccess} from './hub-personalization.js';
 import {protectStudentReading} from './student-reading-guard.js';
@@ -53,7 +54,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=hub-signin-entry-1')
+  return accounts ||= import('./learning-hub-account.js?v=hub-account-required-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }
@@ -82,7 +83,7 @@ export function initializeStudentAssessment(doc) {
  function call(action,data={}){if(action!=='studentPortalAccess')return performCall(action,data);const signature=JSON.stringify([token,hubGrantPayload(),data]);if(pendingCatalog.has(signature))return pendingCatalog.get(signature);const promise=performCall(action,data).finally(()=>{if(pendingCatalog.get(signature)===promise)pendingCatalog.delete(signature);});pendingCatalog.set(signature,promise);return promise;}
  const collect=form=>{const answers=form.dataset.examVersion==='2'?{examVersion:2,A:{},B:{},C:{},D:{},E:'',F:{}}:{A:{},B:{},C:{},D:'',E:''};for(const [name,value]of new doc.defaultView.FormData(form)){const [section,number]=name.split('.');if(number)answers[section][number]=(section==='A'||(answers.examVersion===2&&section==='C'))?Number(value):value;else answers[section]=value;}return answers;};
  function remember(level){try{doc.defaultView.sessionStorage.setItem(SESSION_KEY,JSON.stringify({token,student,level}));}catch{}}
- function lock(){generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;openingCard=null;delete root.dataset.learningPending;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;twisters.lock();studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active','learning-section-open');}
+ function lock(){setAccountGate(false);generalExams.lock();selectedSection=null;activeLearningSection=null;documentRequest++;openingCard=null;delete root.dataset.learningPending;loadingNotice.clear();pendingCatalog.clear();crumbs.hidden=true;crumbs.replaceChildren();epoch++;doc.dispatchEvent(new doc.defaultView.Event('student-portal-locking'));clearFolderPasswords(doc);learningLevel=null;learningPasscode='';examPasscode='';exercisesUnlocked=false;delete root.querySelector('#portal-contact').dataset.passwordLocked;clearTimeout(saveTimer);clearInterval(tick);clearInterval(accessTimer);profile.hidden=true;twisters.lock();studio.lock();booking.lock();contact.lock();monthly.lock();token='';student=null;assessmentUnlocked=false;resumableSession=null;busy=false;content.hidden=true;panel.replaceChildren();root.classList.remove('portal-session-active','learning-section-open');}
  const hubBack=root.querySelector('[data-learning-back]');if(hubBack){hubBack.innerHTML=BACK_ARROW+'<span>Back</span>';root.querySelector('.learning-space-heading')?.prepend(hubBack);}const crumbs=doc.createElement('nav');crumbs.className='learning-breadcrumbs';crumbs.setAttribute('aria-label','Learning Hub breadcrumb');crumbs.hidden=true;root.querySelector('.learning-space-heading')?.after(crumbs);
  function prepareLearningEntry(){
   const win=doc.defaultView,section=learningCardFromHash(win.location.hash);
@@ -381,30 +382,45 @@ export function initializeStudentAssessment(doc) {
  const calendarCard=root.querySelector('#portal-tab-calendar');
  calendarCard?.addEventListener('pointerenter',warmCalendar);
  calendarCard?.addEventListener('focus',warmCalendar);
- function openRequestedStudentCard(id){const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
+ function openRequestedStudentCard(id){if(content.inert)return;const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
+ let pendingAccountEntry=null;
+ function setAccountGate(required){
+  content.inert=required;
+  doc.documentElement.classList.toggle('sb-hub-auth-gated',required);
+  content.style.visibility=required?'hidden':'';
+ }
+ function enterSignedInHub(requestedPanel){
+  setAccountGate(false);
+  if(requestedPanel)openRequestedStudentCard(requestedPanel);
+  else warmCalendar();
+ }
  async function openStudent(){
   blocked.hidden=true;
-  const account=loadAccounts();
-  const current=epoch;content.hidden=false;root.classList.add('portal-session-active');root.querySelector('#student-folder-title').textContent='Student Dashboard';select(null,{address:false});loadingNotice.clear();status.textContent='';renderFiles([]);showAssessment();
-  let saved;try{saved=JSON.parse(doc.defaultView.sessionStorage.getItem(SESSION_KEY)||'null');}catch{}
-  if(saved?.token&&saved?.student){resumableSession=saved;student=saved.student;}
-  // The landing cards do not need a recursive Drive/file scan. Refresh only access metadata here.
-  void refreshHubAccess(doc).catch(()=>{});
-  const hash=doc.defaultView.location.hash;
+  const win=doc.defaultView,hash=win.location.hash,current=epoch;
   const requestedPanel=hash==='#students-portal/calendar'?'calendar':learningCardFromHash(hash)||hash.split('/')[2]?.replace(/[^a-z]/g,'');
-  if(requestedPanel)openRequestedStudentCard(requestedPanel);
-  else {
+  const publicBooking=requestedPanel==='calendar'&&new URL(win.location.href).searchParams.get('booking')==='placement';
+  const locked=!publicBooking&&!hubAccountSession(doc);
+  setAccountGate(locked);
+  pendingAccountEntry=locked?{current,requestedPanel}:null;
+  content.hidden=false;root.classList.add('portal-session-active');root.querySelector('#student-folder-title').textContent='Student Dashboard';select(null,{address:false});loadingNotice.clear();status.textContent='';renderFiles([]);showAssessment();
+  let saved;try{saved=JSON.parse(win.sessionStorage.getItem(SESSION_KEY)||'null');}catch{}
+  if(saved?.token&&saved?.student){resumableSession=saved;student=saved.student;}
+  void refreshHubAccess(doc).catch(()=>{});
+  const account=loadAccounts();
+  if(locked){
    void account.then(controller=>controller?.openSignIn(()=>
-    current===epoch&&!content.hidden&&!root.hidden&&doc.defaultView.location.hash==='#students-portal/student'
+    current===epoch&&!content.hidden&&!root.hidden&&content.inert
    ));
-   const win=doc.defaultView;
-   const warmCurrent=()=>{if(current===epoch)warmCalendar();};
-   if(win.requestIdleCallback)win.requestIdleCallback(warmCurrent,{timeout:1800});
-   else win.setTimeout(warmCurrent,650);
-  }
+  }else enterSignedInHub(requestedPanel);
   if(current!==epoch)return;clearInterval(accessTimer);accessTimer=setInterval(async()=>{if(current!==epoch||doc.hidden||busy||catalogInFlight)return;const freeTab=tabs.find(t=>['mission','monthly'].includes(t.dataset.portalTab)&&t.getAttribute('aria-selected')==='true');if(freeTab){try{await refreshHubAccess(doc,true);if(!hasHubGrant(freeTab.dataset.portalTab)){select(null);status.textContent='This section now needs the password shared by your instructor.';}}catch{}return;}if(publicSectionSelected())return;if(tabs.some(t=>t.dataset.portalTab==='exercises'&&t.getAttribute('aria-selected')==='true')&&!hasHubGrant(PRACTICE_ACCESS_KEY)){select(null);status.textContent='Enter the current monthly Practice Zone password to continue.';return;}const filesOpen=tabs.some(tab=>['material','exercises','exams','listening'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');if(!filesOpen)return;try{await reloadFiles(true);}catch{}},20000);
  }
  doc.addEventListener('sb-learning-account-changed',event=>{
+  if(event.detail&&pendingAccountEntry?.current===epoch&&!content.hidden){
+   const {requestedPanel}=pendingAccountEntry;
+   pendingAccountEntry=null;
+   enterSignedInHub(requestedPanel);
+   return;
+  }
   if(event.detail&&enrolledDashboardSections.includes(selectedSection)){
    if(!busy){
     select(null);

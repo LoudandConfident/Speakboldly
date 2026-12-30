@@ -20,7 +20,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const win=doc.defaultView;
  initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
- styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=learning-hub-accounts-2',import.meta.url).href;
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=hub-account-required-1',import.meta.url).href;
  doc.head.append(styles);
  const bar=doc.createElement('section');
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
@@ -31,7 +31,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  dialog.className='action-popup sb-hub-account-dialog';dialog.dataset.signIn='student';
  dialog.setAttribute('aria-labelledby','sb-hub-account-title');
  doc.body.append(dialog);
- let pendingClient,client,role='',mode='',profile=null,busy=false,request=0;
+ let pendingClient,client,role='',mode='',profile=null,busy=false,request=0,gate=false;
 
  function service(){
   if(!pendingClient)pendingClient=load(win,endpoint).then(value=>(client=value)).catch(error=>{pendingClient=null;throw error;});
@@ -88,6 +88,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   dialog.innerHTML='<button class="popup-close" type="button" data-hub-step="close" aria-label="Close">×</button>'+
    '<h2 id="sb-hub-account-title" tabindex="-1"></h2>'+html+'<p class="sb-hub-account-feedback" role="status"></p>';
   dialog.querySelector('h2').textContent=title;
+  dialog.querySelector('[data-hub-step=close]').hidden=gate;
   if(!dialog.open)dialog.showModal();
   dialog.querySelector('h2').focus();
  }
@@ -136,11 +137,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   paint(null);
   await client?.signOut();
  }
- dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+ dialog.addEventListener('cancel',event=>{if(busy||gate)event.preventDefault();});
+ dialog.addEventListener('close',()=>{
+  if(gate&&!profile&&host.inert&&!host.hidden)chooseRole();
+ });
  dialog.addEventListener('click',event=>{
   const action=event.target.closest('[data-hub-step]')?.dataset.hubStep;
   if(busy||!action)return;
-  if(action==='close'){dialog.close();return;}
+  if(action==='close'){if(!gate)dialog.close();return;}
   if(action==='roles'){chooseRole();return;}
   if(['enrolled','free'].includes(action)){role=action;chooseAccount();return;}
   if(action==='account'){chooseAccount();return;}
@@ -180,7 +184,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
     await connector.signOut();
     throw Error('We couldn’t match this email to an active enrolment. Use the email you registered with or choose the guest option.');
    }
-   paint(value,user);setRemember(true);dialog.close();menu.focus();
+   gate=false;paint(value,user);setRemember(true);dialog.close();menu.focus();
   });
  });
  menu.addEventListener('click',()=>{
@@ -208,11 +212,11 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    }).catch(()=>{if(epoch===request)setRemember(false);});
   }
  }catch{}
- doc.addEventListener('student-portal-locking',()=>{if(dialog.open)dialog.close();});
+ doc.addEventListener('student-portal-locking',()=>{gate=false;if(dialog.open)dialog.close();});
  return {
   async openSignIn(isCurrent){
    await restore;
-   if(isCurrent()&&!profile&&!dialog.open)chooseRole();
+   if(isCurrent()&&!profile){gate=true;chooseRole();}
   }
  };
 }
