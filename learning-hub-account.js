@@ -2,7 +2,7 @@ import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
 import {initializeHubReminders} from './hub-reminders-panel.js';
-import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=learning-hub-accounts-2';
+import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=returning-hub-1';
 
 const remember='sb-learning-hub-signed-in';
 const messages={
@@ -38,7 +38,8 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   return pendingClient;
  }
  function setRemember(value){
-  try{if(value)win.sessionStorage.setItem(remember,'1');else win.sessionStorage.removeItem(remember);}catch{}
+  try{if(value){win.localStorage.setItem(remember,'1');win.sessionStorage.setItem(remember,'1');}
+  else {win.localStorage.removeItem(remember);win.sessionStorage.removeItem(remember);}}catch{}
  }
  function learnerNote(){
   const note=bar.querySelector('[data-hub-account-note]');
@@ -97,6 +98,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const back=(step,label)=>'<button type="button" class="sb-account-back" data-hub-step="'+step+'">‹ '+label+'</button>';
  function chooseRole(){
   show('Sign in to Learning Hub','<p>How are you joining us today?</p><div class="sb-account-choices">'+
+   option('returning','Already have an account?','Sign in with your email and password.')+
    option('enrolled','I’m an enrolled learner','My lessons, level and class tools.')+
    option('free','I’m here as a guest','Come as a guest. Leave as a friend.')+'</div>');
  }
@@ -115,7 +117,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
    '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
    (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
-   '</form>'+back(reset?'signin':'account',reset?'Back to sign in':'Back to account options'));
+   '</form>'+back(reset?'signin':role?'account':'roles',reset?'Back to sign in':role?'Back to account options':'Choose account type'));
  }
  function verification(user, sent){
   show('Verify your email','<p data-verification-copy></p>'+
@@ -145,7 +147,8 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   const action=event.target.closest('[data-hub-step]')?.dataset.hubStep;
   if(busy||!action)return;
   if(action==='close'){if(!gate)dialog.close();return;}
-  if(action==='roles'){chooseRole();return;}
+  if(action==='roles'){role='';chooseRole();return;}
+  if(action==='returning'){role='';accountForm('signin');return;}
   if(['enrolled','free'].includes(action)){role=action;chooseAccount();return;}
   if(action==='account'){chooseAccount();return;}
   if(['signin','create','reset'].includes(action)){accountForm(action);return;}
@@ -200,23 +203,23 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  doc.addEventListener('portal-sign-out',()=>{void signOut().catch(()=>{});if(dialog.open)dialog.close();});
  doc.addEventListener('sb-learning-mission-complete',learnerNote);
  paint(null);
- let restore=Promise.resolve();
  try{
-  if(win.sessionStorage.getItem(remember)==='1'){
+  if(win.localStorage.getItem(remember)==='1'||win.sessionStorage.getItem(remember)==='1'){
    const epoch=++request;
-   restore=service().then(async connector=>{
+   void service().then(async connector=>{
     const user=connector.current();
     if(!user?.emailVerified){setRemember(false);return;}
     const value=await getProfile(win,endpoint,user);
-    if(epoch===request)paint(value,user);
+    if(epoch!==request)return;
+    gate=false;setRemember(true);paint(value,user);
+    if(dialog.open)dialog.close();
    }).catch(()=>{if(epoch===request)setRemember(false);});
   }
  }catch{}
  doc.addEventListener('student-portal-locking',()=>{gate=false;if(dialog.open)dialog.close();});
  return {
-  async openSignIn(isCurrent){
-   await restore;
-   if(isCurrent()&&!profile){gate=true;chooseRole();}
+  openSignIn(isCurrent){
+   if(isCurrent()&&!profile&&!dialog.open){gate=true;chooseRole();}
   }
  };
 }

@@ -12,12 +12,12 @@ export async function loadHubFirebase(win,endpoint){
  const status=await win.fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
   body:JSON.stringify({action:'learningHubAccountStatus'}),signal:win.AbortSignal?.timeout?.(12000)});
  const readiness=await status.json();
- if(!status.ok||readiness.ok!==true||readiness.version!==2||readiness.project!==firebaseConfig.projectId){
-  throw Error('Learning Hub sign-in is being prepared. The free activities are available while we finish.');
+ if(!status.ok||readiness.ok!==true||![1,2].includes(readiness.version)||readiness.project!==firebaseConfig.projectId){
+  throw Error('Learning Hub sign-in is being prepared. Please try again shortly.');
  }
  const base='https://www.gstatic.com/firebasejs/11.10.0/';
  const [app,sdk]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
- const auth=sdk.initializeAuth(app.initializeApp(firebaseConfig,'learning-hub'),{persistence:sdk.browserSessionPersistence});
+ const auth=sdk.initializeAuth(app.initializeApp(firebaseConfig,'learning-hub'),{persistence:[sdk.browserLocalPersistence,sdk.browserSessionPersistence]});
  const actionSettings={url:'https://speakboldly.space/learn/'};
  await auth.authStateReady();
  return {

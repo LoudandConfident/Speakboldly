@@ -33,3 +33,13 @@ export function sessionProgressLabel(progress){
  const {remaining}=progress;
  return remaining===0?'Package complete':remaining+' session'+(remaining===1?'':'s')+' remaining';
 }
+
+export function sessionRenewalLabel(progress,today){
+ if(!progress)return 'Renewal date pending';
+ if(!progress.expectedDate)return 'Renewal date pending · '+progress.remaining+' session'+(progress.remaining===1?'':'s')+' remaining';
+ const days=Math.round((Date.parse(progress.expectedDate+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
+ if(!Number.isInteger(days))return 'Renewal date pending';
+ if(days===0)return 'Expected renewal today';
+ if(days>0)return 'Expected renewal in '+days+' '+(days===1?'day':'days');
+ return 'Expected renewal date passed '+(-days)+' '+(days===-1?'day':'days')+' ago';
+}
