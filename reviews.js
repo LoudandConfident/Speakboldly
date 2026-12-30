@@ -20,13 +20,14 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
  const view = doc.querySelector('#reviews');
  const mobileReviews=()=>Boolean(doc.defaultView.matchMedia?.('(max-width: 680px)').matches);
  let fitPending=false;
- function fitDeck(){fitPending=false;if(!cards||!cards.getBoundingClientRect().width)return;const active=mobileReviews()?cards.children[selected]:cards.querySelector('.is-selected');if(!active)return;cards.style.setProperty('--review-deck-height',Math.max(260,Math.ceil(active.offsetHeight)+36)+'px');}
+ function fitDeck(){fitPending=false;if(!cards||!cards.getBoundingClientRect().width)return;if(mobileReviews())return;const active=cards.querySelector('.is-selected');if(!active)return;cards.style.setProperty('--review-deck-height',Math.max(260,Math.ceil(active.offsetHeight)+36)+'px');}
  function scheduleFit(){if(fitPending)return;fitPending=true;(doc.defaultView.requestAnimationFrame||doc.defaultView.setTimeout).call(doc.defaultView,fitDeck);}
  const cardResize=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(scheduleFit):null;
  doc.defaultView.addEventListener('resize',scheduleFit);doc.fonts?.ready?.then(scheduleFit);
 
  function restartRotation() {
   doc.defaultView.clearInterval(rotationTimer);
+  if (mobileReviews()) return;
   rotationTimer = doc.defaultView.setInterval(()=>{
    if (reviews.length < 2 || doc.hidden || view?.hidden || hovering || focused || drag || doc.querySelector('dialog[open]')) return;
    moveReview(1);
@@ -46,22 +47,26 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
   cardResize?.disconnect();cards.replaceChildren();
   if (!reviews.length) return;
   selected = Math.min(selected,reviews.length-1);
-  const indices = mobileReviews()?reviews.map((_,index)=>index):[...new Set([selected-1,selected+1,selected].map(i => (i+reviews.length)%reviews.length))];
+  const indices = mobileReviews()?[selected]:[...new Set([selected-1,selected+1,selected].map(i => (i+reviews.length)%reviews.length))];
   for (const index of indices) {
    const review = reviews[index], card = doc.createElement('article');
    const side = index === selected ? 'selected' : index === (selected-1+reviews.length)%reviews.length ? 'previous' : 'next';
    card.className = 'review-card is-'+side;
-   if (side !== 'selected'&&!mobileReviews()) card.setAttribute('aria-hidden','true');
+   if (side !== 'selected') card.setAttribute('aria-hidden','true');
    const quote = doc.createElement('blockquote');quote.textContent = review.message;
    const name = doc.createElement('h3');name.textContent = review.name || 'Anonymous';
    const detail = doc.createElement('p');detail.className = 'review-card-details';detail.textContent = [review.age ? 'Age: '+review.age : '',review.level ? 'Level: '+displayedReviewLevel(review) : '',review.program ? 'Program: '+review.program : ''].filter(Boolean).join(' · ');
    const content = doc.createElement('div');content.className = 'review-card-content';
-   content.tabIndex=0;content.setAttribute('role','region');content.setAttribute('aria-label','Review by '+(review.name||'Anonymous'));
+   if (side === 'selected') {
+    if (!mobileReviews()) content.tabIndex=0;
+    content.setAttribute('role','region');
+    content.setAttribute('aria-label','Review by '+(review.name||'Anonymous'));
+   }
    content.append(name,detail,quote);card.append(content);cards.append(card);cardResize?.observe(card);
   }
   previous.disabled = next.disabled = reviews.length < 2;
   position.textContent = 'Review '+(selected+1)+' of '+reviews.length;scheduleFit();
-  if(mobileReviews()){const target=cards.children[selected];if(target)cards.scrollLeft=target.offsetLeft-cards.children[0].offsetLeft;}restartRotation();
+  restartRotation();
  }
  async function load({force=false}={}) {
   if (!connected()) {listStatus.textContent='';album.hidden=true;return;}
@@ -83,11 +88,10 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
  reviewViewport?.addEventListener?.('change',()=>{render();restartRotation();});
  previous?.addEventListener('click',()=>moveReview(-1));
  next?.addEventListener('click',()=>moveReview(1));
- cards?.addEventListener('scroll',()=>{if(!mobileReviews()||!cards.children.length)return;const first=cards.children[0].offsetLeft;let closest=0,distance=Infinity;for(let i=0;i<cards.children.length;i++){const delta=Math.abs(cards.children[i].offsetLeft-first-cards.scrollLeft);if(delta<distance){distance=delta;closest=i;}}selected=closest;position.textContent='Review '+(selected+1)+' of '+reviews.length;scheduleFit();restartRotation();},{passive:true});
  cards?.setAttribute('tabindex','0');
  cards?.setAttribute('aria-label','Reviews. Swipe left or right, or use the arrow keys.');
  cards?.addEventListener('pointerdown',event=>{
-  if(mobileReviews()||reviews.length<2||event.isPrimary===false||event.button>0)return;
+  if(reviews.length<2||event.isPrimary===false||event.button>0)return;
   drag={id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,horizontal:false};
  });
  cards?.addEventListener('pointermove',event=>{
@@ -96,7 +100,9 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
   if(!drag.horizontal){
    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
    if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy))return;
-   drag.horizontal=true;cards.setPointerCapture?.(event.pointerId);cards.classList.add('is-dragging');
+   drag.horizontal=true;
+   if(event.pointerType!=='touch')cards.setPointerCapture?.(event.pointerId);
+   cards.classList.add('is-dragging');
   }
   event.preventDefault();drag.dx=dx;
   const card=cards.querySelector('.is-selected');
@@ -116,7 +122,7 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
  cards?.addEventListener('pointerleave',resetDepth);
  cards?.addEventListener('pointerup',event=>finishDrag(event));
  cards?.addEventListener('pointercancel',event=>finishDrag(event,true));
- cards?.addEventListener('lostpointercapture',event=>finishDrag(event,true));
+ cards?.addEventListener('lostpointercapture',event=>{if(event.target===cards)finishDrag(event,true);});
  let wheelDistance=0,lastWheel=0,lastWheelMove=0;
  cards?.addEventListener('wheel',event=>{
   if(mobileReviews()||reviews.length<2)return;
@@ -126,7 +132,12 @@ export function initializeReviews(doc, api = reviewRequest, connected = reviewsC
   wheelDistance+=horizontal;
   if(Math.abs(wheelDistance)>=45&&now-lastWheelMove>450){moveReview(wheelDistance>0?1:-1);lastWheelMove=now;wheelDistance=0;}
  },{passive:false});
- cards?.addEventListener('keydown',event=>{if (event.key === 'ArrowLeft') previous.click();if (event.key === 'ArrowRight') next.click();});
+ cards?.addEventListener('keydown',event=>{
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  moveReview(event.key === 'ArrowLeft' ? -1 : 1);
+  cards.focus({preventScroll:true});
+ });
  opener.addEventListener('click', () => {
   doc.defaultView.clearTimeout(successTimer);doc.querySelector('#submission-success-notice')?.remove();returnUrl=doc.defaultView.location.href;
   doc.querySelector('#review-status').textContent = '';
