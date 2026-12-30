@@ -1525,7 +1525,7 @@
 .method-page-practice > strong {font-size:.83em}
 .method-leaf .method-page-practice p {margin:.12em 0;line-height:1.25}
 .student-book .book-method-view .book-paginated[data-single-page] .book-flow-sheet[data-page-count] > .method-leaf:not([hidden]) {
- --method-page-inset:clamp(12px,3.6%,23px);
+ --method-page-inset:clamp(9px,2.7%,18px);
  display:grid;
  grid-template-rows:auto minmax(0,1fr) auto;
  padding:0;
@@ -1684,22 +1684,22 @@
 
 /* Adjust art and spacing while keeping the same reading size throughout the book. */
 .method-page-body {
- --page-type:clamp(.92rem,1.32cqw,1.12rem);
- --page-art:7.5em;
- --page-art-large:9em;
+ --page-type:clamp(.875rem,1.14cqw,1rem);
+ --page-art:calc(8rem * var(--book-zoom,1));
+ --page-art-large:calc(9.75rem * var(--book-zoom,1));
  font-size:calc(var(--page-type) * var(--book-zoom,1));
 }
 .method-page-body[data-page-fit="large"] {
- --page-art:9em;
- --page-art-large:11em;
+ --page-art:calc(9.75rem * var(--book-zoom,1));
+ --page-art-large:calc(11.75rem * var(--book-zoom,1));
 }
 .method-page-body[data-page-fit="medium"] {
- --page-art:8em;
- --page-art-large:9.5em;
+ --page-art:calc(8.5rem * var(--book-zoom,1));
+ --page-art-large:calc(10.25rem * var(--book-zoom,1));
 }
 .method-page-body:is([data-page-fit="compact"],[data-page-fit="dense"]) {
- --page-art:5.4em;
- --page-art-large:6.1em;
+ --page-art:calc(5.75rem * var(--book-zoom,1));
+ --page-art-large:calc(6.5rem * var(--book-zoom,1));
 }
 .method-leaf .method-page-body :is(p,li,label,summary) {font-size:1em}
 .method-leaf .method-page-body :is(.method-exercise-preview,.method-definitions) {font-size:.92em}
@@ -1710,8 +1710,8 @@
 .method-leaf .method-page-body[data-page-fit="large"] .method-answer-line {min-height:1.3em}
 .method-page-body[data-page-fit="dense"] {
  padding-top:.15em;
- --page-art:4.6em;
- --page-art-large:5.2em;
+ --page-art:calc(5rem * var(--book-zoom,1));
+ --page-art-large:calc(5.5rem * var(--book-zoom,1));
 }
 .method-leaf .method-page-body[data-page-fit="dense"] :is(p,ul,ol,.method-part) {margin-block:.2em}
 .method-leaf .method-page-body[data-page-fit="dense"] .method-part {padding-block-start:.25em}
@@ -1821,6 +1821,13 @@
 .student-book .book-method-view [data-reading-fit=page] .book-flow-sheet[data-page-count="1"] {--wide-leaf:min(100cqw,calc(100cqh * 210 / 297))}
 .student-book .book-method-view [data-reading-fit=page][data-single-page=false] .book-flow-sheet[data-page-count="2"] {--wide-leaf:min(calc((100cqw - var(--wide-gap)) / 2),calc(100cqh * 210 / 297))}
 .method-leaf .method-page-body :is(p,li,label,summary) {line-height:1.43}
+.student-book .book-method-view .book-page-steps {
+ position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.student-book .book-method-view .method-leaf .method-page-title {font-size:1rem}
+@media(max-width:520px){
+ .student-book .book-preview-header .book-preview-level {display:none}
+}
 .method-leaf .method-function-body {padding-block-start:.9em}
 .method-leaf .method-function-models {grid-template-columns:minmax(5em,27%) 1fr;gap:.4em .7em;font-size:1em}
 .method-function-note {margin:.7em 0;padding:.5em .7em;border-inline-start:3px solid var(--cover-main);background:#edf2e8}
