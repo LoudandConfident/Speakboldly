@@ -1,0 +1,40 @@
+.exam-final-report {
+  max-width: 48rem;
+  margin: 1rem auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: #fffef9;
+  border: 1px solid #d8ded0;
+  border-radius: 1rem;
+  color: #193c32;
+}
+.exam-final-report h1 { margin-block: 0 .45rem; }
+.exam-final-report form { display: grid; gap: 1.1rem; margin-block-start: 1.5rem; }
+.exam-final-report label { display: grid; gap: .4rem; }
+.exam-final-report label span { font-weight: 600; }
+.exam-final-report input,
+.exam-final-report textarea {
+  padding: .55rem .7rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #a9b7a8;
+  border-radius: .45rem;
+}
+.exam-final-report input { width: 6rem; }
+.exam-final-report textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.exam-final-report article { padding: .6rem 0; border-bottom: 1px solid #d8ded0; overflow-wrap: anywhere; }
+.exam-final-report article p { white-space: pre-wrap; }
+.exam-final-report summary { cursor: pointer; }
+.exam-final-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.exam-final-actions button {
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border-radius: 2rem;
+  border: 1px solid #193c32;
+  background: #eef0e5;
+  color: #193c32;
+  font: inherit;
+  cursor: pointer;
+}
+.exam-final-actions button:last-child { background: #193c32; color: white; }
+.exam-final-actions button:disabled { opacity: .6; cursor: wait; }

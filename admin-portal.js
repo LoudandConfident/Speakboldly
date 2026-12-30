@@ -23,7 +23,7 @@ import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
 import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-appointments-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
-import {openClientReportTab} from './report-tabs.js?v=report-type-2027-1';
+import {openClientReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=four-session-packages';
 import {confirmClientEmail} from './client-email-confirmation.js?v=registration-approval';
 import {initializeInstructorExamTools} from './instructor-exams.js?v=oral-writing-split-1';
@@ -495,7 +495,21 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   render();
   showSubmissionSuccess(doc,{message:'You’re signed in',isCurrent});
   void calendar.load({background:true,forTotals:true});
-  void refreshSheetClients().then(loaded=>{if(!loaded&&isCurrent())overview?.refresh();});
+  void refreshSheetClients().then(async loaded=>{
+   if(!isCurrent())return;
+   if(!loaded)overview?.refresh();
+   const url=new URL(doc.defaultView.location.href),attemptId=url.searchParams.get('examReport');
+   if(!attemptId||!clientSheetConnected())return;
+   try{
+    const result=await sheetLibraryRequest('examFinalDraft',{attemptId});
+    if(!isCurrent())return;
+    const client=clients.find(item=>item.id===result.clientId);
+    if(!result.draft||!client)throw Error('This attempt has no report draft for a current client.');
+    url.searchParams.delete('examReport');
+    doc.defaultView.history.replaceState(doc.defaultView.history.state,'',url);
+    openClientReportTab(doc.defaultView,'final',client,'',null,{attemptId,sameTab:true});
+   }catch(error){if(isCurrent())status.textContent=error.message;}
+  });
   documents?.refresh();
   void loadAccessOptions();
  });

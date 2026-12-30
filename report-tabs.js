@@ -1,6 +1,6 @@
 const TYPES=new Set(['progress','final','registration','notes','actionplan']);
 export const REPORT_TAB_PREFIX='speak-boldly-report-tab-';
-export function openClientReportTab(win,type,client,endpointDefault='',appointment=null){
+export function openClientReportTab(win,type,client,endpointDefault='',appointment=null,{attemptId='',sameTab=false}={}){
  if(!TYPES.has(type)||!client?.id)throw new Error('Choose a client and report first.');
  const token=win.crypto.randomUUID(),key=REPORT_TAB_PREFIX+token;
  const appMode=new URL(win.location.href).pathname.endsWith('/instructor.html');
@@ -13,10 +13,11 @@ export function openClientReportTab(win,type,client,endpointDefault='',appointme
   if(!Number.isInteger(number)||number<1||number>9999)throw new Error('This appointment needs a valid session number.');
   payload.appointment={id:appointment.id||'',number};
  }
+ if(type==='final'&&/^[a-zA-Z0-9-]{1,100}$/.test(attemptId))payload.attemptId=attemptId;
  if(appMode)payload.appMode=true;
  win.sessionStorage.setItem(key,JSON.stringify(payload));
  const url=new URL('./report-editor.html',win.document?.baseURI||win.location.origin||win.location.href);url.hash=token;
- if(appMode){win.location.assign(url.href);return win;}
+ if(appMode||sameTab){win.location.assign(url.href);return win;}
  const tab=win.open(url.href,'_blank');
  if(!tab){win.sessionStorage.removeItem(key);throw new Error('Allow pop-ups for Speak Boldly, then select the report again to open a new tab.');}
  // The new same-origin tab receives its own copy of sessionStorage when opened.

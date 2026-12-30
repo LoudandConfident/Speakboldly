@@ -1,8 +1,8 @@
 import {submissionReturnUrl} from './submission-success.js';
 import {initializeClientNotes} from './client-notes.js?v=session-notes-status-1';
-import {readReportTab} from './report-tabs.js?v=report-type-2027-1';
+import {readReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=whole-marks-1';
-import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions} from './client-sheet.js?v=shared-sheet-connection-1';
+import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 const status=document.querySelector('#report-tab-status'),back=document.querySelector('#report-tab-return');
 const payload=readReportTab(window);
 function reportClientLabel(client){return [client.name,client.level==null?'':(/^\d+$/.test(String(client.level))?'Level '+client.level:client.level),client.email].filter(Boolean).join(' · ');}
@@ -15,7 +15,8 @@ else{
  const returnUrl=submissionReturnUrl(window,(payload.appMode?'./instructor.html#students-portal/teacher':'./#students-portal/teacher'));if(returnUrl){back.href=returnUrl;back.textContent='←';back.setAttribute('aria-label','Back to instructor dashboard');back.hidden=false;document.documentElement.classList.add('instructor-report');}
  const endpoint=document.querySelector('#client-sheet-connect').elements.endpoint;endpoint.defaultValue=payload.endpointDefault;
  initializeClientSheet(document)?.restore();
- const documents=freeform?initializeClientNotes(document,()=>active,{documentKind:payload.type,pageMode:true,...(returnUrl?{returnUrl}:{})}):initializeTeacherDocuments(document,()=>active,()=>[client],undefined,{pageMode:true,...(returnUrl?{returnUrl}:{})});
+ let documents;
+ const openStandardEditor=()=>freeform?initializeClientNotes(document,()=>active,{documentKind:payload.type,pageMode:true,...(returnUrl?{returnUrl}:{})}):initializeTeacherDocuments(document,()=>active,()=>[client],undefined,{pageMode:true,...(returnUrl?{returnUrl}:{})});
  try{
   let appointment=payload.type==='notes'?payload.appointment:null,sessionNumbers=[];
   if(clientSheetConnected()){
@@ -32,7 +33,20 @@ else{
     }
    }
   }
-  if(freeform)documents.open(client,{appointment,sessionNumbers});else await documents.openForClient(payload.type,client);status.hidden=true;
+  let examDraft;
+  if(payload.type==='final'&&clientSheetConnected()){
+   try{examDraft=(await sheetLibraryRequest('examFinalDraft',{clientId:client.id,attemptId:payload.attemptId})).draft;}
+   catch(error){if(payload.attemptId||!/invalid action|unknown action|not supported/i.test(error.message))throw error;}
+   if(payload.attemptId&&!examDraft)throw Error('This attempt has no saved report draft.');
+  }
+  if(examDraft){
+   const {openExamFinalReport}=await import('./exam-final-report.js?v=1');
+   openExamFinalReport(document,client,examDraft);
+  }else{
+   documents=openStandardEditor();
+   if(freeform)documents.open(client,{appointment,sessionNumbers});else await documents.openForClient(payload.type,client);
+  }
+  status.hidden=true;
  }catch(error){status.textContent=error.message;back.hidden=false;}
- window.addEventListener('pagehide',()=>{active=false;documents.lock();});
+ window.addEventListener('pagehide',()=>{active=false;documents?.lock();});
 }
