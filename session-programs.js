@@ -1,7 +1,7 @@
 import {courses} from './courses.js?v=advanced-sessions-1';
 export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.filter(c=>!c.formatOnly).map(({id,title})=>({id,title}))];
 export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&!course.catalogHidden).map(({id,title})=>({id,title}));
-export const CLIENT_PACKAGE_SIZES=[8,12];
+export const CLIENT_PACKAGE_SIZES=[4,8,12];
 export const sessionProgramLabel=title=>courses.find(course=>course.title===title)?.displayTitle||title;
 export const SESSION_MINUTES=60;
 export const EXTENDED_SESSION_MINUTES=75;

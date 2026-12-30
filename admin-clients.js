@@ -1,4 +1,4 @@
-import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=advanced-sessions-1';
+import {CLIENT_PACKAGE_SIZES,clientSessionMinutes} from './session-programs.js?v=four-session-packages';
 
 export const CLIENT_LEVELS=Array.from({length:8},(_,i)=>String(i+1));
 const LEGACY_CLIENT_LEVELS=['Not assessed','A1','A2','B1','B2','C1','C2','E-mail and business writing','Public speaking','Interview training','IELTS'];
@@ -29,7 +29,7 @@ export function validateClient(input,clients=[],editingId=null,{allowLegacy=fals
  let enrollmentPackage={};
  if(input.packageSessions!==undefined){
   const packageSessions=Number(input.packageSessions||0),sessionMinutes=Number(input.sessionMinutes||0);
-  if(packageSessions!==0&&(!program||!CLIENT_PACKAGE_SIZES.includes(packageSessions)||!clientSessionMinutes(program).includes(sessionMinutes)))throw new Error('Choose a program, 8 or 12 sessions, and an available session duration.');
+  if(packageSessions!==0&&(!program||!CLIENT_PACKAGE_SIZES.includes(packageSessions)||!clientSessionMinutes(program).includes(sessionMinutes)))throw new Error('Choose a program, 4, 8 or 12 sessions, and an available session duration.');
   enrollmentPackage={packageSessions:packageSessions||null,sessionMinutes:packageSessions?sessionMinutes:null};
  }
  return{name,email,level,payment,amountPaid,hours,code,permissions,...(input.active!==undefined?{active:input.active!==false}:{}),...(input.program!==undefined?{program}:{}),...(input.enrollmentHistory!==undefined?{enrollmentHistory}:{}),...enrollmentPackage};

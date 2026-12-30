@@ -334,7 +334,7 @@ function sbUpsertConnectedClient(data, sheetId, sheet, lock) {
   const previous=targetRow<=sheet.getLastRow()?sheet.getRange(targetRow,1,1,12).getValues()[0]:null;
   const {program,enrollmentHistory,advanced}=sbClientEnrollmentChange(previous,client);
   const packageSessions=client.packageSessions==null?null:Number(client.packageSessions),sessionMinutes=packageSessions?Number(client.sessionMinutes):null;
-  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)))throw new Error('Choose a program and 8 or 12 sessions.');
+  if(packageSessions!==null&&(!program||![4,8,12].includes(packageSessions)))throw new Error('Choose a program and 4, 8 or 12 sessions.');
   if(advanced){
    const appointments=SpreadsheetApp.openById(sheetId).getSheetByName('Sessions');
    if(appointments&&appointments.getLastRow()>1){const saved=appointments.getRange(2,1,appointments.getLastRow()-1,12).getValues();for(let i=0;i<saved.length;i++)if(String(saved[i][1])===id&&!String(saved[i][11]||'').trim())appointments.getRange(i+2,12).setValue(String(previous[4]));}

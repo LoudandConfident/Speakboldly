@@ -47,11 +47,11 @@ test('only saved level moves count toward the current re-enrolment label',()=>{
  assert.equal(clientReenrollmentLabel({enrollmentHistory}),'Re-enrolled (3rd time)');
 });
 
-test('client packages store only 8 or 12 sessions and use the program duration choices',()=>{
+test('client packages store only 4, 8 or 12 sessions and use the program duration choices',()=>{
  const program='General English — 8 sessions';
  assert.equal(validateClient({...sample,program,packageSessions:'12',sessionMinutes:'60'}).packageSessions,12);
- assert.equal(validateClient({...sample,program,packageSessions:8,sessionMinutes:90}).sessionMinutes,90);
- assert.throws(()=>validateClient({...sample,program,packageSessions:4,sessionMinutes:60}),/8 or 12/);
+ assert.equal(validateClient({...sample,program,packageSessions:4,sessionMinutes:60}).packageSessions,4);
+ assert.throws(()=>validateClient({...sample,program,packageSessions:5,sessionMinutes:60}),/4, 8 or 12/);
  assert.throws(()=>validateClient({...sample,program,packageSessions:8,sessionMinutes:120}),/available session duration/);
  assert.throws(()=>validateClient({...sample,program:'English Momentum',packageSessions:8,sessionMinutes:90}),/available session duration/);
 });

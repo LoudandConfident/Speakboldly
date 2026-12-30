@@ -121,7 +121,7 @@ function handleClientSync(e){
   const previous=rowNumber<=sheet.getLastRow()?sheet.getRange(rowNumber,1,1,12).getValues()[0]:null;
   const {program,enrollmentHistory}=sbClientEnrollmentChange(previous,c);
   const packageSessions=c.packageSessions==null?null:Number(c.packageSessions),sessionMinutes=packageSessions?60:null;
-  if(packageSessions!==null&&(!program||![8,12].includes(packageSessions)))throw new Error('Choose a program and 8 or 12 sessions.');
+  if(packageSessions!==null&&(!program||![4,8,12].includes(packageSessions)))throw new Error('Choose a program and 4, 8 or 12 sessions.');
   if(typeof sbSetClientHours==='function')hours=sbSetClientHours(SpreadsheetApp.openById(props.getProperty('CLIENT_SHEET_ID')),sheet,rowNumber,c);
   sheet.getRange(1,11,1,2).setValues([['Level history','Program']]);
   const values=[id,name,email,code,String(c.level),c.payment,amount,hours,new Date().toISOString(),JSON.stringify(permissions),JSON.stringify(enrollmentHistory),program].map(v=>typeof v==='string'?safeSheetText(v):v);
