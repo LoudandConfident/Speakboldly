@@ -14,7 +14,9 @@ if(view==='students-portal'&&performance.getEntriesByType('navigation')[0]?.type
  const panel=document.body.dataset.publicPanel;
  const observer=new MutationObserver(openHub);
  function openHub(){
-  if(location.hash!=='#students-portal'&&!location.hash.startsWith('#students-portal/')){observer.disconnect();return;}
+  const hubRoute=/^#students-portal\/(?:student(?:\/[^#]+)?|calendar)$/.test(location.hash);
+  const hubLanding=location.hash==='#students-portal'&&location.pathname.startsWith('/learn/');
+  if(!hubRoute&&!hubLanding){observer.disconnect();return;}
   const client=document.querySelector('[data-portal-area="client"]');
   if(!clientOpened&&client&&!client.disabled){clientOpened=true;if(document.querySelector('#client-portal')?.hidden)client.click();}
   if(!clientOpened)return;

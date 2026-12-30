@@ -95,7 +95,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const option=(step,title,subtitle)=>'<button type="button" class="sb-account-choice" data-hub-step="'+step+'"><span><strong>'+title+'</strong><small>'+subtitle+'</small></span><span aria-hidden="true">›</span></button>';
  const back=(step,label)=>'<button type="button" class="sb-account-back" data-hub-step="'+step+'">‹ '+label+'</button>';
  function chooseRole(){
-  show('Learning Hub','<p>How are you joining us today?</p><div class="sb-account-choices">'+
+  show('Sign in to Learning Hub','<p>How are you joining us today?</p><div class="sb-account-choices">'+
    option('enrolled','I’m an enrolled learner','My lessons, level and class tools.')+
    option('free','I’m here as a guest','Come as a guest. Leave as a friend.')+'</div>');
  }
@@ -196,10 +196,11 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  doc.addEventListener('portal-sign-out',()=>{void signOut().catch(()=>{});if(dialog.open)dialog.close();});
  doc.addEventListener('sb-learning-mission-complete',learnerNote);
  paint(null);
+ let restore=Promise.resolve();
  try{
   if(win.sessionStorage.getItem(remember)==='1'){
    const epoch=++request;
-   void service().then(async connector=>{
+   restore=service().then(async connector=>{
     const user=connector.current();
     if(!user?.emailVerified){setRemember(false);return;}
     const value=await getProfile(win,endpoint,user);
@@ -207,4 +208,11 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    }).catch(()=>{if(epoch===request)setRemember(false);});
   }
  }catch{}
+ doc.addEventListener('student-portal-locking',()=>{if(dialog.open)dialog.close();});
+ return {
+  async openSignIn(isCurrent){
+   await restore;
+   if(isCurrent()&&!profile&&!dialog.open)chooseRole();
+  }
+ };
 }

@@ -53,7 +53,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=learning-hub-accounts-2')
+  return accounts ||= import('./learning-hub-account.js?v=hub-signin-entry-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }
@@ -384,7 +384,7 @@ export function initializeStudentAssessment(doc) {
  function openRequestedStudentCard(id){const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
  async function openStudent(){
   blocked.hidden=true;
-  void loadAccounts();
+  const account=loadAccounts();
   const current=epoch;content.hidden=false;root.classList.add('portal-session-active');root.querySelector('#student-folder-title').textContent='Student Dashboard';select(null,{address:false});loadingNotice.clear();status.textContent='';renderFiles([]);showAssessment();
   let saved;try{saved=JSON.parse(doc.defaultView.sessionStorage.getItem(SESSION_KEY)||'null');}catch{}
   if(saved?.token&&saved?.student){resumableSession=saved;student=saved.student;}
@@ -394,6 +394,9 @@ export function initializeStudentAssessment(doc) {
   const requestedPanel=hash==='#students-portal/calendar'?'calendar':learningCardFromHash(hash)||hash.split('/')[2]?.replace(/[^a-z]/g,'');
   if(requestedPanel)openRequestedStudentCard(requestedPanel);
   else {
+   void account.then(controller=>controller?.openSignIn(()=>
+    current===epoch&&!content.hidden&&!root.hidden&&doc.defaultView.location.hash==='#students-portal/student'
+   ));
    const win=doc.defaultView;
    const warmCurrent=()=>{if(current===epoch)warmCalendar();};
    if(win.requestIdleCallback)win.requestIdleCallback(warmCurrent,{timeout:1800});
