@@ -398,8 +398,7 @@ export function initializeStudentAssessment(doc) {
   blocked.hidden=true;
   const win=doc.defaultView,hash=win.location.hash,current=epoch;
   const requestedPanel=hash==='#students-portal/calendar'?'calendar':learningCardFromHash(hash)||hash.split('/')[2]?.replace(/[^a-z]/g,'');
-  const publicBooking=requestedPanel==='calendar'&&new URL(win.location.href).searchParams.get('booking')==='placement';
-  const locked=!publicBooking&&!hubAccountSession(doc);
+  const locked=!hubAccountSession(doc);
   setAccountGate(locked);
   pendingAccountEntry=locked?{current,requestedPanel}:null;
   content.hidden=false;root.classList.add('portal-session-active');root.querySelector('#student-folder-title').textContent='Student Dashboard';select(null,{address:false});loadingNotice.clear();status.textContent='';renderFiles([]);showAssessment();
