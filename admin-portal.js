@@ -1,18 +1,16 @@
 import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=oral40-1';
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=calendar-count-1';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=client-round-progress-1';
 import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
 import {SESSION_DURATION_LABEL} from './session-programs.js?v=60-minute-sessions-1';
 import {initializeSpeakingPapers} from './instructor-speaking-papers.js?v=reviewed-books-1';
 import {initializeInterpretAdmin} from './interpret-boldly-admin.js';
-import {monthlyTeachingHours} from './teaching-metrics.js?v=41';
 import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
 import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=final-report-workflow-1';
 import {showSubmissionSuccess} from './submission-success.js';
-import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=shared-sheet-connection-1';
@@ -21,7 +19,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=confirmation-duration-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-round-progress-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
@@ -31,8 +29,8 @@ import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=confirmation-duration-1';
-import {CLIENT_LEVELS,PAYMENT_STATUSES,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=four-session-packages';
+import {initializeAdminCalendar} from './admin-calendar.js?v=client-round-progress-1';
+import {CLIENT_LEVELS,validateClient,clientTotals,clientReenrollmentLabel,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-round-progress-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
 // Instructor access is verified by the existing private Google Sheets connection.
@@ -51,14 +49,14 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   });
  },true);
  const clientsList=root.querySelector('#admin-students-list');const updateClientsToggle=()=>clientsList?.classList.add('clients-expanded');updateClientsToggle();
- const teachingHoursLabel=root.querySelector('#admin-total-hours')?.closest('article')?.querySelector('span');if(teachingHoursLabel)teachingHoursLabel.textContent='Hours taught · this month';
  let taughtSessions=[],calendarPackagesLoaded=false;
- doc.addEventListener('instructor-calendar-sync',event=>{if(event.detail&&unlocked){calendarPackagesLoaded=true;render();}});doc.addEventListener('calendar-sessions-updated',event=>{taughtSessions=event.detail||[];const value=root.querySelector('#admin-total-hours');if(value){value.textContent=new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(monthlyTeachingHours(taughtSessions));const label=value.closest('article')?.querySelector('span');if(label)label.textContent='Hours taught · this month';value.title='Completed calendar sessions, first through last day of this month in Cairo.';}});
+ doc.addEventListener('instructor-calendar-sync',event=>{if(event.detail&&unlocked){calendarPackagesLoaded=true;render();}});
+ doc.addEventListener('calendar-sessions-updated',event=>{taughtSessions=event.detail||[];if(unlocked&&calendarPackagesLoaded)render();});
  let sheetGeneration=0,sheetLoading=false,lastSheetLoad=0;
  let unlocked=false,clients=[],editingId=null,isAdvancing=false,pendingClientId=null;let materialCatalog={};updateClientsToggle();const rewardsAdmin=initializeRewardsAdmin(doc,()=>unlocked,()=>clients);const examTools=initializeInstructorExamTools(doc,()=>unlocked);
  const programLabel=doc.createElement('label');programLabel.textContent='Program';const programChooser=doc.createElement('select');programChooser.name='program';programChooser.append(new doc.defaultView.Option('Choose a program',''));for(const program of CLIENT_PROGRAMS)programChooser.append(new doc.defaultView.Option(sessionProgramLabel(program.title),program.title));programLabel.append(programChooser);form.elements.level.closest('label').after(programLabel);
  const packageLabel=doc.createElement('label');
- packageLabel.textContent='Sessions in this package';
+ packageLabel.textContent='Sessions in this round';
  const packageChooser=doc.createElement('select');
  packageChooser.name='packageSessions';
  packageChooser.append(new doc.defaultView.Option('Choose if known',''));
@@ -104,9 +102,19 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
    list.textContent='Student Books could not load. Reopen this section to retry.';
   }finally{loadingBooks=false;}
  });
- const hoursAdjustment=initializeHoursAdjustment(doc,form,programChooser);
  const advance=doc.createElement('button');advance.type='button';advance.className='button light small';advance.textContent='Move to next level';advance.hidden=true;root.querySelector('#save-admin-client').before(advance);
- advance.onclick=()=>{if(!unlocked||!editingId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';form.elements.hours.value='0';hoursAdjustment.reset(client);status.textContent='Choose the next level and program, then Save changes. The student list will show the new level.';form.elements.level.focus();};
+ const newRoundButton=doc.createElement('button');
+ newRoundButton.type='button';newRoundButton.className='button light small';
+ newRoundButton.textContent='Book first session of new round';newRoundButton.hidden=true;
+ advance.after(newRoundButton);
+ newRoundButton.onclick=()=>{
+  if(!unlocked||!editingId||!clientSheetConnected())return;
+  if(calendar.openNewRound(editingId))showDashboard();
+ };
+ const durationNote=doc.createElement('p');durationNote.className='demo-note';
+ durationNote.textContent='Sessions are booked for 60 minutes. A lesson can run a little longer when needed.';
+ packageLabel.after(durationNote);
+ advance.onclick=()=>{if(!unlocked||!editingId)return;const client=clients.find(item=>item.id===editingId);if(Number(client.level)>=8){status.textContent='This client is already at Level 8.';return;}isAdvancing=true;const next=/^\d+$/.test(client.level)?String(Number(client.level)+1):'1';form.elements.level.value=next;programChooser.value=client.program||suggestedSessionProgram(client)||'';status.textContent='Choose the next level and program, then Save changes. The student list will show the new level.';form.elements.level.focus();};
  const clientSheet=initializeClientSheet(doc);
 
  const oralDialog=doc.createElement('dialog');
@@ -377,7 +385,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  const dashboardTabs=initializeInstructorDashboard(doc,{isUnlocked:()=>unlocked,getClients:()=>clients,openClient:openClientInfo,saveClientPaidAmount,
   openDay:calendar.openDay,refreshCalendar:()=>calendar.load({background:true,forTotals:true,force:true})});
 
- for(const [name,values]of [['level',CLIENT_LEVELS],['payment',PAYMENT_STATUSES]])for(const value of values){const option=doc.createElement('option');option.value=option.textContent=value;form.elements[name].append(option);}
+ for(const value of CLIENT_LEVELS){const option=doc.createElement('option');option.value=value;option.textContent='Level '+value;form.elements.level.append(option);}
  function renderAccess(selected=[]){
   const options=root.querySelector('#admin-access-options');options.replaceChildren();const allowed=new Set(selected);
   for(const [section,label]of fileAccessSections){
@@ -400,11 +408,39 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   clients=[];try{const data=JSON.parse(doc.defaultView.localStorage.getItem(STORAGE_KEY)||'[]');if(!Array.isArray(data))throw new Error();for(const entry of cleanupRequestedPortalClients(data,doc.defaultView.localStorage)){try{if(typeof entry.id!=='string'||clients.some(c=>c.id===entry.id))continue;clients.push({id:entry.id,...validateClient(entry,clients,null,{allowLegacy:true})});}catch{}}}catch{status.textContent='Stored client data could not be read. New entries will stay in this visit until storage works.';}
  }
  function save(){try{doc.defaultView.localStorage.setItem(STORAGE_KEY,JSON.stringify(clients));return true;}catch{return false;}}
- function clearForm(){editingId=null;isAdvancing=false;advance.hidden=true;pendingClientId=null;programChooser.querySelector('[data-legacy-program]')?.remove();form.reset();form.elements.hours.value='0';root.querySelector('#save-admin-client').textContent='Add client';root.querySelector('#cancel-admin-edit').hidden=true;renderAccess();hoursAdjustment.reset();}
+ function clearForm(){editingId=null;isAdvancing=false;advance.hidden=true;newRoundButton.hidden=true;pendingClientId=null;programChooser.querySelector('[data-legacy-program]')?.remove();form.reset();root.querySelector('#save-admin-client').textContent='Add client';root.querySelector('#cancel-admin-edit').hidden=true;renderAccess();}
  function render(ready=!clientSheetConnected()){updateClientsToggle();
   const target=root.querySelector('#upload-client');if(target){const selected=target.value;target.replaceChildren();const all=doc.createElement('option');all.value='';all.textContent='Full library';target.append(all);for(const c of clients){const option=doc.createElement('option');option.value=c.id;option.textContent=c.name;target.append(option);}target.value=selected;}
-  const total=clientTotals(clients);root.querySelector('#admin-total-hours').textContent=new Intl.NumberFormat('en',{maximumFractionDigits:2}).format(monthlyTeachingHours(taughtSessions));root.querySelector('#admin-total-clients').textContent=total.clients;const rows=doc.createDocumentFragment();root.querySelector('#admin-no-clients').hidden=clients.length>0;
-  for(const client of clients){const row=doc.createElement('tr');const enrollment=[client.level,sessionProgramLabel(client.program),client.packageSessions ? client.packageSessions + ' sessions · ' + client.sessionMinutes + ' min each' : '',calendarPackagesLoaded?sessionProgressLabel(clientSessionProgress(client,taughtSessions)):'',clientReenrollmentLabel(client)].filter(Boolean).join(' · ');for(const value of [client.name,client.code||'Not assigned',enrollment,client.payment,client.email,client.hours]){const cell=doc.createElement('td');cell.dataset.label=['Name','Student Code','Level / Program','Payment status','Email address','Hours taught'][row.children.length];if(row.children.length===0){const name=doc.createElement('span'),badge=doc.createElement('small');name.className='admin-client-name';name.textContent=value;badge.className='admin-client-state';badge.dataset.active=String(client.active!==false);badge.textContent=client.active===false?'Inactive':'Active';cell.append(name,badge);}else cell.textContent=value;row.append(cell);}const cell=doc.createElement('td'),edit=doc.createElement('button');cell.dataset.label='Action';edit.type='button';edit.className='button light small admin-client-edit';edit.disabled=statusUpdates.has(client.id);edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+client.name);edit.onclick=()=>{if(!sheetLoading&&!statusUpdates.has(client.id))openClientInfo(client.id);};cell.className='admin-client-actions';
+  root.querySelector('#admin-total-clients').textContent=clientTotals(clients).clients;
+  const rows=doc.createDocumentFragment();root.querySelector('#admin-no-clients').hidden=clients.length>0;
+  for(const client of clients){
+   const row=doc.createElement('tr');
+   const progress=calendarPackagesLoaded?clientSessionProgress(client,taughtSessions):null;
+   const stage=progress?.remaining===0;
+   row.classList.toggle('admin-round-complete',stage);
+   const remaining=sessionProgressLabel(progress);
+   const enrollment=[/^\d+$/.test(client.level)?'Level '+client.level:client.level,sessionProgramLabel(client.program)].filter(Boolean).join(' · ');
+   const sessions=progress?progress.completed+' / '+progress.target+' sessions · '+remaining:(client.packageSessions?client.packageSessions+' sessions per round':'');
+   const round=clientReenrollmentLabel(client,progress?.reenrollments);
+   const values=[['Name',client.name],['Student Code',client.code||'Not assigned'],['Level / Program',enrollment],['Sessions',[sessions,round].filter(Boolean).join(' · ')],['Email address',client.email]];
+   for(const [label,value] of values){
+    const td=doc.createElement('td');td.dataset.label=label;td.textContent=value;
+    if(label==='Name'){
+     const name=doc.createElement('span'),badge=doc.createElement('small');name.className='admin-client-name';name.textContent=value;
+     if(remaining)name.title=remaining;
+     badge.className='admin-client-state';badge.dataset.active=String(client.active!==false);badge.textContent=client.active===false?'Inactive':stage?'Round complete':'Active';
+     td.replaceChildren(name,badge);
+    }
+    if(label==='Email address'){
+     const address=doc.createElement('span');address.className='admin-email-address';address.textContent=value;
+     const copy=doc.createElement('button');copy.type='button';copy.textContent='Copy';copy.className='button light small admin-copy-email';
+     copy.setAttribute('aria-label','Copy email for '+client.name);
+     copy.onclick=async()=>{try{await doc.defaultView.navigator.clipboard.writeText(value);copy.textContent='Copied';}catch{const range=doc.createRange();range.selectNodeContents(address);const selection=doc.getSelection();selection.removeAllRanges();selection.addRange(range);}};
+     const email=doc.createElement('span');email.className='admin-email-cell';email.append(address,copy);td.replaceChildren(email);
+    }
+    row.append(td);
+   }
+   const cell=doc.createElement('td'),edit=doc.createElement('button');cell.dataset.label='Action';edit.type='button';edit.className='button light small admin-client-edit';edit.disabled=statusUpdates.has(client.id);edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+client.name);edit.onclick=()=>{if(!sheetLoading&&!statusUpdates.has(client.id))openClientInfo(client.id);};cell.className='admin-client-actions';
    const actions=doc.createElement('button');
    actions.type='button';actions.className='button light small admin-client-row-actions';actions.textContent='Actions';
    actions.setAttribute('aria-label','Actions for '+client.name);
@@ -420,13 +456,13 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  function openClientInfo(id){
   const client=clients.find(c=>c.id===id);if(!client||!unlocked)return;
   editingId=client.id;isAdvancing=false;
-  for(const key of ['name','email','code','level','payment','hours','packageSessions'])form.elements[key].value=client[key]??'';
+  for(const key of ['name','email','code','level','packageSessions'])form.elements[key].value=client[key]??'';
   const program=client.program||'';
   programChooser.querySelector('[data-legacy-program]')?.remove();
   if(program&&![...programChooser.options].some(option=>option.value===program)){
    const previousOption=new doc.defaultView.Option(program,program);previousOption.dataset.legacyProgram='';previousOption.hidden=true;programChooser.append(previousOption);
   }
-  programChooser.value=program;hoursAdjustment.reset(client);advance.hidden=false;
+  programChooser.value=program;advance.hidden=false;newRoundButton.hidden=!clientSheetConnected()||client.active===false||!client.packageSessions;
   root.querySelector('#save-admin-client').textContent='Save changes';root.querySelector('#cancel-admin-edit').hidden=false;
   renderAccess(client.permissions);openClientPage();status.textContent='Editing '+client.name;
  }
@@ -520,7 +556,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   documents?.refresh();
   void loadAccessOptions();
  });
- form.addEventListener('submit',async event=>{event.preventDefault();if(!unlocked||sheetLoading||!form.reportValidity()||form.dataset.saving)return;form.dataset.saving='true';const saveButton=root.querySelector('#save-admin-client');saveButton.disabled=true;const wasEditing=Boolean(editingId);const finishProgress=beginActionProgress(doc,'Saving the client…');try{const data=new doc.defaultView.FormData(form);const input={...Object.fromEntries(data),permissions:data.getAll('permissions')};const previous=clients.find(item=>item.id===editingId);input.active=previous?.active!==false;input.sessionMinutes='60';input.amountPaid=previous?.amountPaid??0;if(isAdvancing)input.hours=0;let client=validateClient(input,clients,editingId);client.enrollmentHistory=[...(previous?.enrollmentHistory||[])].map(entry=>({...entry}));if(isAdvancing&&previous){if(previous.level===client.level)throw new Error('Choose a different level to move this client.');client.enrollmentHistory.push({id:'advanced-'+doc.defaultView.crypto.randomUUID(),level:previous.level,program:previous.program||'',closedAt:new Date().toISOString(),reason:'advanced',hours:Number(previous.hours)||0});}if(ownerConnected())client=await savePrivateClient({...client,...(editingId?{id:editingId}:{})});client={...client,id:editingId||client.id||(pendingClientId ||= doc.defaultView.crypto.randomUUID())};if(clientSheetConnected()){status.textContent='Saving client to Google Sheets…';const sheetClient={...client};if(previous?.packageSessions===4&&client.packageSessions===4){delete sheetClient.packageSessions;delete sheetClient.sessionMinutes;}const result=await syncClientToSheet({...sheetClient,hoursChanged:!previous||Number(input.hours)!==Number(previous.hours),...(isAdvancing?{advanceLevel:true,advanceFromLevel:previous.level}:{})});if(result.enrollmentHistory)client.enrollmentHistory=result.enrollmentHistory;if(result.program!==undefined)client.program=result.program;if(result.packageSessions!==undefined){client.packageSessions=result.packageSessions;client.sessionMinutes=result.sessionMinutes;}if(result.hours!==undefined)client.hours=result.hours;}if(editingId){const index=clients.findIndex(c=>c.id===editingId);clients[index]=client;}else clients.push(client);const saved=ownerConnected()?true:save();doc.dispatchEvent(new doc.defaultView.CustomEvent('portal-permissions-changed'));clearForm();render();calendar?.refresh();overview?.refresh();showDashboard();status.textContent=clientSheetConnected()?'Client saved to Google Sheets.':ownerConnected()?'Client saved in private storage.':saved?'Client saved in this browser only — not sent to Google Sheets. Connect the client sheet to sync it.':'Client updated for this visit only. Browser storage is unavailable.';finishProgress();if(saved||clientSheetConnected())showSubmissionSuccess(doc,{message:wasEditing?'Client changes saved':'Client added',isCurrent:()=>unlocked});}catch(error){status.textContent=error.message;}finally{finishProgress();delete form.dataset.saving;saveButton.disabled=false;}});
+ form.addEventListener('submit',async event=>{event.preventDefault();if(!unlocked||sheetLoading||!form.reportValidity()||form.dataset.saving)return;form.dataset.saving='true';const saveButton=root.querySelector('#save-admin-client');saveButton.disabled=true;const wasEditing=Boolean(editingId);const finishProgress=beginActionProgress(doc,'Saving the client…');try{const data=new doc.defaultView.FormData(form);const input={...Object.fromEntries(data),permissions:data.getAll('permissions')};const previous=clients.find(item=>item.id===editingId);input.active=previous?.active!==false;input.sessionMinutes='60';input.amountPaid=previous?.amountPaid??0;input.payment=previous?.payment||'Paid';input.hours=isAdvancing?0:previous?.hours??0;let client=validateClient(input,clients,editingId);client.enrollmentHistory=[...(previous?.enrollmentHistory||[])].map(entry=>({...entry}));if(isAdvancing&&previous){if(previous.level===client.level)throw new Error('Choose a different level to move this client.');client.enrollmentHistory.push({id:'advanced-'+doc.defaultView.crypto.randomUUID(),level:previous.level,program:previous.program||'',closedAt:new Date().toISOString(),reason:'advanced',hours:Number(previous.hours)||0});}if(ownerConnected())client=await savePrivateClient({...client,...(editingId?{id:editingId}:{})});client={...client,id:editingId||client.id||(pendingClientId ||= doc.defaultView.crypto.randomUUID())};if(clientSheetConnected()){status.textContent='Saving client to Google Sheets…';const sheetClient={...client};if(previous?.packageSessions===4&&client.packageSessions===4){delete sheetClient.packageSessions;delete sheetClient.sessionMinutes;}const result=await syncClientToSheet({...sheetClient,hoursChanged:!previous||Number(input.hours)!==Number(previous.hours),...(isAdvancing?{advanceLevel:true,advanceFromLevel:previous.level}:{})});if(result.enrollmentHistory)client.enrollmentHistory=result.enrollmentHistory;if(result.program!==undefined)client.program=result.program;if(result.packageSessions!==undefined){client.packageSessions=result.packageSessions;client.sessionMinutes=result.sessionMinutes;}if(result.hours!==undefined)client.hours=result.hours;}if(editingId){const index=clients.findIndex(c=>c.id===editingId);clients[index]=client;}else clients.push(client);const saved=ownerConnected()?true:save();doc.dispatchEvent(new doc.defaultView.CustomEvent('portal-permissions-changed'));clearForm();render();calendar?.refresh();overview?.refresh();showDashboard();status.textContent=clientSheetConnected()?'Client saved to Google Sheets.':ownerConnected()?'Client saved in private storage.':saved?'Client saved in this browser only — not sent to Google Sheets. Connect the client sheet to sync it.':'Client updated for this visit only. Browser storage is unavailable.';finishProgress();if(saved||clientSheetConnected())showSubmissionSuccess(doc,{message:wasEditing?'Client changes saved':'Client added',isCurrent:()=>unlocked});}catch(error){status.textContent=error.message;}finally{finishProgress();delete form.dataset.saving;saveButton.disabled=false;}});
  root.querySelector('#cancel-admin-edit').onclick=()=>{clearForm();showDashboard();status.textContent='';};
  root.querySelector('#admin-add-client').onclick=()=>{if(!unlocked)return;clearForm();openClientPage();};
  root.querySelector('#admin-back-dashboard').onclick=()=>{clearForm();showDashboard();};

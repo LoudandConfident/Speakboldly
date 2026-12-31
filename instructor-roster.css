@@ -72,3 +72,29 @@
     max-width: 100%;
   }
 }
+
+#admin-students-list .admin-email-cell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .35rem;
+}
+#admin-students-list .admin-email-address {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  user-select: text;
+  vertical-align: middle;
+}
+#admin-students-list .admin-copy-email {
+  flex: none;
+}
+#admin-students-list .admin-round-complete {
+  background: #eef1eb;
+  color: #526357;
+}
+#admin-students-list .admin-round-complete .admin-client-state {
+  background: #e3e8df;
+  color: #31493b;
+}

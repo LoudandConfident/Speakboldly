@@ -1,4 +1,4 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=calendar-count-1';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=client-round-progress-1';
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';

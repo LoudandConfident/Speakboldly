@@ -35,8 +35,8 @@ export function validateClient(input,clients=[],editingId=null,{allowLegacy=fals
  return{name,email,level,payment,amountPaid,hours,code,permissions,...(input.active!==undefined?{active:input.active!==false}:{}),...(input.program!==undefined?{program}:{}),...(input.enrollmentHistory!==undefined?{enrollmentHistory}:{}),...enrollmentPackage};
 }
 export function clientTotals(clients){return{clients:clients.filter(c=>c.active!==false).length,hours:Math.round(clients.reduce((sum,c)=>sum+c.hours+(c.enrollmentHistory||[]).reduce((n,h)=>n+(Number(h.hours)||0),0),0)*100)/100};}
-export function clientReenrollmentLabel(client){
- const count=(client.enrollmentHistory||[]).filter(entry=>entry.reason==='advanced'||entry.id?.startsWith('advanced-')).length;
+export function clientReenrollmentLabel(client,rounds=0){
+ const count=(client.enrollmentHistory||[]).filter(entry=>entry.reason==='advanced'||entry.id?.startsWith('advanced-')).length+rounds;
  if(!count)return '';
  const suffix=new Intl.PluralRules('en',{type:'ordinal'}).select(count);
  return `Re-enrolled (${count}${{one:'st',two:'nd',few:'rd',other:'th'}[suffix]} time)`;
