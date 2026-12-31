@@ -1,4 +1,4 @@
-import {clientSessionProgress,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-2';
+import {clientSessionProgress,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-3';
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';

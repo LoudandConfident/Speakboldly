@@ -1,6 +1,6 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=round-continuity-2';
-import {initializeRoundFinance} from './instructor-round-finance.js?v=round-continuity-2';
-import {cairoToday} from './admin-calendar.js?v=round-continuity-2';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=round-continuity-3';
+import {initializeRoundFinance} from './instructor-round-finance.js?v=round-continuity-3';
+import {cairoToday} from './admin-calendar.js?v=round-continuity-3';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
 import {initializeInstructorExpenses} from './instructor-expenses.js';
@@ -50,7 +50,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=round-continuity-2',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=round-continuity-3',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{

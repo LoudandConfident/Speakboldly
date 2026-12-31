@@ -54,3 +54,16 @@ test('a level change in the middle of the same package leaves the next spot at t
  assert.equal(newRound.number,2);
  assert.match(sessionRoundLabel(newRound,newRound.number),/Re-enrolled 1st time/);
 });
+
+
+test('the active General English round survives a four-to-eight-session programme label change',()=>{
+ const client={id:'sample',level:'2',program:'General English — 4 sessions',packageSessions:8};
+ const dates=['2026-12-23','2026-12-30','2026-12-31'];
+ const appointments=dates.map((date,index)=>({
+  id:'s'+index,clientId:client.id,number:index+1,date,time:'10:00',
+  level:'2',program:'General English — 8 sessions',newRound:index===0
+ }));
+ assert.equal(clientSessionProgress(client,appointments,{today:'2027-01-01',appointment:appointments[2]}).remaining,5);
+ assert.equal(clientSessionProgress(client,appointments,{today:'2027-01-01'}).booked,3);
+ assert.equal(nextPackageAppointment(client,appointments,{date:'2027-01-01'}).number,4);
+});

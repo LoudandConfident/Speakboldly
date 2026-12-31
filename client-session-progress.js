@@ -2,13 +2,14 @@ const excludedPrograms=new Set(['Assessment','Trial session','Free session']);
 const levelOf=value=>String(value||'').trim().toLowerCase().replace(/^level\s+/,'');
 const hasClass=session=>session.status!=='cancelled'&&session.reminderStatus!=='cancelled'&&!excludedPrograms.has(session.program);
 const dateTime=session=>session.date+'T'+(session.time||'');
+const packageCourse=value=>String(value||'').replace(/^General English — (?:4|8|12) sessions$/,'General English');
 const startsRound=session=>session.newRound===true||Number(session.number)===1;
 
 function orderedSessions(client,sessions,program=client.program){
  const matching=sessions.filter(session=>{
   const course=session.course||session.program;
   const sameLevel=!session.level||!client.level||levelOf(session.level)===levelOf(client.level);
-  const sameProgram=Boolean(course&&program&&course===program);
+  const sameProgram=Boolean(course&&program&&packageCourse(course)===packageCourse(program));
   return session.clientId===client.id&&hasClass(session)&&(sameProgram||sameLevel&&(!course||!program));
  });
  return [...new Map(matching.map(session=>[session.id||dateTime(session),session])).values()].sort((a,b)=>dateTime(a).localeCompare(dateTime(b)));
@@ -25,7 +26,7 @@ const highest=entries=>Math.max(0,...entries.map(item=>Number(item.number)||0));
 
 export function nextPackageAppointment(client,sessions,{program=client?.program,date='',time=''}={}){
  const target=Number(client?.packageSessions);
- if(!Number.isInteger(target)||target<1||!program||excludedPrograms.has(program)||(client.program&&program!==client.program))return null;
+ if(!Number.isInteger(target)||target<1||!program||excludedPrograms.has(program)||(client.program&&packageCourse(program)!==packageCourse(client.program)))return null;
  const ordered=orderedSessions(client,sessions,program);
  const start=date?ordered.findLastIndex(item=>dateTime(item)<=date+'T'+(time||'23:59')):ordered.length-1;
  if(start<0&&ordered.length)return {number:1,target,reenrollments:0};
@@ -43,7 +44,7 @@ export function clientSessionProgress(client,sessions,{now=Date.now(),today='',a
   const historicalTarget=Number(previous?.packageSessions);
   const program=appointment.course||appointment.program;
   const capacity=level&&level!==levelOf(client.level)&&Number.isInteger(historicalTarget)&&historicalTarget>0
-   ?historicalTarget:(!program||!client.program||program===client.program?target:NaN);
+   ?historicalTarget:(!program||!client.program||packageCourse(program)===packageCourse(client.program)?target:NaN);
   const number=Number(appointment.number);
   if(!Number.isInteger(capacity)||capacity<1||!Number.isInteger(number)||number<1||number>capacity)return null;
   const ordered=orderedSessions(client,sessions,program);
