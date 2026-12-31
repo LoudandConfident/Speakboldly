@@ -5,7 +5,7 @@ import {hubAccountSession} from './hub-account-session.js';
 export function loadNotebookStyle(doc) {
  if(doc.querySelector('[data-session-notebook-style]'))return;
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=live-notes-1',import.meta.url);
+ css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=analysis-1',import.meta.url);
  css.dataset.sessionNotebookStyle='';doc.head.append(css);
 }
 
@@ -15,7 +15,7 @@ export async function sessionNotebookReady(win,endpoint) {
   body:JSON.stringify({action:'sessionNotebookStatus'}),signal:win.AbortSignal?.timeout(8000)
  });
  const data=await result.json();
- return result.ok&&data.ok===true&&data.version===2;
+ return result.ok&&data.ok===true?{notes:data.version===2,analysis:data.analysisVersion===1}:null;
 }
 
 export function openPortalSessionNotebook(doc,{clientId,sessionId='',role}) {

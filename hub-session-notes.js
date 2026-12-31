@@ -1,3 +1,5 @@
+import {openLearnerAnalysis} from './session-analysis.js?v=analysis-1';
+import {mountEnrolledDashboard} from './hub-enrolled-dashboard.js?v=analysis-1';
 import {loadNotebookStyle,openPortalSessionNotebook,sessionNotebookReady} from './session-notebook-portal.js?v=live-notes-2';
 import {notebookElement,noteColor,noteColorChoice} from './session-notebook.js';
 
@@ -18,22 +20,30 @@ export function initializeHubSessionNotes(doc,host,accountBar,endpoint) {
  outside.hidden=true;
  accountBar.after(outside);
 
- let readiness, cardObserver;
- function mountCard() {
+ let readiness, cardObserver, removeDashboard;
+ function mountCards(capabilities) {
   const list=host.querySelector('[data-card-group="enrolled"] .hub-card-group-list');
   if(!list)return false;
   const button=el('button','Session Notes','sn-hub-card');
   button.type='button';button.setAttribute('aria-haspopup','dialog');
   button.append(el('small','Follow your lesson live and revisit your notes.'));
   button.onclick=()=>openPortalSessionNotebook(doc,{role:'learner'});
-  list.append(button);
+  if(capabilities.notes)list.append(button);
+  if(capabilities.analysis){
+   const analysis=el('button','Analysis','sn-hub-card');analysis.type='button';
+   analysis.setAttribute('aria-haspopup','dialog');
+   analysis.append(el('small','My Language Profile, goals and progress.'));
+   analysis.onclick=()=>void openLearnerAnalysis(doc);
+   list.append(analysis);
+  }
   cardObserver?.disconnect();
   return true;
  }
 
  function render(profile,user) {
   cardObserver?.disconnect();
-  host.querySelector('.sn-hub-card')?.remove();
+  removeDashboard?.();
+  host.querySelectorAll('.sn-hub-card').forEach(card=>card.remove());
   outside.replaceChildren();outside.hidden=!profile||!user?.uid;
   if(outside.hidden)return;
   loadNotebookStyle(doc);
@@ -65,12 +75,13 @@ export function initializeHubSessionNotes(doc,host,accountBar,endpoint) {
   sticky.append(el('strong','My sticky note'),field,colors.label,status);outside.append(sticky);
 
   if(profile.role!=='enrolled')return;
+  removeDashboard=mountEnrolledDashboard(doc,host,outside,user);
   const renderToken=quote;
-  readiness||=sessionNotebookReady(win,endpoint).catch(()=>false);
+  readiness||=sessionNotebookReady(win,endpoint).catch(()=>null);
   void readiness.then(ready=>{
-   if(!ready){readiness=null;return;}
-   if(!outside.contains(renderToken)||mountCard())return;
-   cardObserver=new win.MutationObserver(()=>mountCard());
+   if(!ready?.notes&&!ready?.analysis){readiness=null;return;}
+   if(!outside.contains(renderToken)||mountCards(ready))return;
+   cardObserver=new win.MutationObserver(()=>mountCards(ready));
    cardObserver.observe(host,{childList:true,subtree:true});
   });
  }

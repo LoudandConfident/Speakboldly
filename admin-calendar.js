@@ -1,6 +1,6 @@
 import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-3';
 import {beginActionProgress} from './action-progress.js';
-import {isSessionNotesStorageEvent,sessionNotesSent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
+import {isSessionNotesStorageEvent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
 import {openClientReportTab} from './report-tabs.js?v=calendar-notes-1';
 import {sessionConfirmationFingerprint} from './teaching-metrics.js?v=41';
 import {createCalendarLoader} from './calendar-loader.js?v=calendar-sync-114';
@@ -181,45 +181,26 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   const bytes=new Uint8Array(await win.crypto.subtle.digest('SHA-256',details));
   return (item.newRound?'round-':'free-')+Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
  }
- let notebookReadiness;
  function appendAppointment(cell,button,item,name){
   const row=doc.createElement('div');row.className='calendar-appointment';row.append(button);
   const client=getClients().find(c=>c.id===item.clientId);const details=doc.createElement('span');details.className='calendar-appointment-course';details.textContent=[item.program===FREE_SESSION?FREE_SESSION:item.course||item.program||client?.program,item.level?'Level '+item.level:'',(item.duration||defaultSessionDuration(item.program))+' min',sessionRoundLabel(clientSessionProgress(client,sessions,{appointment:item}))].filter(Boolean).join(' · ');row.append(details);
   if(client&&Number.isInteger(Number(item.number))&&Number(item.number)>0){
-   const notes=doc.createElement('button');
-   notes.type='button';notes.className='button light small calendar-notes';
-   notes.disabled=sessionNotesSent(doc.defaultView,item);
-   notes.textContent=notes.disabled?'Session notes sent':'Session notes';
-   notes.setAttribute('aria-label',notes.textContent+' for '+name+', '+appointmentLabel(item));
-   if(notes.disabled)notes.style.opacity='.55';
-   notes.onclick=()=>{
-    if(!isUnlocked()||sessionNotesSent(doc.defaultView,item))return;
+   const sessionButton=doc.createElement('button');
+   sessionButton.type='button';sessionButton.className='button light small calendar-notes';
+   sessionButton.textContent='Session';
+   sessionButton.setAttribute('aria-label','Session for '+name+', '+appointmentLabel(item));
+   const note=doc.createElement('span');note.setAttribute('role','status');note.hidden=true;
+   sessionButton.onclick=async()=>{
+    if(!isUnlocked())return;
     try{
-     const endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
-     openClientReportTab(doc.defaultView,'notes',client,endpoint,item);
-    }catch(error){
-     notesStatus.hidden=false;notesStatus.textContent=error.message;
-    }
-   };
-   const notesStatus=doc.createElement('span');notesStatus.hidden=true;notesStatus.setAttribute('role','status');
-   row.append(notes,notesStatus);
-   if(item.id){
-    const shared=doc.createElement('button');
-    shared.type='button';shared.className='button light small';shared.textContent='Live lesson notes';
-    shared.setAttribute('aria-label','Live lesson notes for '+name+', '+appointmentLabel(item));
-    shared.onclick=async()=>{
+     const {openInstructorSession}=await import('./session-analysis.js?v=analysis-1');
      if(!isUnlocked())return;
-     try{const {openPortalSessionNotebook}=await import('./session-notebook-portal.js?v=live-notes-2');
-      if(isUnlocked())openPortalSessionNotebook(doc,{role:'coach',clientId:client.id,sessionId:item.id});
-     }catch(error){notesStatus.hidden=false;notesStatus.textContent=error.message;}
-    };
-    shared.hidden=true;
-    if(clientSheetConnected()){
-     if(!notebookReadiness)notebookReadiness=sheetLibraryRequest('sessionNotebookStatus',{}).then(result=>result.version===2).catch(()=>false);
-     void notebookReadiness.then(ready=>{shared.hidden=!ready;if(!ready)notebookReadiness=null;});
-    }
-    row.append(shared);
-   }
+     const endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
+     await openInstructorSession(doc,{client,appointment:item,appointments:sessions,
+      openDocument:record=>openClientReportTab(doc.defaultView,'notes',client,endpoint,record)});
+    }catch(error){note.hidden=false;note.textContent=error.message;}
+   };
+   row.append(sessionButton,note);
   }
   if(item.id&&client){const send=doc.createElement('button');send.type='button';send.className='button light small calendar-send-confirmation';send.textContent='Send confirmation';send.setAttribute('aria-label','Send confirmation to '+name+' for '+appointmentLabel(item).toLowerCase()+' on '+item.date);const local=confirmationState.get(item.id),persisted=item.confirmation||(item.reminderStatus==='sent'?{status:'sent'}:null),changed=invalidations[item.id],stale=changed&&changed.signature===sessionConfirmationFingerprint(item)&&!(Date.parse(persisted?.sentAt||'')>changed.changedAt);let sent=stale?{status:'not_sent',message:'Not sent · appointment changed',checkedAt:Date.now()}:persisted&&(!local||Number(persisted.checkedAt)>Number(local.checkedAt||0))?persisted:local;if(sent?.status==='needs_update')sent={...sent,status:'not_sent',message:'Not sent · appointment changed'};if(sent)confirmationState.set(item.id,sent);send.disabled=!clientSheetConnected()||!item.time||item.date<cairoToday()||['sent','sending','delivery_unknown'].includes(sent?.status);if(sent?.status==='sent')send.textContent='Confirmation sent';const note=doc.createElement('span');note.className='calendar-confirmation-status';note.setAttribute('role','status');if(!sent)send.textContent='Send confirmation';note.textContent=sent?.status==='sent'?'Sent to '+(sent.recipient||client.email)+(sent.sentAt?' · '+new Date(sent.sentAt).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}):''):sent?.message||'Not sent';send.onclick=async()=>{if(!isUnlocked()||confirmationState.get(item.id)?.status==='sending')return;send.disabled=true;let finishProgress=()=>{};try{const approved=await confirmClientEmail(doc,'Send '+(item.program===FREE_SESSION?'free-session':'class')+' confirmation to '+client.name+' ('+client.email+')?',{details:{Program:item.course||item.program||client.program||'Session',Appointment:item.program||'Session',Level:item.level||client.level,...(item.program===FREE_SESSION?{}:{Session:item.number}),Date:item.date,Time:bookingClock(item.time)+' · Cairo',Duration:SESSION_DURATION_LABEL}});if(!approved||!isUnlocked())return;const requestId=confirmationState.get(item.id)?.requestId||await confirmationRequestId(item);confirmationState.set(item.id,{requestId,status:'sending',checkedAt:Date.now()});note.textContent='Sending confirmation…';finishProgress=beginActionProgress(doc,'Sending the confirmation…');const result=await sheetLibraryRequest('sendClientEmail',{clientId:client.id,kind:'confirmation',requestId,sessionId:item.id,calendarSession:true});if(!isUnlocked())return;if(result.status!=='sent')throw new Error('Delivery is not confirmed. Check Sent Mail before retrying.');delete invalidations[item.id];persistInvalidations();item.confirmation={status:'sent',recipient:result.recipient,sentAt:result.sentAt||new Date().toISOString(),checkedAt:Date.now()};const message='Sent to '+result.recipient;confirmationState.set(item.id,{requestId,status:'sent',message,recipient:result.recipient,sentAt:result.sentAt||new Date().toISOString(),checkedAt:Date.now()});note.textContent=message;send.textContent='Confirmation sent';finishProgress();if(result.status==='sent')showSubmissionSuccess(doc,{message:'Confirmation sent',isCurrent:isUnlocked,onReturn:()=>{if(dayDialog.open)dayDialog.close();}});}catch(error){const previous=confirmationState.get(item.id)||{};confirmationState.set(item.id,{...previous,status:/uncertain|already being sent|check Sent Mail/i.test(error.message)?'delivery_unknown':'error',message:error.message,checkedAt:Date.now()});note.textContent=error.message;}finally{finishProgress();send.disabled=['sent','sending','delivery_unknown'].includes(confirmationState.get(item.id)?.status);}};const actions=doc.createElement('details');actions.className='calendar-session-more';const label=doc.createElement('summary');label.textContent='Confirmation';label.setAttribute('aria-label','Confirmation options for '+name+' · '+appointmentLabel(item));actions.append(label,send);row.append(note,actions);}
  
