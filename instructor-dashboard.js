@@ -1,6 +1,6 @@
 import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=round-continuity-3';
 import {initializeRoundFinance} from './instructor-round-finance.js?v=round-continuity-3';
-import {cairoToday} from './admin-calendar.js?v=session-analysis-1';
+import {cairoToday} from './admin-calendar.js?v=session-analysis-2';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
 import {initializeInstructorExpenses} from './instructor-expenses.js';

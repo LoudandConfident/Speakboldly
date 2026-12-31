@@ -1,4 +1,4 @@
-import {learnerSessionRequest} from './session-analysis.js?v=analysis-1';
+import {learnerSessionRequest} from './session-analysis.js?v=analysis-2';
 import {notebookElement} from './session-notebook.js';
 import {portalMonth,cycleIndex} from './portal-content-cycle.js';
 import {MONTHLY_NOVELS,MONTHLY_NOVEL_START} from './novels-catalog.js';
@@ -18,7 +18,7 @@ export function mountEnrolledDashboard(doc,host,after,user){
  const dashboard=el('section','','sb-enrolled-dashboard');
  dashboard.setAttribute('aria-label','Your enrolled learner dashboard');after.after(dashboard);
  let online=false,settings={revision:0,tasks:[],words:[],days:[]},queue=Promise.resolve(),removed=false;
- let appointments=[],firstDate='',homework=null,mode='week',anchor=date(dateText.format(new Date())),selected=key(anchor);
+ let appointments=[],targets=[],firstDate='',homework=null,mode='week',anchor=date(dateText.format(new Date())),selected=key(anchor);
  const localPrefix='sb-hub-task-v1:'+user.uid+':daily:';
  const dailyKeys=()=>{
   try{return Object.keys(win.localStorage).filter(k=>k.startsWith(localPrefix)&&win.localStorage.getItem(k)==='1').map(k=>k.slice(localPrefix.length));}
@@ -90,7 +90,16 @@ export function mountEnrolledDashboard(doc,host,after,user){
  }
  function renderTodo(){
   todo.replaceChildren();todo.append(el('h3','My to-do list'));
-  for(const task of settings.tasks){
+  if(targets.length)todo.append(el('p','Practice from your coach'));
+  for(const target of targets){
+   const label=el('label','','sb-task-row'),check=el('input');
+   check.type='checkbox';check.checked=settings.tasks.some(task=>task.id===target.id&&task.done);
+   check.onchange=()=>save(current=>({...current,tasks:[...current.tasks.filter(task=>task.id!==target.id),
+    {id:target.id,label:target.label.slice(0,180),done:check.checked}]}));
+   label.append(check,doc.createTextNode(target.label+(target.review?' · Review '+target.review:'')));todo.append(label);
+  }
+  if(targets.length)todo.append(el('p','My tasks'));
+  for(const task of settings.tasks.filter(task=>!task.id.startsWith('coach-'))){
    const line=el('div','','sb-task-row'),label=el('label'),check=el('input');check.type='checkbox';check.checked=task.done;
    check.onchange=()=>save(current=>({...current,tasks:current.tasks.map(item=>item.id===task.id?{...item,done:check.checked}:item)}));
    label.append(check,doc.createTextNode(task.label));
@@ -133,7 +142,7 @@ export function mountEnrolledDashboard(doc,host,after,user){
  doc.addEventListener('sb-learning-mission-complete',challenge);
  void learnerSessionRequest(doc,'Dashboard').then(result=>{
   if(removed)return;
-  online=true;appointments=result.sessions;firstDate=result.firstDate;homework=result.homework;
+  online=true;appointments=result.sessions;targets=result.targets||[];firstDate=result.firstDate;homework=result.homework;
   const onlineSettings=result.settings,tasks=new Map([...settings.tasks,...onlineSettings.tasks].map(task=>[task.id,task]));
   const combined={...onlineSettings,tasks:[...tasks.values()],words:[...new Set([...settings.words,...onlineSettings.words])],
    days:[...new Set([...settings.days,...onlineSettings.days,...dailyKeys()])]};

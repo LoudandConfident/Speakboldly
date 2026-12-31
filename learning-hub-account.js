@@ -1,4 +1,4 @@
-import {initializeHubSessionNotes} from './hub-session-notes.js?v=session-analysis-1';
+import {initializeHubSessionNotes} from './hub-session-notes.js?v=session-analysis-2';
 import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';

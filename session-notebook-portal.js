@@ -5,7 +5,7 @@ import {hubAccountSession} from './hub-account-session.js';
 export function loadNotebookStyle(doc) {
  if(doc.querySelector('[data-session-notebook-style]'))return;
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=analysis-1',import.meta.url);
+ css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=analysis-2',import.meta.url);
  css.dataset.sessionNotebookStyle='';doc.head.append(css);
 }
 

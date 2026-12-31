@@ -263,5 +263,9 @@ function sbSessionLearnerDashboard_(book,clientId,email,sessions,data){
   const homework=submitted?new Set(submissions.filter(row=>String(row[3]).replace(/^'/,'').trim().toLowerCase()===email&&
     row[4]==='assignment'&&row[9]==='sent').map(row=>String(row[0]))).size:null;
   const firstDate=sessions.filter(session=>session.date<=today&&!['Assessment','Trial session','Free session'].includes(session.program)).at(-1)?.date||'';
-  return {ok:true,settings,firstDate,homework,sessions:sessions.map(({id,date,time,number})=>({id,date,time,number}))};
+  const targets=sbSessionDiagnosisEntries_(book,clientId,sessions).banks.targets
+    .filter(item=>['Active','Improving'].includes(item.status)).slice(0,3)
+    .map(item=>({id:'coach-'+String(sbExamHash(item.skill+'|'+item.outcome)).replace(/[^A-Za-z0-9]/g,'').slice(0,40),
+      label:item.outcome,review:item.review}));
+  return {ok:true,settings,firstDate,homework,targets,sessions:sessions.map(({id,date,time,number})=>({id,date,time,number}))};
 }

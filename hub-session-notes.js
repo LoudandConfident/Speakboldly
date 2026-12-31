@@ -1,6 +1,6 @@
-import {openLearnerAnalysis} from './session-analysis.js?v=analysis-1';
-import {mountEnrolledDashboard} from './hub-enrolled-dashboard.js?v=analysis-1';
-import {loadNotebookStyle,openPortalSessionNotebook,sessionNotebookReady} from './session-notebook-portal.js?v=live-notes-2';
+import {openLearnerAnalysis} from './session-analysis.js?v=analysis-2';
+import {mountEnrolledDashboard} from './hub-enrolled-dashboard.js?v=analysis-2';
+import {loadNotebookStyle,openPortalSessionNotebook,sessionNotebookReady} from './session-notebook-portal.js?v=analysis-2';
 import {notebookElement,noteColor,noteColorChoice} from './session-notebook.js';
 
 const learningQuotes=[
@@ -44,7 +44,7 @@ export function initializeHubSessionNotes(doc,host,accountBar,endpoint) {
   cardObserver?.disconnect();
   removeDashboard?.();
   host.querySelectorAll('.sn-hub-card').forEach(card=>card.remove());
-  outside.replaceChildren();outside.hidden=!profile||!user?.uid;
+  outside.replaceChildren();outside.hidden=profile?.role!=='enrolled'||!user?.uid;
   if(outside.hidden)return;
   loadNotebookStyle(doc);
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -74,7 +74,6 @@ export function initializeHubSessionNotes(doc,host,accountBar,endpoint) {
   field.addEventListener('input',save);colors.select.addEventListener('change',save);
   sticky.append(el('strong','My sticky note'),field,colors.label,status);outside.append(sticky);
 
-  if(profile.role!=='enrolled')return;
   removeDashboard=mountEnrolledDashboard(doc,host,outside,user);
   const renderToken=quote;
   readiness||=sessionNotebookReady(win,endpoint).catch(()=>null);

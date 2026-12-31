@@ -1,6 +1,6 @@
 import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {hubAccountSession} from './hub-account-session.js';
-import {openPortalSessionNotebook,loadNotebookStyle} from './session-notebook-portal.js?v=live-notes-2';
+import {openPortalSessionNotebook,loadNotebookStyle} from './session-notebook-portal.js?v=analysis-2';
 
 const fields={
  strength:'What went well',priority:'What to work on',practice:'Next practice',example:'Example from the session',
@@ -22,7 +22,7 @@ function controls(doc){
   const node=el('button',copy,'sn-button');node.type='button';node.onclick=action;return node;
  }
  function input(label,control){
-  const wrapper=el('label',label,'sn-analysis-field');wrapper.append(control);return wrapper;
+  const wrapper=el('label',label,'sn-analysis-field');control.setAttribute('aria-label',label);wrapper.append(control);return wrapper;
  }
  function select(items){
   const node=el('select');for(const [value,label] of items)node.add(new doc.defaultView.Option(label,value));return node;
@@ -121,7 +121,7 @@ export async function openInstructorSession(doc,{client,appointment,appointments
    const result=await call('DiagnosisGet',{sessionId:selected});
    if(!alive||ticket!==epoch)return;
    status.textContent='';
-   buildDiagnosis(ui,panel,result,selected,async (data)=>{
+   buildDiagnosis(ui,panel,result.diagnosis,selected,async (data)=>{
     const saved=await call('DiagnosisSave',{sessionId:selected,...data});
     draftDirty=false;
     return saved.diagnosis;

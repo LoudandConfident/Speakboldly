@@ -9,7 +9,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=session-analysis-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=session-analysis-2';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
@@ -29,7 +29,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=session-analysis-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=session-analysis-2';
 import {CLIENT_LEVELS,validateClient,clientTotals,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-round-progress-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -232,7 +232,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(action==='bookRound'){authorization.close();calendar.openNewRound(client.id);return;}
   if(action==='session'){
    try{
-    const {openInstructorSession}=await import('./session-analysis.js?v=analysis-1');
+    const {openInstructorSession}=await import('./session-analysis.js?v=analysis-2');
     if(!unlocked||authorizationClientId!==client.id)return;
     authorization.close();
     const endpoint=root.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;

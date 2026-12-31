@@ -193,7 +193,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    sessionButton.onclick=async()=>{
     if(!isUnlocked())return;
     try{
-     const {openInstructorSession}=await import('./session-analysis.js?v=analysis-1');
+     const {openInstructorSession}=await import('./session-analysis.js?v=analysis-2');
      if(!isUnlocked())return;
      const endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
      await openInstructorSession(doc,{client,appointment:item,appointments:sessions,
