@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
+import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js';
 
 const client={id:'fixture',level:'1',packageSessions:12};
 const booking=(day,number,extra={})=>({
@@ -36,5 +36,21 @@ test('the appointment uses its saved number after the client moves up a level',(
  const program='General English';
  const appointment=booking('10',9,{program});
  const promoted={...client,program,level:'2',enrollmentHistory:[{level:'1',closedAt:'2026-12-11T00:00:00Z'}]};
- assert.deepEqual(clientSessionProgress(promoted,[appointment],{appointment}),{target:12,completed:9,remaining:3});
+ assert.deepEqual(clientSessionProgress(promoted,[appointment],{appointment}),{target:12,completed:9,booked:9,remaining:3,reenrollments:0});
+});
+
+test('a level change in the middle of the same package leaves the next spot at ten',()=>{
+ const program='General English';
+ const promoted={...client,program,level:'2',enrollmentHistory:[{level:'1',reason:'advanced',closedAt:'2026-12-10T08:00:00Z'}]};
+ const lessons=[booking('01',1,{program}),booking('10',9,{program})];
+ const visible=clientSessionProgress(promoted,lessons,{now:asOf('10','15:30')});
+ assert.equal(sessionRoundLabel(visible),'9/12 sessions · First enrolment');
+ assert.equal(visible.remaining,3);
+ assert.equal(nextPackageAppointment(promoted,lessons,{program,date:'2026-12-11'}).number,10);
+ const next=booking('11',10,{program,level:'2'});
+ assert.equal(nextPackageAppointment(promoted,[...lessons,next],{program,date:'2026-12-12'}).number,11);
+ const switched=booking('20',1,{program,level:'2',newRound:true});
+ const newRound=nextPackageAppointment({...promoted,active:false},[...lessons,switched],{program,date:'2026-12-21'});
+ assert.equal(newRound.number,2);
+ assert.match(sessionRoundLabel(newRound,newRound.number),/Re-enrolled 1st time/);
 });

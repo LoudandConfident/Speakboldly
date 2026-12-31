@@ -1,4 +1,4 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=client-round-progress-1';
+import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-1';
 import {beginActionProgress} from './action-progress.js';
 import {isSessionNotesStorageEvent,sessionNotesSent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
 import {openClientReportTab} from './report-tabs.js?v=calendar-notes-1';
@@ -78,7 +78,31 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  newRound.addEventListener('change',()=>{if(newRound.checked)freeSession.checked=false;updateType();});
  function isFreeAppointment(){return freeSession.checked||editingSession?.program===FREE_SESSION;}
  function selectedProgram(){return editingSession?.program===FREE_SESSION?editingSession.course:editingSession?.program==='Trial session'?'Trial session':type.value==='assessment'?'Assessment':program.value;}
- function suggestNumber(){if(isFreeAppointment())return;const value=selectedProgram();if(!chooser.value||!value)return;if(newRound.checked||editingSession?.newRound){form.elements.number.value=1;return;}const client=getClients().find(c=>c.id===chooser.value),history=client?.enrollmentHistory||[];form.elements.number.value=nextSessionNumber(sessions,chooser.value,value,level.value,history.some(h=>h.reason==='advanced'||String(h.id).startsWith('advanced-')),{date:form.elements.date.value,history});}
+ const numberHint=doc.createElement('p');numberHint.className='demo-note calendar-round-progress';
+ numberHint.hidden=true;numberHint.setAttribute('aria-live','polite');numberLabel.after(numberHint);
+ function updateNumberHint(){
+  numberHint.hidden=true;
+  const client=getClients().find(item=>item.id===chooser.value),value=selectedProgram();
+  if(!client||!value||isFreeAppointment())return;
+  const plan=nextPackageAppointment(client,sessions,{program:value,date:form.elements.date.value,time:form.elements.time.value});
+  if(!plan)return;
+  const number=Number(numberInput.value);
+  if(!Number.isInteger(number)||number<1)return;
+  numberHint.hidden=false;
+  numberHint.textContent=number>plan.target?'Round complete · book Session 1 of the new round.':
+   sessionRoundLabel({...plan,reenrollments:plan.reenrollments+(newRound.checked&&plan.number>1?1:0)},number);
+ }
+ function suggestNumber(){
+  if(isFreeAppointment()||!chooser.value||!selectedProgram()){updateNumberHint();return;}
+  if(editingSession){updateNumberHint();return;}
+  const client=getClients().find(item=>item.id===chooser.value),value=selectedProgram(),history=client?.enrollmentHistory||[];
+  const next=nextPackageAppointment(client,sessions,{program:value,date:form.elements.date.value,time:form.elements.time.value});
+  numberInput.value=newRound.checked?1:(next?.number??nextSessionNumber(sessions,chooser.value,value,level.value,
+   history.some(h=>h.reason==='advanced'||String(h.id).startsWith('advanced-')),{date:form.elements.date.value,history}));
+  updateNumberHint();
+ }
+ numberInput.addEventListener('input',updateNumberHint);
+
 
  function updateType(preferredProgram=program.value){
   const hasProgram=type.value!=='assessment',workshop=type.value==='workshop';
@@ -103,7 +127,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  viewport.className='calendar-viewport';viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Monthly calendar. Open a day to see all appointments and available slots.');
  hint.className='calendar-scroll-hint';hint.textContent='Choose a day to manage appointments or send a confirmation.';
  const availabilityNote=doc.createElement('p');availabilityNote.className='calendar-availability-note';availabilityNote.textContent='Dimmed days are closed to new bookings. Existing appointments stay saved.';grid.parentNode.insertBefore(availabilityNote,weekdays||grid);grid.parentNode.insertBefore(hint,weekdays||grid);grid.parentNode.insertBefore(viewport,weekdays||grid);if(weekdays)viewport.append(weekdays);viewport.append(grid);
- function populateClients(){const previous=chooser.value;chooser.replaceChildren();const placeholder=doc.createElement('option');placeholder.value='';placeholder.textContent='Choose a client';chooser.append(placeholder);for(const client of getClients().filter(c=>c.active!==false)){const option=doc.createElement('option');option.value=client.id;option.textContent=client.name+' — '+client.level;chooser.append(option);}chooser.value=previous;root.querySelector('.calendar-no-clients').hidden=getClients().length>0;}
+ function populateClients(includeInactive=''){const previous=includeInactive||chooser.value;chooser.replaceChildren();const placeholder=doc.createElement('option');placeholder.value='';placeholder.textContent='Choose a client';chooser.append(placeholder);for(const client of getClients().filter(c=>c.active!==false||c.id===includeInactive)){const option=doc.createElement('option');option.value=client.id;option.textContent=client.name+' — '+client.level+(client.active===false?' · Inactive':'');chooser.append(option);}chooser.value=previous;root.querySelector('.calendar-no-clients').hidden=getClients().length>0;}
  let blockedDates=new Set(),availabilityReady=false,availabilitySaving=false,sharedSlots={},slotRevisions={};const slotEditor=initializeCalendarSlotEditor(doc,isUnlocked,()=>load(true));
  let editingSession=null;
  const editHelp=doc.createElement('p');editHelp.className='demo-note';editHelp.hidden=true;editHelp.setAttribute('role','status');form.querySelector('[type=submit]').before(editHelp);
@@ -159,7 +183,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
  }
  function appendAppointment(cell,button,item,name){
   const row=doc.createElement('div');row.className='calendar-appointment';row.append(button);
-  const client=getClients().find(c=>c.id===item.clientId);const details=doc.createElement('span');details.className='calendar-appointment-course';details.textContent=[item.program===FREE_SESSION?FREE_SESSION:item.course||item.program||client?.program,item.level?'Level '+item.level:'',(item.duration||defaultSessionDuration(item.program))+' min'].filter(Boolean).join(' · ');row.append(details);
+  const client=getClients().find(c=>c.id===item.clientId);const details=doc.createElement('span');details.className='calendar-appointment-course';details.textContent=[item.program===FREE_SESSION?FREE_SESSION:item.course||item.program||client?.program,item.level?'Level '+item.level:'',(item.duration||defaultSessionDuration(item.program))+' min',sessionRoundLabel(clientSessionProgress(client,sessions,{appointment:item}))].filter(Boolean).join(' · ');row.append(details);
   if(client&&Number.isInteger(Number(item.number))&&Number(item.number)>0){
    const notes=doc.createElement('button');
    notes.type='button';notes.className='button light small calendar-notes';
@@ -200,7 +224,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   const today=cairoToday();
   const roundLabelFor=(client,item)=>{
    const progress=clientSessionProgress(client,sessions,{today,appointment:item});
-   return progress?' · '+sessionProgressLabel(progress):'';
+   return progress?' · '+sessionRoundLabel(progress)+' · '+sessionProgressLabel(progress):'';
   };
   for(const date of dates){const day=Number(date.slice(-2));
    const agenda=doc.createElement('div');agenda.className='instructor-day-agenda';const cell=doc.createElement('div');cell.className='calendar-day';cell.dataset.date=date;if(selected===date)cell.classList.add('calendar-selected');const blocked=isClosed(date);if(blocked)cell.classList.add('calendar-day-blocked');
@@ -285,8 +309,11 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    const grantFreeSession=!editingSession&&input.freeSession==='on';
    const startNewRound=!editingSession&&input.newRound==='on';
    if(startNewRound&&grantFreeSession)throw Error('Choose one session email option.');
+   if(!editingSession&&client.active===false&&!startNewRound)throw Error('Book the first session of a new round or reactivate this client.');
    const sendOnSave=grantFreeSession||startNewRound;
    const appointmentProgram=editingSession?.program===FREE_SESSION?FREE_SESSION:editingSession?.program==='Trial session'?'Trial session':calendarProgramForType(input.appointmentType,input.program);
+   const packagePlan=nextPackageAppointment(client,sessions,{program:appointmentProgram,date:input.date,time:input.time});
+   if(!editingSession&&!grantFreeSession&&!startNewRound&&packagePlan&&Number(input.number)>packagePlan.target)throw Error('This round is complete. Book Session 1 of the new round.');
    // The sheet uses a positive reference for every appointment. Free references are separate from paid round numbers.
    const priorFree=grantFreeSession?sessions.find(item=>item.clientId===client.id&&item.program===FREE_SESSION&&item.date===input.date&&item.time===input.time&&item.reminderStatus!=='cancelled'):null;
    if(priorFree&&(priorFree.course!==appointmentProgram||String(priorFree.level)!==input.level))throw Error('A free session is already saved for this client at this time. Edit that appointment first to change its details.');
@@ -339,11 +366,11 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   if(!legacyMigrated)void migrateBrowserSessions();
  }
  function openNewRound(clientId){
-  const client=getClients().find(item=>item.id===clientId&&item.active!==false);
+  const client=getClients().find(item=>item.id===clientId);
   if(!isUnlocked()||!clientSheetConnected()||!client)return false;
   const dialog=root.querySelector('#calendar-session-dialog');
   if(dialog.open)return false;
-  resetSessionEdit();populateClients();
+  resetSessionEdit();populateClients(clientId);
   form.elements.date.value=cairoToday();
   form.elements.time.value='';timeManuallyEdited=false;
   chooser.value=clientId;

@@ -127,3 +127,11 @@
 .instructor-month-table .sb-round-appointment:focus-visible {outline:2px solid #285842;outline-offset:-2px}
 .sb-round-finance-tip {position:fixed;z-index:1000;pointer-events:none;width:min(240px,calc(100vw - 16px));padding:10px 12px;border-radius:12px;background:#193c32;color:#fff;font-size:13px;box-shadow:0 4px 16px #193c3244}
 .sb-round-finance-tip strong,.sb-round-finance-tip span {display:block;color:inherit}
+
+.instructor-month-table .sb-round-appointment:has(.calendar-session-count){display:flex;align-items:baseline;justify-content:space-between;gap:3px}
+.calendar-client-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.calendar-session-count{flex:none;font-size:.76em;font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ .instructor-month-table .sb-round-appointment:has(.calendar-session-count){display:grid;gap:1px}
+ .calendar-session-count{line-height:1.05}
+}

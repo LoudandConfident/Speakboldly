@@ -1,6 +1,6 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=client-round-progress-1';
-import {initializeRoundFinance} from './instructor-round-finance.js?v=client-round-progress-1';
-import {cairoToday} from './admin-calendar.js?v=client-round-progress-1';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=round-continuity-1';
+import {initializeRoundFinance} from './instructor-round-finance.js?v=round-continuity-1';
+import {cairoToday} from './admin-calendar.js?v=round-continuity-1';
 import {clockText12} from './platform-time.js';
 import {loadFrenchDay} from './french-practice.js?v=fr-365-v2';
 import {initializeInstructorExpenses} from './instructor-expenses.js';
@@ -50,7 +50,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  const win=doc.defaultView;
  const fetcher=win.fetch.bind(win);
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=round-ledger-2',import.meta.url).href;
+ css.rel='stylesheet';css.href=new URL('./instructor-dashboard.css?v=round-continuity-1',import.meta.url).href;
  doc.head.append(css);
  const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(label,action,cls='button light small')=>{
@@ -145,7 +145,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   const offset=first.getUTCDay(),count=new Date(Date.UTC(year,number,0)).getUTCDate();
   title.textContent=monthTitle.format(first);
   thisMonth.disabled=month===today.slice(0,7);
-  const appointments=new Map();
+  const appointments=new Map(),clientsById=new Map(getClients().map(client=>[client.id,client]));
   for(const item of scheduled(date=>date.startsWith(month+'-'))){
    if(!appointments.has(item.date))appointments.set(item.date,[]);
    appointments.get(item.date).push(item);
@@ -169,6 +169,12 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
     const names=el('ul');
     for(const item of items){
      const entry=el('li'),appointment=button(item.clientName,()=>{},'sb-round-appointment');
+     const client=clientsById.get(item.clientId);
+     const progress=clientSessionProgress(client,sessions,{today,appointment:item});
+     if(progress){
+      appointment.replaceChildren(el('span',item.clientName,'calendar-client-name'),el('small',progress.booked+'/'+progress.target,'calendar-session-count'));
+      appointment.setAttribute('aria-label',item.clientName+' · '+progress.booked+'/'+progress.target+' sessions');
+     }
      colorClient(entry,item);entry.append(appointment);names.append(entry);
      roundFinance.bindAppointment(appointment,item);
     }

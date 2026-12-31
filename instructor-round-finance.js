@@ -1,4 +1,4 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=client-round-progress-1';
+import {clientSessionProgress,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-1';
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';
@@ -145,7 +145,7 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
    const progress=clientSessionProgress(client,getSessions(),{today:today(),appointment:item});
    const session=item.program==='Free session'?'Free session':progress?'Session '+item.number+' of '+progress.target:'Session '+item.number;
    tip.replaceChildren(el('strong',item.clientName+' · '+session));
-   if(progress)tip.append(el('span',sessionProgressLabel(progress)));
+   if(progress)tip.append(el('span',sessionRoundLabel(progress)+' · '+sessionProgressLabel(progress)));
    tip.hidden=false;
    const box=button.getBoundingClientRect();
    tip.style.left=Math.max(8,Math.min(box.left,win.innerWidth-tip.offsetWidth-8))+'px';
