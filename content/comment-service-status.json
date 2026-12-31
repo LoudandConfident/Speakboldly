@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-31T19:49:50.866Z",
+  "checkedAt": "2026-12-31T20:33:25.649Z",
   "comments": {
     "reachable": false,
     "ready": false,
@@ -14,6 +14,6 @@
   "practiceDrive": {
     "reachable": false,
     "ready": false,
-    "error": "HTTP 200; Error; 1 seconds"
+    "error": "HTTP 200; Error; 2 seconds"
   }
 }
