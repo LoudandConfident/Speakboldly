@@ -1,5 +1,5 @@
 import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=oral40-1';
-import {clientSessionProgress,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-1';
+import {clientSessionProgress,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-2';
 import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
 import {SESSION_DURATION_LABEL} from './session-programs.js?v=60-minute-sessions-1';
@@ -9,7 +9,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=round-continuity-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=round-continuity-2';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
@@ -19,7 +19,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=round-continuity-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=round-continuity-2';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
@@ -29,7 +29,7 @@ import {initializePortalSwitches} from './portal-switches.js?v=retire-instructor
 import {initializeTeacherDocuments} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,syncClientToSheet,loadClientsFromSheet,mergeSheetClients,sendSheetClientEmail,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,savePrivateClient,uploadPrivateFile,request} from './exam-api.js';
-import {initializeAdminCalendar} from './admin-calendar.js?v=round-continuity-1';
+import {initializeAdminCalendar} from './admin-calendar.js?v=round-continuity-2';
 import {CLIENT_LEVELS,validateClient,clientTotals,removeBrowserClient,validateClientAmountPaid} from './admin-clients.js?v=client-round-progress-1';
 import {PORTAL_SECTIONS,filePermission} from './portal-access.js?v=custom-domain-1';
 import {loadPortalMaterials} from './portal-materials.js?v=custom-domain-1';
@@ -65,6 +65,10 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
  }
  packageLabel.append(packageChooser);
  programLabel.after(packageLabel);
+ const packageProgress=doc.createElement('p');
+ packageProgress.className='demo-note admin-package-progress';
+ packageProgress.hidden=true;
+ packageLabel.after(packageProgress);
  initializeInterpretAdmin(doc,dashboard,()=>unlocked,sheetLibraryRequest);
  const overviewPanel=root.querySelector('#admin-overview');
  let bookLibrary=overviewPanel.querySelector('#instructor-student-books');
@@ -410,10 +414,14 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   clients=[];try{const data=JSON.parse(doc.defaultView.localStorage.getItem(STORAGE_KEY)||'[]');if(!Array.isArray(data))throw new Error();for(const entry of cleanupRequestedPortalClients(data,doc.defaultView.localStorage)){try{if(typeof entry.id!=='string'||clients.some(c=>c.id===entry.id))continue;clients.push({id:entry.id,...validateClient(entry,clients,null,{allowLegacy:true})});}catch{}}}catch{status.textContent='Stored client data could not be read. New entries will stay in this visit until storage works.';}
  }
  function save(){try{doc.defaultView.localStorage.setItem(STORAGE_KEY,JSON.stringify(clients));return true;}catch{return false;}}
- function clearForm(){editingId=null;isAdvancing=false;advance.hidden=true;newRoundButton.hidden=true;pendingClientId=null;programChooser.querySelector('[data-legacy-program]')?.remove();form.reset();root.querySelector('#save-admin-client').textContent='Add client';root.querySelector('#cancel-admin-edit').hidden=true;renderAccess();}
+ function clearForm(){editingId=null;isAdvancing=false;packageProgress.hidden=true;advance.hidden=true;newRoundButton.hidden=true;pendingClientId=null;programChooser.querySelector('[data-legacy-program]')?.remove();form.reset();root.querySelector('#save-admin-client').textContent='Add client';root.querySelector('#cancel-admin-edit').hidden=true;renderAccess();}
  function render(ready=!clientSheetConnected()){updateClientsToggle();
   const target=root.querySelector('#upload-client');if(target){const selected=target.value;target.replaceChildren();const all=doc.createElement('option');all.value='';all.textContent='Full library';target.append(all);for(const c of clients){const option=doc.createElement('option');option.value=c.id;option.textContent=c.name;target.append(option);}target.value=selected;}
   root.querySelector('#admin-total-clients').textContent=clientTotals(clients).clients;
+  const editedClient=clients.find(client=>client.id===editingId);
+  const currentPackage=calendarPackagesLoaded&&editedClient?clientSessionProgress(editedClient,taughtSessions):null;
+  packageProgress.textContent=sessionRoundLabel(currentPackage);
+  packageProgress.hidden=!currentPackage;
   const rows=doc.createDocumentFragment();root.querySelector('#admin-no-clients').hidden=clients.length>0;
   for(const client of clients){
    const row=doc.createElement('tr');
@@ -463,6 +471,8 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(program&&![...programChooser.options].some(option=>option.value===program)){
    const previousOption=new doc.defaultView.Option(program,program);previousOption.dataset.legacyProgram='';previousOption.hidden=true;programChooser.append(previousOption);
   }
+  const progress=calendarPackagesLoaded?clientSessionProgress(client,taughtSessions):null;
+  packageProgress.textContent=sessionRoundLabel(progress);packageProgress.hidden=!progress;
   programChooser.value=program;advance.hidden=false;newRoundButton.hidden=!clientSheetConnected()||!client.packageSessions;
   root.querySelector('#save-admin-client').textContent='Save changes';root.querySelector('#cancel-admin-edit').hidden=false;
   renderAccess(client.permissions);openClientPage();status.textContent='Editing '+client.name;

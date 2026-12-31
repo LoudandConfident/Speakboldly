@@ -1,4 +1,4 @@
-import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-1';
+import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-2';
 import {beginActionProgress} from './action-progress.js';
 import {isSessionNotesStorageEvent,sessionNotesSent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
 import {openClientReportTab} from './report-tabs.js?v=calendar-notes-1';
