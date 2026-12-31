@@ -1,4 +1,4 @@
-import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=january-7';
+import {speakBoldlyBrandForDate} from './seasonal-brand.js?v=new-year-27-1';
 import {spinRewardWheel,WHEEL_REWARDS} from './reward-wheel-offers.js?v=open-offers-1';
 
 export function initializeRewards(doc){

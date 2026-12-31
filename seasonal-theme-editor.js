@@ -1,6 +1,6 @@
 import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
-import {THEME_ARTS,DEFAULT_THEME_SETTINGS,DEFAULT_THEME_SCHEDULE,validateThemeSchedule,themeForDate,normalizeSeasonalSchedule} from './seasonal-theme-data.js?v=christmas-122';
-import {setSeasonalThemeSettings} from './seasonal-theme-settings.js?v=christmas-122';
+import {THEME_ARTS,DEFAULT_THEME_SETTINGS,DEFAULT_THEME_SCHEDULE,validateThemeSchedule,themeForDate,normalizeSeasonalSchedule} from './seasonal-theme-data.js?v=new-year-27-1';
+import {setSeasonalThemeSettings} from './seasonal-theme-settings.js?v=new-year-27-1';
 export function initializeSeasonalThemeEditor(doc,isUnlocked,request=sheetLibraryRequest){
  const host=doc.querySelector('#admin-dashboard');if(!host)return {lock(){}};
  const root=doc.createElement('details');root.className='admin-detail seasonal-theme-editor';root.id='homepage-seasonal-themes';

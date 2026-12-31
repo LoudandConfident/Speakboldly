@@ -78,13 +78,6 @@
   }
 }
 
-#admin-students-list .admin-email-cell {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .35rem;
-}
 #admin-students-list .admin-email-address {
   display: inline-block;
   max-width: 100%;
@@ -92,9 +85,6 @@
   overflow-wrap: anywhere;
   user-select: text;
   vertical-align: middle;
-}
-#admin-students-list .admin-copy-email {
-  flex: none;
 }
 #admin-students-list .admin-round-complete {
   background: #eef1eb;

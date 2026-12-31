@@ -1,6 +1,6 @@
 import {renderSeasonalFlourish} from './seasonal-flourish.js?v=christmas-119';
-import {themeForDate} from './seasonal-theme-data.js?v=christmas-122';
-import {seasonalThemeSettings,refreshSeasonalThemes} from './seasonal-theme-settings.js?v=christmas-122';
+import {themeForDate} from './seasonal-theme-data.js?v=new-year-27-1';
+import {seasonalThemeSettings,refreshSeasonalThemes} from './seasonal-theme-settings.js?v=new-year-27-1';
 export function createSeasonalSign(doc,theme){
  const decoration=doc.createElement('aside');decoration.className='monthly-home-theme';decoration.dataset.theme=theme.art;decoration.dataset.copyLength=theme.message.length>60?'long':theme.message.length>28?'medium':'short';decoration.setAttribute('aria-label',theme.label);
  decoration.innerHTML='<svg class="monthly-theme-art" viewBox="0 0 270 200" fill="none" aria-hidden="true"><path d="M58 0q-2 22 0 48M212 0q2 22 0 48" stroke="#a59470" stroke-width="1.4"/><path d="M24 40q111-9 222 0v135q-111 24-222 0Z" fill="#f8f4e7" stroke="#c0b18f" stroke-width=".8"/><path d="M33 48q103-7 204 0v121q-102 20-204 0Z" stroke="#d6c9ab" stroke-width=".65"/><circle cx="58" cy="48" r="3.7" fill="#b39a64"/><circle cx="212" cy="48" r="3.7" fill="#b39a64"/><circle cx="58" cy="48" r="1.8" fill="#6c7054"/><circle cx="212" cy="48" r="1.8" fill="#6c7054"/></svg><div class="monthly-theme-copy"><span class="monthly-theme-note"></span><span class="monthly-theme-message"></span></div>';
@@ -31,9 +31,15 @@ export function createSeasonalSign(doc,theme){
  return decoration;
 }
 export function initializeMonthlyHomeTheme(doc,now=new Date()){
- const hero=doc.querySelector('#home>.hero');if(!hero)return;hero.querySelectorAll('.monthly-home-theme').forEach(sign=>sign.remove());hero.querySelector('.home-seasonal-flourish')?.remove();
+ const hero=doc.querySelector('#home>.hero');if(!hero)return;hero.querySelectorAll('.monthly-home-theme').forEach(sign=>sign.remove());hero.querySelector('.home-seasonal-flourish')?.remove();hero.querySelector('.home-new-year-greeting')?.remove();
  const theme=themeForDate(now,seasonalThemeSettings());if(!theme)return;
- const actions=hero.querySelector('.home-action-stack');if(actions){const flourish=doc.createElement('span');flourish.className='home-seasonal-flourish';flourish.dataset.theme=theme.art;flourish.setAttribute('aria-hidden','true');flourish.innerHTML=renderSeasonalFlourish(theme.art);actions.append(flourish);}
+ const actions=hero.querySelector('.home-action-stack');if(actions){const flourish=doc.createElement('span');flourish.className='home-seasonal-flourish';flourish.dataset.theme=theme.art;flourish.setAttribute('aria-hidden','true');flourish.innerHTML=renderSeasonalFlourish(theme.art);actions.append(flourish);
+  if(theme.art==='new-year'){
+   const greeting=doc.createElement('p');greeting.className='home-new-year-greeting';
+   greeting.textContent=/happy new year/i.test(theme.label)?theme.label:theme.message;
+   actions.append(greeting);
+  }
+ }
 }
 if(typeof document!=='undefined'){
  const doc=document,home=doc.querySelector('#home');let loaded=false;

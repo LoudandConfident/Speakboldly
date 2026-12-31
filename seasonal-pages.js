@@ -1,7 +1,7 @@
-import {createSeasonalSign} from './monthly-home-theme.js?v=christmas-122';
+import {createSeasonalSign} from './monthly-home-theme.js?v=new-year-27-1';
 import {renderSeasonalFlourish} from './seasonal-flourish.js?v=christmas-119';
-import {themeForDate} from './seasonal-theme-data.js?v=christmas-122';
-import {seasonalThemeSettings,refreshSeasonalThemes} from './seasonal-theme-settings.js?v=christmas-122';
+import {themeForDate} from './seasonal-theme-data.js?v=new-year-27-1';
+import {seasonalThemeSettings,refreshSeasonalThemes} from './seasonal-theme-settings.js?v=new-year-27-1';
 
 const headings=['#portal-content .learning-space-heading'];
 export function initializeSeasonalPages(doc,now=new Date()){

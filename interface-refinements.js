@@ -1,8 +1,8 @@
-import './seasonal-brand.js?v=lighter-logo-1';
-import './home-header-doodles.js?v=christmas-122';
-import './monthly-home-theme.js?v=christmas-122';
-import './seasonal-pages.js?v=public-tabs-1';
-import './program-offer.js?v=christmas-gift-1';
+import './seasonal-brand.js?v=new-year-27-1';
+import './home-header-doodles.js?v=new-year-27-1';
+import './monthly-home-theme.js?v=new-year-27-1';
+import './seasonal-pages.js?v=new-year-27-1';
+import './program-offer.js?v=new-year-27-1';
 import './beyond-brand.js?v=back-links-1';
 import './learning-card-groups.js?v=dashboard-stories-1';
 import './teaching-refinements.js?v=same-tab-112';

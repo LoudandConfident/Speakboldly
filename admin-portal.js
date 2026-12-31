@@ -442,10 +442,7 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
     }
     if(label==='Email address'){
      const address=doc.createElement('span');address.className='admin-email-address';address.textContent=value;
-     const copy=doc.createElement('button');copy.type='button';copy.textContent='Copy';copy.className='button light small admin-copy-email';
-     copy.setAttribute('aria-label','Copy email for '+client.name);
-     copy.onclick=async()=>{try{await doc.defaultView.navigator.clipboard.writeText(value);copy.textContent='Copied';}catch{const range=doc.createRange();range.selectNodeContents(address);const selection=doc.getSelection();selection.removeAllRanges();selection.addRange(range);}};
-     const email=doc.createElement('span');email.className='admin-email-cell';email.append(address,copy);td.replaceChildren(email);
+     td.replaceChildren(address);
     }
     row.append(td);
    }

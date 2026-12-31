@@ -558,3 +558,5 @@ html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-com
 html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] .boldly-note-main-link {opacity:1!important}
 html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] :is(h3,.boldly-note-main-link>p) {opacity:.76!important}
 html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] .blog-post-date {font-weight:750}
+
+html body main #home .home-new-year-greeting{align-self:center;margin:-5px 0 0;color:#70592b;font-size:clamp(.88rem,1.5vw,1.04rem);font-weight:700;text-align:center;line-height:1.25}

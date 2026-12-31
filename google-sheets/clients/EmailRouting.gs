@@ -13,6 +13,7 @@ function sbVerifiedFrom(address){
  throw Error('Verify '+address+' under Gmail Settings → Accounts and Import → Send mail as. No email was sent.');
 }
 function sbSendDomainEmail(message,verifiedFrom){
+ if(typeof sbApplyNewYearClientEmail_==='function')message=sbApplyNewYearClientEmail_(message);
  const {to,subject,body,...options}=message;
  GmailApp.sendEmail(to,subject,body||'',{...options,...(verifiedFrom?{from:verifiedFrom}:{})});
 }

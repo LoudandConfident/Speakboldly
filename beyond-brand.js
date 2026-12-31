@@ -1,6 +1,6 @@
-import './literatespace/beyond-season.js?v=christmas-122';
+import './literatespace/beyond-season.js?v=new-year-27-1';
 import {renderBeyondHeader,renderBeyondFooter} from './beyond-shell.js?v=back-links-1';
-import {applySpeakBoldlyBrand} from './seasonal-brand.js?v=january-7';
+import {applySpeakBoldlyBrand} from './seasonal-brand.js?v=new-year-27-1';
 // The blog lives inside Beyond; teaching navigation remains in the teaching space.
 export function initializeBeyondBrand(doc){
  const root=doc.querySelector('#boldly-notes');if(!root||doc.querySelector('#beyond-blog-header'))return;const win=doc.defaultView;
