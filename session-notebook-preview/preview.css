@@ -1,0 +1,27 @@
+@font-face{font-family:Rubik;src:url('../fonts/rubik-latin-variable.woff2') format('woff2');font-weight:300 900;font-display:swap}
+:root{font-family:Rubik,system-ui,sans-serif;background:#f5f6ed;color:#23483b;line-height:1.45}
+*{box-sizing:border-box}
+body{margin:0}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(20px,calc((100vw - 1260px)/2));background:#fffef8;border-bottom:1px solid #dce5d7}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.12rem;font-weight:700}
+.monogram{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#23483b;color:#fffef9;font-size:13px;letter-spacing:-.03em}
+.preview-tag{color:#58695c;font-size:.78rem;text-align:right}
+main{max-width:1260px;margin:auto;padding:22px 20px 32px}
+.page-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:13px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.8rem,4vw,2.55rem);letter-spacing:-.045em;line-height:1.15}
+.page-title p,.workspace header p{color:#54695b;font-size:.91rem;margin-top:5px}
+.role-picker{display:inline-flex;gap:4px;padding:4px;background:#e5ebdf;border-radius:11px;margin-bottom:14px}
+.role-picker button{border:0;border-radius:7px;background:transparent;color:#28493d;cursor:pointer;padding:9px 13px;font:inherit;font-size:.84rem}
+.role-picker button[aria-pressed=true]{background:#23483b;color:#fff}
+.workspaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.workspaces:not([data-view=both]){grid-template-columns:minmax(0,820px)}
+.workspaces[data-view=coach] [data-workspace=learner],.workspaces[data-view=learner] [data-workspace=coach]{display:none}
+.workspace{padding:17px;background:#fffefa;border:1px solid #d9e2d4;border-radius:15px;min-width:0}
+.workspace header{padding:0 0 13px;border-bottom:1px solid #dce5d7;margin-bottom:14px}
+.section-path{color:#536b5d;font-size:.77rem;margin-bottom:6px}
+.section-path span{margin-inline:3px}
+h2{font-size:1.23rem;font-weight:650;letter-spacing:-.025em}
+footer{margin-top:20px;color:#627466;font-size:.77rem}
+@media(max-width:960px){.workspaces{grid-template-columns:1fr}.workspaces[data-view=both]{gap:13px}}
+@media(max-width:500px){main{padding:16px 12px}.preview-bar{padding:12px}.preview-tag{font-size:.69rem}.workspace{padding:13px}}

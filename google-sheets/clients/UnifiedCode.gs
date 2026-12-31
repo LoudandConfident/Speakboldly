@@ -122,6 +122,11 @@ function doPost(event) {
     if(typeof sbRewardsHandleEvent==='function'){const result=sbRewardsHandleEvent(event);if(result!=null)return result;}
     const request = sbParseWebRequest(event);
     const data = request.data;
+    if (typeof sbSessionNotebookRoute === 'function' && data.action.startsWith('sessionNotebook')) {
+      if (request.size > 80000) throw Error('Session notes are too long.');
+      const notebook = sbSessionNotebookRoute(data);
+      if (notebook !== null) return notebook;
+    }
     if(typeof sbFirebaseLearningHubRoute==='function'&&data.action.startsWith('learningHub')){
       if(request.size>12000)throw new Error('Request too large.');
       const result=sbFirebaseLearningHubRoute(data);
