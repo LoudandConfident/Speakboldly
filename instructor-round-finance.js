@@ -1,4 +1,4 @@
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=calendar-count-1';
 import {sheetLibraryRequest,clientSheetConnected} from './client-sheet.js?v=shared-sheet-connection-1';
 import {beginActionProgress} from './action-progress.js';
 import {showSubmissionSuccess} from './submission-success.js';
@@ -24,7 +24,7 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
  const dialog=el('dialog',null,'action-popup sb-round-finance-dialog');dialog.setAttribute('aria-label','Round finance');
  const tip=el('div',null,'sb-round-finance-tip');tip.hidden=true;tip.id='sb-round-finance-tip';tip.setAttribute('role','tooltip');
  const retry=button('Refresh finance',()=>open());
- let ledger=null,generation=0,pending=null,ledgerUnavailable=false;
+ let ledger=null,generation=0,pending=null;
  panel.append(el('h3','Revenue and rounds'),toolbar,note,totals,rows,nextHeading,upcoming,status,retry,dialog);
  doc.body.append(tip);
  const validate=result=>{
@@ -77,10 +77,9 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
   try{
    const result=await pending;
    if(epoch!==generation||!isUnlocked())return;
-   ledger=validate(result);ledgerUnavailable=false;status.textContent='';render();onChanged();
+   ledger=validate(result);status.textContent='';render();onChanged();
   }catch(error){
    if(epoch!==generation)return;
-   ledgerUnavailable=true;
    status.textContent=/invalid action|unknown action/i.test(error.message)
     ?'The shared calculator is ready on the website. Activate Round Finance in the Clients Apps Script to start recording dated payments.'
     :error.message;
@@ -139,22 +138,14 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
   };
  }
  month.onchange=render;
- function paymentInfo(next,roundCount){
-  if(!ledger)return pending?'Loading payment schedule…':ledgerUnavailable?'Payment schedule unavailable · check Revenue and rounds':'No payment schedule loaded';
-  if(!roundCount)return 'No payment schedule recorded · add a round in Daily overview';
-  if(!next)return 'Recorded rounds paid in full';
-  if(!next.due)return format(next.balance)+' outstanding · set a due date in Daily overview';
-  return format(next.balance)+(next.dueDate?' due ':' expected around ')+date(next.due);
- }
  function bindAppointment(button,item){
   const show=()=>{
    if(!isUnlocked())return;
-   const clientRounds=ledger?snapshots().filter(round=>round.clientId===item.clientId):[];
-   const next=clientRounds.filter(round=>round.balance>0).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
-   tip.replaceChildren(el('strong',item.clientName+' · '+(item.program==='Free session'?'Free session':'Session '+item.number)),
-    el('span',paymentInfo(next,clientRounds.length)));
-   const progress=clientSessionProgress(getClients().find(client=>client.id===item.clientId),getSessions(),{today:today()});
-   if(progress)tip.append(el('span',sessionProgressLabel(progress)+(progress.due?' · renewal reminder due':'')));
+   const client=getClients().find(entry=>entry.id===item.clientId);
+   const progress=clientSessionProgress(client,getSessions(),{today:today(),appointment:item});
+   const session=item.program==='Free session'?'Free session':progress?'Session '+item.number+' of '+progress.target:'Session '+item.number;
+   tip.replaceChildren(el('strong',item.clientName+' · '+session));
+   if(progress)tip.append(el('span',sessionProgressLabel(progress)));
    tip.hidden=false;
    const box=button.getBoundingClientRect();
    tip.style.left=Math.max(8,Math.min(box.left,win.innerWidth-tip.offsetWidth-8))+'px';
@@ -171,6 +162,6 @@ export function initializeRoundFinance(doc,{isUnlocked,getClients,getSessions,ge
  doc.addEventListener('pointerdown',event=>{if(!event.target.closest('.sb-round-appointment'))tip.hidden=true;});
  win.addEventListener('scroll',()=>{tip.hidden=true;},{passive:true});
  return {panel,open,render,bindAppointment,lock(){
-  generation++;pending=null;ledger=null;ledgerUnavailable=false;month.value='';status.textContent='';note.textContent='';tip.hidden=true;if(dialog.open)dialog.close();render();
+  generation++;pending=null;ledger=null;month.value='';status.textContent='';note.textContent='';tip.hidden=true;if(dialog.open)dialog.close();render();
  }};
 }

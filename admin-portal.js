@@ -1,5 +1,5 @@
 import {initializeGeneralEnglishSpeaking} from './general-english-speaking-admin.js?v=oral40-1';
-import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js';
+import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=calendar-count-1';
 import {initializeClientRenewalReminder} from './client-renewal-reminder.js';
 import {beginActionProgress} from './action-progress.js';
 import {SESSION_DURATION_LABEL} from './session-programs.js?v=60-minute-sessions-1';
@@ -21,7 +21,7 @@ import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';
-import {initializeInstructorDashboard} from './instructor-dashboard.js?v=client-appointments-1';
+import {initializeInstructorDashboard} from './instructor-dashboard.js?v=calendar-count-1';
 import {cleanupRequestedPortalClients} from './requested-client-cleanup.js';
 import {openClientReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {CLIENT_PACKAGE_SIZES,CLIENT_PROGRAMS,sessionProgramLabel,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
