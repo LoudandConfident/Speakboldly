@@ -1,4 +1,4 @@
-import {loadNotebookStyle,openPortalSessionNotebook,sessionNotebookReady} from './session-notebook-portal.js';
+import {loadNotebookStyle,openPortalSessionNotebook,sessionNotebookReady} from './session-notebook-portal.js?v=live-notes-2';
 import {notebookElement,noteColor,noteColorChoice} from './session-notebook.js';
 
 const learningQuotes=[

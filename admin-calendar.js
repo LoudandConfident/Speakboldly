@@ -209,7 +209,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
     shared.setAttribute('aria-label','Live lesson notes for '+name+', '+appointmentLabel(item));
     shared.onclick=async()=>{
      if(!isUnlocked())return;
-     try{const {openPortalSessionNotebook}=await import('./session-notebook-portal.js?v=live-notes-1');
+     try{const {openPortalSessionNotebook}=await import('./session-notebook-portal.js?v=live-notes-2');
       if(isUnlocked())openPortalSessionNotebook(doc,{role:'coach',clientId:client.id,sessionId:item.id});
      }catch(error){notesStatus.hidden=false;notesStatus.textContent=error.message;}
     };

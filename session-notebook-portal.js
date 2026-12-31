@@ -178,7 +178,7 @@ export function openPortalSessionNotebook(doc,{clientId,sessionId='',role}) {
  function changed() {
   change++;status.textContent='Saving…';
   sticky.dataset.color=colors.select.value;
-  win.clearTimeout(timer);timer=clock(700,autosave);
+  win.clearTimeout(timer);timer=clock(autosave,700);
  }
  note.addEventListener('input',coach?changed:persistPrivate);
  if(coach){
