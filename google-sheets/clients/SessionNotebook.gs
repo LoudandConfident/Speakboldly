@@ -1,11 +1,12 @@
 // Private, appointment-linked shared notebook. Uses the existing instructor and Firebase identity checks.
 function sbSessionNotebookRoute(data) {
-  const coachActions = ['sessionNotebookCoachList', 'sessionNotebookCoachSave'];
-  const learnerActions = ['sessionNotebookLearnerList', 'sessionNotebookLearnerSave'];
+  if (data.action === 'sessionNotebookStatus') return response({ok:true,version:2});
+  const coachActions = ['sessionNotebookCoachOpen', 'sessionNotebookCoachSave', 'sessionNotebookCoachClose'];
+  const learnerActions = ['sessionNotebookLearnerList'];
   if (!coachActions.includes(data.action) && !learnerActions.includes(data.action)) return null;
   const coach = coachActions.includes(data.action);
-  const actor = coach ? 'coach' : 'learner';
-  const saving = data.action.endsWith('Save');
+  const opening = data.action === 'sessionNotebookCoachOpen';
+  const closing = data.action === 'sessionNotebookCoachClose';
   let book, clientId;
   if (coach) {
     const connection = sbRequireClientConnection(data);
@@ -38,47 +39,42 @@ function sbSessionNotebookRoute(data) {
     const now=Date.now();
     const current=sessions.find(item=>item.startsAt<=now)||sessions.at(-1);
     const session = requested ? sessions.find(item=>item.id===requested) : current;
-    if (!session && (requested || saving)) throw Error('This session is unavailable for this client.');
+    if (!session && (requested || coach)) throw Error('This session is unavailable for this client.');
     if (!session) return response({ok:true,sessions,session:null});
 
     let sheet = book.getSheetByName('Shared session notes');
-    const headers = ['Session ID','Client ID','Coach JSON','Learner JSON'];
-    if (sheet && JSON.stringify(sheet.getRange(1,1,1,4).getValues()[0])!==JSON.stringify(headers)) {
+    const headers = ['Session ID','Client ID','Coach JSON'];
+    if (sheet && JSON.stringify(sheet.getRange(1,1,1,3).getValues()[0])!==JSON.stringify(headers)) {
       throw Error('The shared notes sheet headers do not match.');
     }
     const keys = sheet && sheet.getLastRow()>1 ? sheet.getRange(2,1,sheet.getLastRow()-1,2).getValues() : [];
     const matched = keys.map((row,i)=>({row,index:i+2})).filter(entry=>String(entry.row[0])===session.id&&String(entry.row[1])===clientId);
     if(matched.length>1)throw Error('There is more than one notebook for this appointment.');
-    let row = matched[0]?.index;
-    const cells = row ? sheet.getRange(row,3,1,2).getValues()[0] : ['', ''];
-    const entry = {
-      coach:cells[0] ? JSON.parse(String(cells[0])) : sbSessionNotebookBlank_(),
-      learner:cells[1] ? JSON.parse(String(cells[1])) : sbSessionNotebookBlank_()
-    };
-    if (saving) {
-      if (data.revision!==entry[actor].revision) throw Error('These notes changed in another tab. Reopen this session before saving.');
-      const next = {
-        revision:entry[actor].revision+1,
-        notes:sbSessionNotebookText_(data.notes,6000),
-        privateNotes:sbSessionNotebookText_(data.privateNotes,4000),
-        reminder:sbSessionNotebookText_(data.reminder,180),
-        share:data.share===true
-      };
+    const row = matched[0]?.index;
+    const cell = row ? sheet.getRange(row,3).getValue() : '';
+    let entry = cell ? JSON.parse(String(cell)) : {revision:0,notes:'',reminder:'',color:'honey',opened:false,live:false};
+    if (coach) {
+      if (!opening && !entry.opened) throw Error('Open the lesson notes before editing.');
+      if (!opening && data.revision!==entry.revision) throw Error('Another window updated these notes. Reopen the saved version before editing.');
+      entry = opening
+        ? {...entry,revision:entry.revision+1,opened:true,live:true}
+        : {revision:entry.revision+1,opened:true,live:!closing,
+           notes:sbSessionNotebookText_(data.notes,12000),reminder:sbSessionNotebookText_(data.reminder,300),
+           color:['honey','sage','lavender','rose'].includes(data.color)?data.color:'honey'};
       if (!sheet) {
         sheet=book.insertSheet('Shared session notes');
         sheet.appendRow(headers);
       }
-      const column=coach?3:4;
-      if (row) {
-        sheet.getRange(row,column).setValue(JSON.stringify(next));
-      } else {
-        sheet.appendRow([session.id,clientId,coach?JSON.stringify(next):'',coach?'':JSON.stringify(next)]);
-      }
+      if (row) sheet.getRange(row,3).setValue(JSON.stringify(entry));
+      else sheet.appendRow([session.id,clientId,JSON.stringify(entry)]);
       SpreadsheetApp.flush();
-      entry[actor]=next;
     }
-    return response({ok:true,sessions,session:{...session,
-      coach:sbSessionNotebookView_(entry.coach,coach),learner:sbSessionNotebookView_(entry.learner,!coach)}});
+    const visible = entry.opened===true;
+    return response({ok:true,sessions,session:{...session,coach:{
+      opened:visible,live:visible&&entry.live===true,
+      notes:visible?entry.notes:'',reminder:visible?entry.reminder:'',
+      color:visible?entry.color:'honey',revision:coach?entry.revision:0
+    }}});
   } finally {
     lock.releaseLock();
   }
@@ -89,12 +85,5 @@ function sbSessionNotebookId_(value) {
 }
 function sbSessionNotebookText_(value,max) {
   if(typeof value!=='string'||value.length>max)throw Error('Your notes are too long. Please shorten them.');
-  return value.trim();
-}
-function sbSessionNotebookBlank_() {
-  return {revision:0,notes:'',privateNotes:'',reminder:'',share:false};
-}
-function sbSessionNotebookView_(record,owner) {
-  if(owner)return record;
-  return record.share?{...sbSessionNotebookBlank_(),notes:record.notes,reminder:record.reminder,share:true}:sbSessionNotebookBlank_();
+  return value;
 }

@@ -1,3 +1,4 @@
+import {initializeHubSessionNotes} from './hub-session-notes.js?v=live-notes-1';
 import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
@@ -26,6 +27,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
  bar.innerHTML='<div><strong data-hub-name></strong><span data-hub-level></span><p data-hub-account-note role="status"></p></div><button type="button" class="button" data-hub-account-open>Sign in</button>';
  host.querySelector('.learning-space-heading')?.after(bar);
+ const renderNotes=initializeHubSessionNotes(doc,host,bar,endpoint);
  const menu=bar.querySelector('button');
  const dialog=doc.createElement('dialog');
  dialog.className='action-popup sb-hub-account-dialog';dialog.dataset.signIn='student';
@@ -48,7 +50,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   const day=cairoPortalDay(new win.Date()).toISOString().slice(0,10);
   let complete=false;
   try{complete=win.localStorage.getItem('sb-hub-task-v1:'+identity+':daily:'+day)==='1';}catch{}
-  const name=String(profile.displayName||'').trim().split(/\s+/)[0];
+  const name=String(profile.nickname||'').trim();
   const greeting=name?name+', ':'';
   note.textContent=complete
    ? greeting+'you’ve finished today’s challenge. Pick up a scene or try a quick speaking practice.'
@@ -57,6 +59,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
      : 'try today’s challenge or warm up in SB Studio.');
  }
  function paint(value,user=null){
+  value=value?{...value,nickname:String(user?.displayName||'').trim().slice(0,40)}:null;
   profile=value;
   setHubAccountUser(doc,value?user:null,endpoint);
   host.dataset.accountRole=value?.role||'';
@@ -77,13 +80,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   if(value&&user?.uid)doc.documentElement.dataset.hubAccountId=user.uid;
   else delete doc.documentElement.dataset.hubAccountId;
   doc.dispatchEvent(new win.CustomEvent('sb-learning-account-changed',{detail:value||null}));
-  const first=String(value?.displayName||'').trim().split(/\s+/)[0];
+  const first=String(value?.nickname||'').trim();
   bar.querySelector('[data-hub-name]').textContent=value?(first?'Hi, '+first+'!':'Welcome back!'):'Your Learning Hub';
   const level=String(value?.level||'').trim();
   bar.querySelector('[data-hub-level]').textContent=value?.role==='enrolled'?
    ('Enrolled learner'+(level?' · '+(/^\d+$/.test(level)?'Level ':'')+level:'')):value?'Free member':'';
   menu.textContent=value?'Sign out':'Sign in';
   learnerNote();
+  renderNotes(value,user);
  }
  function show(title,html){
   dialog.innerHTML='<button class="popup-close" type="button" data-hub-step="close" aria-label="Close">×</button>'+
@@ -111,7 +115,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   mode=next;
   const create=mode==='create',reset=mode==='reset';
   show(create?'Create your account':reset?'Reset your password':'Sign in to Learning Hub','<form>'+
-   (create?'<label>Name<input name="displayName" autocomplete="name" required maxlength="100"></label>':'')+
+   (create?'<label>Nickname<input name="displayName" autocomplete="nickname" required maxlength="40"></label>':'')+
    '<label>'+(role==='enrolled'?'Email you registered with':'Email')+'<input name="email" type="email" autocomplete="email" required maxlength="254"></label>'+
    (create&&role==='enrolled'?'<label>Invitation code from your coach<input name="invite" autocomplete="off" required maxlength="72"></label>':'')+
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
@@ -171,7 +175,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    }
    if(mode==='create'){
     const name=form.elements.displayName.value.trim();
-    if(!name)throw Error('Enter your name.');
+    if(!name||name.length>40)throw Error('Choose a nickname of up to 40 characters.');
     if(role==='enrolled')await checkInvite(win,endpoint,email,form.elements.invite.value.trim());
     const user=await connector.create(email,form.elements.password.value,name);
     if(epoch!==request){await connector.signOut();return;}

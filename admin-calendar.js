@@ -181,6 +181,7 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
   const bytes=new Uint8Array(await win.crypto.subtle.digest('SHA-256',details));
   return (item.newRound?'round-':'free-')+Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
  }
+ let notebookReadiness;
  function appendAppointment(cell,button,item,name){
   const row=doc.createElement('div');row.className='calendar-appointment';row.append(button);
   const client=getClients().find(c=>c.id===item.clientId);const details=doc.createElement('span');details.className='calendar-appointment-course';details.textContent=[item.program===FREE_SESSION?FREE_SESSION:item.course||item.program||client?.program,item.level?'Level '+item.level:'',(item.duration||defaultSessionDuration(item.program))+' min',sessionRoundLabel(clientSessionProgress(client,sessions,{appointment:item}))].filter(Boolean).join(' · ');row.append(details);
@@ -204,14 +205,19 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    row.append(notes,notesStatus);
    if(item.id){
     const shared=doc.createElement('button');
-    shared.type='button';shared.className='button light small';shared.textContent='Shared session notes';
-    shared.setAttribute('aria-label','Shared session notes for '+name+', '+appointmentLabel(item));
+    shared.type='button';shared.className='button light small';shared.textContent='Live lesson notes';
+    shared.setAttribute('aria-label','Live lesson notes for '+name+', '+appointmentLabel(item));
     shared.onclick=async()=>{
      if(!isUnlocked())return;
-     try{const {openPortalSessionNotebook}=await import('./session-notebook-portal.js?v=1');
+     try{const {openPortalSessionNotebook}=await import('./session-notebook-portal.js?v=live-notes-1');
       if(isUnlocked())openPortalSessionNotebook(doc,{role:'coach',clientId:client.id,sessionId:item.id});
      }catch(error){notesStatus.hidden=false;notesStatus.textContent=error.message;}
     };
+    shared.hidden=true;
+    if(clientSheetConnected()){
+     if(!notebookReadiness)notebookReadiness=sheetLibraryRequest('sessionNotebookStatus',{}).then(result=>result.version===2).catch(()=>false);
+     void notebookReadiness.then(ready=>{shared.hidden=!ready;if(!ready)notebookReadiness=null;});
+    }
     row.append(shared);
    }
   }

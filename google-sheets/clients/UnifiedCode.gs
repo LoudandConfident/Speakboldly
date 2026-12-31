@@ -123,7 +123,7 @@ function doPost(event) {
     const request = sbParseWebRequest(event);
     const data = request.data;
     if (typeof sbSessionNotebookRoute === 'function' && data.action.startsWith('sessionNotebook')) {
-      if (request.size > 80000) throw Error('Session notes are too long.');
+      if (request.size > 90000) throw Error('Session notes are too long.');
       const notebook = sbSessionNotebookRoute(data);
       if (notebook !== null) return notebook;
     }
