@@ -9,7 +9,7 @@ import {bookingClock} from './student-booking.js?v=60-minute-sessions-1';
 import {initializeCalendarSlotEditor} from './calendar-slot-editor.js?v=shared-sheet-connection-1';
 import {removedPortalClientIds} from './requested-client-cleanup.js';
 import {confirmClientEmail} from './client-email-confirmation.js?v=calendar-popup';
-import {SESSION_MINUTES,sessionProgramLabel,CLIENT_PROGRAMS,SESSION_PROGRAMS,INSTRUCTOR_APPOINTMENT_TYPES,isWorkshopProgram,calendarProgramForType,nextSessionNumber,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
+import {SESSION_MINUTES,SESSION_DURATION_LABEL,sessionProgramLabel,CLIENT_PROGRAMS,SESSION_PROGRAMS,INSTRUCTOR_APPOINTMENT_TYPES,isWorkshopProgram,calendarProgramForType,nextSessionNumber,suggestedSessionProgram} from './session-programs.js?v=60-minute-sessions-1';
 import {clientSheetConnected,loadSheetSessions,saveSheetSession,cancelSheetSession,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {ownerConnected,request} from './exam-api.js';
 import {openPopup} from './popups.js?v=same-tab-112';
