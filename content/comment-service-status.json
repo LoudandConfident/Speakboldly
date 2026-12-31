@@ -1,20 +1,19 @@
 {
-  "checkedAt": "2026-12-31T14:04:39.845Z",
+  "checkedAt": "2026-12-31T19:49:50.866Z",
   "comments": {
-    "reachable": true,
-    "ok": true,
-    "ready": true,
-    "enabled": true
+    "reachable": false,
+    "ready": false,
+    "enabled": false,
+    "error": "Public comments service could not be reached."
   },
   "sharedContent": {
-    "reachable": true,
-    "ready": true
+    "reachable": false,
+    "ready": false,
+    "error": "Shared content controls could not be checked."
   },
   "practiceDrive": {
-    "reachable": true,
-    "elapsedMs": 13704,
-    "httpStatus": 200,
-    "ready": true,
-    "files": 77
+    "reachable": false,
+    "ready": false,
+    "error": "HTTP 200; Error; 1 seconds"
   }
 }
