@@ -4,7 +4,7 @@ import {enrolledDashboardSections,learnerDashboardAccess} from './hub-personaliz
 import {protectStudentReading} from './student-reading-guard.js';
 import {BACK_ARROW} from './back-control.js?v=back-links-1';
 import {isRetiredCourseMaterial} from './retired-course-materials.js?v=retired-kids-program-1';
-import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=refinement-1';
+import {studentBookCards,studentBookForLevel,studentBookVersion,loadNativeStudentBook} from './student-book-content.js?v=curriculum-release-1';
 import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=twister-daily-1';
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
@@ -15,7 +15,7 @@ import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,upd
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
 // Download the document/PDF tools only when someone opens a file.
 let documentViewer,documentViewerPending;
-function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=refinement-3').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
+function loadDocumentViewer(){return documentViewerPending ||= import('./learning-document-viewer.js?v=curriculum-release-1').then(module=>documentViewer=module).catch(error=>{documentViewerPending=null;throw error;});}
 const closeLearningDocument=doc=>documentViewer?.closeLearningDocument(doc);
 const updateLearningDocumentAccess=(doc,items)=>documentViewer?.updateLearningDocumentAccess(doc,items);
 const openLearningDocument=(doc,item)=>documentViewer.openLearningDocument(doc,item);
