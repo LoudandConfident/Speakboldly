@@ -264,6 +264,7 @@ export const courses = [
     "id": "writing",
     "dimmed": false,
     "title": "E-mail and business writing workshop",
+    "displayTitle": "Professional Business Writing",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
     "price": 2000,
@@ -319,7 +320,6 @@ export const courses = [
     "programKind": "Curriculum",
     "dimmed": true,
     "comingSoon": true,
-    "publishUpcomingFee": true,
     "price": 4500,
     "previousPrice": 5000,
     "priceLabel": "",
@@ -507,6 +507,7 @@ export const courses = [
   },
   {
     "id": "group-sessions",
+    "catalogHidden": true,
     "title": "Group sessions",
     "level": "Friends, colleagues or learners with shared goals",
     "duration": "Flexible group sessions",
@@ -530,6 +531,20 @@ export const courses = [
     "programKind": "Pro Service",
     "audienceBadge": "Pro Service"
   },
+  {
+    id:'conversation-lab',
+    title:'Conversation Lab',
+    level:'All levels',
+    duration:'Tailored to your speaking goals',
+    category:'Pro Services',
+    programKind:'Pro Service',
+    quoteOnly:true,
+    art:'speaking',
+    summary:'Practise speaking on the spot in conversations that feel like real life.',
+    description:'Build fluency through guided conversations, roleplays and feedback. Bring situations you want to handle more confidently, from meeting new people to joining a conversation at work.',
+    outcomes:'Practise asking follow-up questions, explaining your ideas and keeping a conversation going when you need time to think.',
+    topics:['Everyday conversations and small talk','Roleplay for situations you choose','Follow-up questions and useful expressions','Feedback on fluency, clarity and natural phrasing']
+  },
  {id:'corporate-deals',catalogHidden:true,formatOnly:true,title:'Corporate deals',level:'Teams & organisations',duration:'Tailored to your team',sessionDuration:'60 minutes',category:'Pro Services',programKind:'Pro Service',audienceBadge:'Pro Service',quoteOnly:true,dimmed:true,noWatermark:true,art:'group',summary:'Practical English shaped around your team’s work.',description:'Build a coaching plan around your team’s communication needs, current levels and working schedule.',viewDescription:'Discuss your team’s goals and the situations where English matters most. We’ll shape the format, schedule and learning priorities around your organisation.',outcomes:'Help your team communicate more confidently and clearly at work.',topics:['A needs analysis for your team','Practical workplace communication','An agreed schedule and coaching format','A quote tailored to your organisation']}
 
 ];
@@ -541,13 +556,13 @@ export function matches(c,category,query){return !c.catalogHidden&&(category==='
 
 // Group quote-based formats immediately before focus and instructor development.
 export function compareCatalogCourses(a,b){
- const quotes=['in-person-sessions','group-sessions','english-day-out'],last=['reclaim-focus','different-learners','instructor-training'];
+ const quotes=['in-person-sessions','conversation-lab','english-day-out'],last=['reclaim-focus','different-learners','instructor-training'];
  const rank=c=>c.plannedYear?5:last.includes(c.id)?4:c.category==='Pro Services'?3:c.category==='Workshops'?2:0;
  return rank(a)-rank(b)||(rank(a)===2?quotes.indexOf(a.id)-quotes.indexOf(b.id):rank(a)===3?last.indexOf(a.id)-last.indexOf(b.id):0);
 }
 
 // Keep the public catalogue separate from existing operational booking records.
-const openPublicPrograms=new Set(['general-8','interview','writing','speaking']);
+const openPublicPrograms=new Set(['general-8','interview','writing','speaking','conversation-lab']);
 for(const course of courses){
  if(!course.catalogHidden)course.dimmed=!openPublicPrograms.has(course.id);
  if(course.category==='Pro Services')course.noWatermark=true;
@@ -555,7 +570,7 @@ for(const course of courses){
 
 const programAmount=new Intl.NumberFormat('en-EG');
 export function programPriceLabels(course){
- if(course.catalogHidden||course.quoteOnly||((course.dimmed||course.comingSoon)&&!course.publishUpcomingFee))return null;
+ if(course.catalogHidden||course.quoteOnly||course.dimmed||course.comingSoon)return null;
  const singleOption=course.priceOptions?.length===1?course.priceOptions[0]:null;
  const amount=course.price??singleOption?.amount;
  if(!Number.isFinite(amount))return null;

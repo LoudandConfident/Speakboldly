@@ -1,6 +1,6 @@
 // Public, crawlable URLs. Hidden operational courses deliberately have no route.
 export const coursePaths={
- 'group-sessions':'/programs/group-sessions/',
+ 'conversation-lab':'/programs/conversation-lab/',
  'general-8':'/programs/general-english/',
  'general-4':'/programs/general-english/',
  'business-english':'/programs/business-english/',

@@ -21,7 +21,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const win=doc.defaultView;
  initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
- styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=hub-account-required-1',import.meta.url).href;
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=hub-welcome-1',import.meta.url).href;
  doc.head.append(styles);
  const bar=doc.createElement('section');
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
@@ -101,15 +101,12 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const option=(step,title,subtitle)=>'<button type="button" class="sb-account-choice" data-hub-step="'+step+'"><span><strong>'+title+'</strong><small>'+subtitle+'</small></span><span aria-hidden="true">›</span></button>';
  const back=(step,label)=>'<button type="button" class="sb-account-back" data-hub-step="'+step+'">‹ '+label+'</button>';
  function chooseRole(){
-  show('Sign in to Learning Hub','<p>How are you joining us today?</p><div class="sb-account-choices">'+
-   option('returning','Already have an account?','Sign in with your email and password.')+
-   option('enrolled','I’m an enrolled learner','My lessons, level and class tools.')+
-   option('free','I’m here as a guest','Come as a guest. Leave as a friend.')+'</div>');
- }
- function chooseAccount(){
-  show('Learning Hub','<p>'+(role==='enrolled'?'Enrolled learner':'Free member')+'</p><div class="sb-account-choices">'+
-   option('signin','I already have an account','Sign in with your email and password.')+
-   option('create','It’s my first time','Create an account and verify your email.')+'</div>'+back('roles','Choose account type'));
+  show('Sign in to Learning Hub','<div class="sb-account-intro"><p>Make a little time for your English.</p>'+
+   '<p>Try a daily challenge, find your voice in SB Studio, or pick up where you left off in class.</p></div>'+
+   '<button type="button" class="button sb-account-primary" data-hub-step="returning">Sign in to my account <span aria-hidden="true">→</span></button>'+
+   '<div class="sb-account-choices">'+
+   option('enrolled','Create an enrolled account','Use the invitation from your coach.')+
+   option('free','Create a free guest account','Explore daily practice, Studio and Culture Corner.')+'</div>');
  }
  function accountForm(next){
   mode=next;
@@ -121,7 +118,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
    '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
    (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
-   '</form>'+back(reset?'signin':role?'account':'roles',reset?'Back to sign in':role?'Back to account options':'Choose account type'));
+   '</form>'+back(reset?'signin':'roles',reset?'Back to sign in':'Back to Learning Hub sign-in'));
  }
  function verification(user, sent){
   show('Verify your email','<p data-verification-copy></p>'+
@@ -153,8 +150,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   if(action==='close'){if(!gate)dialog.close();return;}
   if(action==='roles'){role='';chooseRole();return;}
   if(action==='returning'){role='';accountForm('signin');return;}
-  if(['enrolled','free'].includes(action)){role=action;chooseAccount();return;}
-  if(action==='account'){chooseAccount();return;}
+  if(['enrolled','free'].includes(action)){role=action;accountForm('create');return;}
   if(['signin','create','reset'].includes(action)){accountForm(action);return;}
   if(action==='verified-signin'){void operation(async connector=>{await connector.signOut();accountForm('signin');});return;}
   if(action==='resend')void operation(async connector=>{

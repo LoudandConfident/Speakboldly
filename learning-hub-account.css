@@ -20,3 +20,16 @@ html body dialog.sb-hub-account-dialog{width:min(450px,calc(100vw - 24px));max-h
 
 html.sb-hub-auth-gated,html.sb-hub-auth-gated body{overflow:hidden;overscroll-behavior:none}
 .sb-hub-account-dialog{overscroll-behavior:contain}
+
+html body dialog.sb-hub-account-dialog{
+ width:min(480px,calc(100vw - 24px));border:1px solid #b9cebc;border-radius:22px;padding:clamp(16px,4vw,26px);
+ box-shadow:0 16px 65px #17382940;
+}
+.sb-hub-account-dialog h2{margin:.25rem 2.1rem .8rem 0;line-height:1.15;font-size:clamp(1.35rem,5vw,1.95rem)}
+.sb-hub-account-dialog::backdrop{background:#17392e55}
+.sb-account-intro{padding:14px 16px;border-radius:12px;background:#e9f1e6;color:#254639}
+.sb-account-intro p{margin:0;font-size:.9rem;line-height:1.45}
+.sb-account-intro p:first-child{font-size:1.03rem;font-weight:670;margin-bottom:4px}
+.sb-hub-account-dialog .sb-account-primary{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;margin:13px 0 10px;padding:12px 14px;min-height:48px;text-align:left}
+.sb-hub-account-dialog .sb-account-choice{background:#fffef8;border-color:#cbdacd}
+.sb-hub-account-dialog .sb-account-choice:hover,.sb-hub-account-dialog .sb-account-choice:focus-visible{background:#e8f1e6}

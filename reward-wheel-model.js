@@ -1,4 +1,4 @@
-import {courses} from './courses.js?v=60-minute-sessions-1';
+import {courses} from './courses.js?v=hub-welcome-1';
 
 const generalEnglishFee=courses.find(course=>course.id==='general-8').price;
 const egp=amount=>new Intl.NumberFormat('en-EG').format(amount)+' EGP';

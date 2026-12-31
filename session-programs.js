@@ -1,4 +1,4 @@
-import {courses} from './courses.js?v=60-minute-sessions-1';
+import {courses} from './courses.js?v=hub-welcome-1';
 export const SESSION_PROGRAMS=[{id:'trial',title:'Trial session'},...courses.filter(c=>!c.formatOnly).map(({id,title})=>({id,title}))];
 export const CLIENT_PROGRAMS=courses.filter(course=>!course.formatOnly&&!course.comingSoon&&!course.dimmed&&!course.catalogHidden).map(({id,title})=>({id,title}));
 export const CLIENT_PACKAGE_SIZES=[4,8,12];

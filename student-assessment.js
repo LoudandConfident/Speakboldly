@@ -54,7 +54,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=session-analysis-2')
+  return accounts ||= import('./learning-hub-account.js?v=hub-welcome-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }
@@ -174,6 +174,7 @@ export function initializeStudentAssessment(doc) {
  retryFiles.onclick=async()=>{retryFiles.disabled=true;try{await reloadFiles();}catch{}finally{retryFiles.disabled=false;}};
  function updatePasswordMetadata(response){passwordMetadata=null;}
  tabs.forEach(tab=>tab.onclick=async()=>{
+  if(content.inert||!hubAccountSession(doc))return;
   const id=tab.dataset.portalTab;
   if(content.dataset.accountRole==='free'&&enrolledDashboardSections.includes(id)){
    status.textContent='This area is for enrolled learners.';
@@ -384,10 +385,35 @@ export function initializeStudentAssessment(doc) {
  calendarCard?.addEventListener('focus',warmCalendar);
  function openRequestedStudentCard(id){if(content.inert)return;const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
  let pendingAccountEntry=null;
+ const hubPreview=text('section','');
+ hubPreview.className='sb-hub-preview';
+ hubPreview.hidden=true;
+ const previewStyle=doc.createElement('link');previewStyle.rel='stylesheet';
+ previewStyle.href=new URL('./learning-hub-preview.css?v=hub-welcome-1',import.meta.url).href;
+ doc.head.append(previewStyle);
+ hubPreview.setAttribute('aria-label','What’s inside the Learning Hub');
+ const previewTitle=text('h2','A look inside your Learning Hub');
+ const previewGrid=text('div','');previewGrid.className='sb-hub-preview-grid';
+ const previewGroups=[
+  ['For everyone',[['Daily Challenge','A fresh English activity each day'],['SB Studio','Pronunciation, roleplay and storytelling'],['Culture Corner','Scenes, stories and real-world English']]],
+  ['For enrolled learners',[['SB Student Zone','Your book, listening and practice sheets'],['My Learning Dashboard','Calendar, challenge progress and a checklist'],['Class tools','Ask your coach and open your exams']]]
+ ];
+ for(const [title,cards] of previewGroups){
+  const group=text('section','');group.append(text('h3',title));
+  for(const [name,description] of cards){
+   const card=text('div','');card.append(text('strong',name),text('p',description));group.append(card);
+  }
+  previewGrid.append(group);
+ }
+ hubPreview.append(previewTitle,previewGrid,text('p','Sign-in opens in a moment.'));
+ content.before(hubPreview);
+ let previewTimer;
  function setAccountGate(required){
   content.inert=required;
+  content.toggleAttribute('data-hub-preview',required);
+  hubPreview.hidden=!required;
   doc.documentElement.classList.toggle('sb-hub-auth-gated',required);
-  content.style.visibility=required?'hidden':'';
+  if(!required){doc.defaultView.clearTimeout(previewTimer);previewTimer=undefined;content.parentElement.querySelector('.sb-hub-preview-retry')?.remove();}
  }
  function enterSignedInHub(requestedPanel){
   setAccountGate(false);
@@ -407,9 +433,21 @@ export function initializeStudentAssessment(doc) {
   void refreshHubAccess(doc).catch(()=>{});
   const account=loadAccounts();
   if(locked){
-   void account.then(controller=>controller?.openSignIn(()=>
-    current===epoch&&!content.hidden&&!root.hidden&&content.inert
-   ));
+   const waitingForSignIn=()=>current===epoch&&!content.hidden&&!root.hidden&&content.inert&&!hubAccountSession(doc);
+   win.clearTimeout(previewTimer);
+   previewTimer=win.setTimeout(()=>{
+    if(!waitingForSignIn())return;
+    void account.then(controller=>{
+     if(!waitingForSignIn())return;
+     if(controller){controller.openSignIn(waitingForSignIn);return;}
+     // Keep the preview gated and allow a retry after a transient chunk load failure.
+     const retry=text('button','Retry sign-in');retry.type='button';retry.className='button';
+     const message=text('p','Sign-in couldn’t load.');
+     const notice=text('div','');notice.className='sb-hub-preview-retry';notice.setAttribute('role','status');
+     retry.onclick=()=>{notice.remove();void openStudent();};notice.append(message,retry);
+     content.before(notice);
+    });
+   },2000);
   }else enterSignedInHub(requestedPanel);
   if(current!==epoch)return;clearInterval(accessTimer);accessTimer=setInterval(async()=>{if(current!==epoch||doc.hidden||busy||catalogInFlight)return;const freeTab=tabs.find(t=>['mission','monthly'].includes(t.dataset.portalTab)&&t.getAttribute('aria-selected')==='true');if(freeTab){try{await refreshHubAccess(doc,true);if(!hasHubGrant(freeTab.dataset.portalTab)){select(null);status.textContent='This section now needs the password shared by your instructor.';}}catch{}return;}if(publicSectionSelected())return;if(tabs.some(t=>t.dataset.portalTab==='exercises'&&t.getAttribute('aria-selected')==='true')&&!hasHubGrant(PRACTICE_ACCESS_KEY)){select(null);status.textContent='Enter the current monthly Practice Zone password to continue.';return;}const filesOpen=tabs.some(tab=>['material','exercises','exams','listening'].includes(tab.dataset.portalTab)&&tab.getAttribute('aria-selected')==='true');if(!filesOpen)return;try{await reloadFiles(true);}catch{}},20000);
  }

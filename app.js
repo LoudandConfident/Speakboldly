@@ -3,10 +3,10 @@ import {openPopup} from './popups.js?v=same-tab-112';
 import {offerIsActive} from './assessment-time.js';
 import {courseIllustration as art} from './course-illustrations.js?v=outings-22';
 
-import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabels} from './courses.js?v=60-minute-sessions-1';
+import {courses,compareCatalogCourses,courseStudyOptions,programPriceLabels} from './courses.js?v=hub-welcome-1';
 const $=s=>document.querySelector(s);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const durationLabel=c=>!c.sessionDuration?'Schedule to be announced':c.id==='english-day-out'?'One day · guided outing':c.id==='general-8'?c.sessionDuration.replace(' minutes','-minute')+' private sessions':c.sessionDuration+' / session';
+const durationLabel=c=>!c.sessionDuration?(c.quoteOnly?'By arrangement':'Schedule to be announced'):c.id==='english-day-out'?'One day · guided outing':c.id==='general-8'?c.sessionDuration.replace(' minutes','-minute')+' private sessions':c.sessionDuration+' / session';
 const cadenceLabel=c=>c.studyOptions?c.duration:c.plannedYear?'':c.id==='general-8'?'8 sessions / month · Twice a week':c.id==='general-4'?'4 sessions / month · Once a week':c.id==='english-momentum'?c.frequency+' · '+c.duration.replace(' per month',' / month'):c.category==='Pro Services'?'By arrangement':c.duration+' · '+(c.programKind==='Workshop'?'Focused workshop':'Professional development');
 const bookButton=(course,className,option)=>'<button type="button" class="'+className+'" data-book-course="'+course.id+'"'+
  (option?' data-study-option="'+option.id+'" aria-label="Book · '+escape(option.label)+'"':'')+'>Book</button>';
