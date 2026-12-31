@@ -54,7 +54,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=hub-welcome-1')
+  return accounts ||= import('./learning-hub-account.js?v=hub-design-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }
@@ -385,33 +385,10 @@ export function initializeStudentAssessment(doc) {
  calendarCard?.addEventListener('focus',warmCalendar);
  function openRequestedStudentCard(id){if(content.inert)return;const card=root.querySelector('#portal-tab-'+id);if(card?.disabled){const target=card.closest('.learning-card-entry')||card;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else if(card?.getAttribute('aria-selected')!=='true')card?.click();}
  let pendingAccountEntry=null;
- const hubPreview=text('section','');
- hubPreview.className='sb-hub-preview';
- hubPreview.hidden=true;
- const previewStyle=doc.createElement('link');previewStyle.rel='stylesheet';
- previewStyle.href=new URL('./learning-hub-preview.css?v=hub-welcome-1',import.meta.url).href;
- doc.head.append(previewStyle);
- hubPreview.setAttribute('aria-label','What’s inside the Learning Hub');
- const previewTitle=text('h2','A look inside your Learning Hub');
- const previewGrid=text('div','');previewGrid.className='sb-hub-preview-grid';
- const previewGroups=[
-  ['For everyone',[['Daily Challenge','A fresh English activity each day'],['SB Studio','Pronunciation, roleplay and storytelling'],['Culture Corner','Scenes, stories and real-world English']]],
-  ['For enrolled learners',[['SB Student Zone','Your book, listening and practice sheets'],['My Learning Dashboard','Calendar, challenge progress and a checklist'],['Class tools','Ask your coach and open your exams']]]
- ];
- for(const [title,cards] of previewGroups){
-  const group=text('section','');group.append(text('h3',title));
-  for(const [name,description] of cards){
-   const card=text('div','');card.append(text('strong',name),text('p',description));group.append(card);
-  }
-  previewGrid.append(group);
- }
- hubPreview.append(previewTitle,previewGrid,text('p','Sign-in opens in a moment.'));
- content.before(hubPreview);
  let previewTimer;
  function setAccountGate(required){
   content.inert=required;
   content.toggleAttribute('data-hub-preview',required);
-  hubPreview.hidden=!required;
   doc.documentElement.classList.toggle('sb-hub-auth-gated',required);
   if(!required){doc.defaultView.clearTimeout(previewTimer);previewTimer=undefined;content.parentElement.querySelector('.sb-hub-preview-retry')?.remove();}
  }

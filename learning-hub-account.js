@@ -3,7 +3,7 @@ import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
 import {initializeHubReminders} from './hub-reminders-panel.js';
-import {checkHubEnrollmentInvite,fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=returning-hub-1';
+import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=returning-hub-1';
 
 const remember='sb-learning-hub-signed-in';
 const messages={
@@ -15,7 +15,7 @@ const messages={
  'auth/network-request-failed':'Could not connect. Check your internet and try again.'
 };
 
-export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFirebase,getProfile=fetchHubProfile,checkInvite=checkHubEnrollmentInvite}={}){
+export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFirebase,getProfile=fetchHubProfile}={}){
  const host=root.querySelector('#portal-content');
  if(!host||!endpoint||host.querySelector('.sb-hub-account'))return;
  const win=doc.defaultView;
@@ -105,7 +105,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    '<p>Try a daily challenge, find your voice in SB Studio, or pick up where you left off in class.</p></div>'+
    '<button type="button" class="button sb-account-primary" data-hub-step="returning">Sign in to my account <span aria-hidden="true">→</span></button>'+
    '<div class="sb-account-choices">'+
-   option('enrolled','Create an enrolled account','Use the invitation from your coach.')+
+   option('enrolled','Create an enrolled account','Use the email registered with your coach.')+
    option('free','Create a free guest account','Explore daily practice, Studio and Culture Corner.')+'</div>');
  }
  function accountForm(next){
@@ -114,7 +114,6 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   show(create?'Create your account':reset?'Reset your password':'Sign in to Learning Hub','<form>'+
    (create?'<label>Nickname<input name="displayName" autocomplete="nickname" required maxlength="40"></label>':'')+
    '<label>'+(role==='enrolled'?'Email you registered with':'Email')+'<input name="email" type="email" autocomplete="email" required maxlength="254"></label>'+
-   (create&&role==='enrolled'?'<label>Invitation code from your coach<input name="invite" autocomplete="off" required maxlength="72"></label>':'')+
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
    '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
    (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
@@ -172,7 +171,6 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    if(mode==='create'){
     const name=form.elements.displayName.value.trim();
     if(!name||name.length>40)throw Error('Choose a nickname of up to 40 characters.');
-    if(role==='enrolled')await checkInvite(win,endpoint,email,form.elements.invite.value.trim());
     const user=await connector.create(email,form.elements.password.value,name);
     if(epoch!==request){await connector.signOut();return;}
     await connector.verify(user);await connector.signOut();verification(user,true);return;

@@ -26,5 +26,5 @@ export function publicSiteShell(shell,{path,title,description,graph,view,course=
  if(view!=='home')html=html.replace(/<link\b[^>]*data-home-hero-preload[^>]*>/g,'');
  if(view!=='home')html=html.replace(/<img\b[^>]*\bsrc="\.\/images\/home-background-desktop-v\d+\.webp"[^>]*>/,tag=>tag.replace('fetchpriority="high"','loading="lazy"'));
  html=html.replace('</main>','<noscript><section class="catalog">'+fallback+'</section></noscript></main>');
- return html.replace('</body>','<script type="module" src="/assets/public-site-route.js?v=paths-98"></script></body>');
+ return html.replace('</body>','<script type="module" src="/assets/public-site-route.js?v=hub-design-1"></script></body>');
 }

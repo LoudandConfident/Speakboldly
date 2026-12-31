@@ -14,7 +14,23 @@ function connection(){hidden(document.querySelector('#app-network'),navigator.on
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();state();
 let resume=false;try{resume=sessionStorage.getItem(SESSION)==='1';}catch{}
 let savedKey='';if(resume)try{savedKey=JSON.parse(localStorage.getItem('speak-boldly-client-sheet-connection-v1')||'null')?.key||'';}catch{}
-if(resume&&savedKey){document.querySelector('#admin-code').value=savedKey;login.requestSubmit();}else unlock();
+if(resume&&savedKey){
+ const password=document.querySelector('#admin-code'),loginError=document.querySelector('#admin-login-error');
+ const observeResume=new MutationObserver(()=>{
+  if(loginError.dataset.state==='error'){
+   observeResume.disconnect();
+   try{sessionStorage.removeItem(SESSION);}catch{}
+   password.value='';
+   unlock();
+  }else if(!dashboard.hidden){
+   observeResume.disconnect();
+  }
+ });
+ observeResume.observe(loginError,{attributes:true,attributeFilter:['data-state']});
+ observeResume.observe(dashboard,{attributes:true,attributeFilter:['hidden']});
+ password.value=savedKey;
+ login.requestSubmit();
+}else unlock();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./instructor-sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
 
 
