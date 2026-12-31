@@ -81,7 +81,9 @@ test('the guide routes books and worksheets separately and remembers the named p
  assert.deepEqual(folders.links.map(link=>link.href),['/learn/sb-student-zone/','/learn/practice-zone/']);
  const program=guideReply('Tell me about Business English',faq);
  assert.match(program.text,/coming soon/);
- assert.match(guideReply('And how much?',faq,program.next).text,/4,500 EGP/);
+ const pricing=guideReply('And how much?',faq,program.next).text;
+ assert.match(pricing,/coming soon/);
+ assert.doesNotMatch(pricing,/EGP/);
  const exam=guideReply('فين الامتحان؟',faq);
  assert.match(exam.text,/الامتحانات/);
  assert.equal(exam.links[0].href,'/learn/test-yourself/');

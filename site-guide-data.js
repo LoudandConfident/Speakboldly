@@ -1,4 +1,4 @@
-import {courses,programPriceLabels} from './courses.js';
+import {courses,programPriceLabels} from './courses.js?v=hub-welcome-1';
 // Free website guidance: public information, clarification and user-chosen contact links.
 const link=(label,href)=>({label,href});
 export const GUIDE_CONTACT={phone:'+20 128 378 6904',whatsapp:'https://wa.me/201283786904',instagram:'https://ig.me/m/speakboldly.space',email:'Contactus@speakboldly.space'};
