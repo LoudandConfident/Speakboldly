@@ -10,7 +10,7 @@ import './teaching-refinements.js?v=dashboard-refine-1';
 import {connectInstructor} from './instructor-login.js?v=slow-login-126';
 import {initializePersonalCalendar} from './personal-calendar.js?v=shared-sheet-connection-1';
 import {initializeRewardsAdmin} from './rewards-admin.js?v=shared-sheet-connection-1';
-import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=oral-exam-actions-1';
+import {decorateClientActions,setClientStatusAction} from './client-actions.js?v=final-report-workflow-1';
 import {showSubmissionSuccess} from './submission-success.js';
 import {initializeHoursAdjustment} from './client-hours-adjustment.js?v=duration-policy-1';
 import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-sheet-connection-1';
@@ -176,6 +176,13 @@ export function initializeAdminPortal(doc,loader=loadPortalMaterials){
   if(!authorization.open)authorization.showModal();
   surveyButton.removeAttribute('title');
   void loadSurveyStatus(client);
+  const oralAction=authorization.querySelector('[data-authorize-action=oral]');
+  oralAction.hidden=false;
+  if(clientSheetConnected()){
+   void sheetLibraryRequest('examFinalList',{clientId:client.id}).then(result=>{
+    if(authorization.open&&authorizationClientId===client.id)oralAction.hidden=result.workflowVersion===1;
+   }).catch(()=>{});
+  }
   authorization.scrollTop=0;
  }
  doc.addEventListener('instructor-renewal-open',event=>{

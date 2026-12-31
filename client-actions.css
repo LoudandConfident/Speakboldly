@@ -159,3 +159,8 @@ body:has(.notes-editor-page[data-document-kind=notes]:not([hidden])){max-width:n
 #admin-login-error[data-state=pending]{color:#53674c}
 
 .client-action-button[data-authorize-action="survey"]:disabled{opacity:.5;cursor:default}
+
+.notes-task-picker label.exam-attach-button{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 .9rem;border:1px solid #a9b7a8;border-radius:.65rem;background:#eef3ea;color:#193c32;font-weight:600;cursor:pointer}
+.notes-task-picker label.exam-attach-button:focus-within{outline:2px solid #305d4d;outline-offset:2px}
+.notes-task-picker label.exam-attach-button input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+#client-authorization-dialog .client-action-button[hidden]{display:none}

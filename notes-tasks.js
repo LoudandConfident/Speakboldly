@@ -4,7 +4,7 @@ export function validateTaskFiles(files){if(files.length>MAX_TASK_FILES)throw ne
 export function createTaskPicker(doc,form,onChange=()=>{}){
  const host=doc.createElement('fieldset');host.className='notes-task-picker';
  const legend=doc.createElement('legend');legend.textContent='Tasks for your student';
- const label=doc.createElement('label');label.textContent='Attach tasks or worksheets';
+ const label=doc.createElement('label');label.textContent='＋ Add files';label.className='exam-attach-button';
  const input=doc.createElement('input');input.type='file';input.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';input.multiple=true;input.setAttribute('aria-label','Attach tasks or worksheets');label.append(input);
  const hint=doc.createElement('p');hint.className='demo-note';hint.textContent='Up to 5 PDF, JPG or PNG files, 4 MB total. Your comments below each file are included in the PDF.';
  const list=doc.createElement('ul'),writingLabel=doc.createElement('label'),writing=doc.createElement('input'),answerLabel=doc.createElement('label'),answers=doc.createElement('input');

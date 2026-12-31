@@ -1,5 +1,5 @@
 import {submissionReturnUrl} from './submission-success.js';
-import {initializeClientNotes} from './client-notes.js?v=session-notes-status-1';
+import {initializeClientNotes} from './client-notes.js?v=final-report-workflow-1';
 import {readReportTab} from './report-tabs.js?v=exam-final-draft-1';
 import {initializeTeacherDocuments,DOCUMENT_TEMPLATES} from './teacher-documents.js?v=whole-marks-1';
 import {initializeClientSheet,clientSheetConnected,loadClientsFromSheet,loadSheetSessions,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
@@ -34,12 +34,24 @@ else{
    }
   }
   let examDraft;
+  let finalWorkflow;
   if(payload.type==='final'&&clientSheetConnected()){
+   try{
+    const list=await sheetLibraryRequest('examFinalList',{clientId:client.id});
+    if(list.workflowVersion===1)finalWorkflow=list;
+   }catch(error){
+    if(!/invalid action|unknown action|not supported/i.test(error.message))throw error;
+   }
+  }
+  if(!finalWorkflow&&payload.type==='final'&&clientSheetConnected()){
    try{examDraft=(await sheetLibraryRequest('examFinalDraft',{clientId:client.id,attemptId:payload.attemptId})).draft;}
    catch(error){if(payload.attemptId||!/invalid action|unknown action|not supported/i.test(error.message))throw error;}
    if(payload.attemptId&&!examDraft)throw Error('This attempt has no saved report draft.');
   }
-  if(examDraft){
+  if(finalWorkflow){
+   const {openExamination}=await import('./examination-workspace.js?v=final-report-workflow-1');
+   await openExamination(document,client,payload.attemptId,finalWorkflow);
+  }else if(examDraft){
    const {openExamFinalReport}=await import('./exam-final-report.js?v=1');
    openExamFinalReport(document,client,examDraft);
   }else{
