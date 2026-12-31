@@ -1,7 +1,6 @@
 import './seasonal-brand.js?v=new-year-27-1';
-import './home-header-doodles.js?v=new-year-27-1';
-import './monthly-home-theme.js?v=new-year-27-1';
-import './seasonal-pages.js?v=new-year-27-1';
+import './monthly-home-theme.js?v=plain-home-1';
+import './seasonal-pages.js?v=plain-home-1';
 import './program-offer.js?v=new-year-27-1';
 import './beyond-brand.js?v=back-links-1';
 import './learning-card-groups.js?v=dashboard-stories-1';

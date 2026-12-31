@@ -32,13 +32,8 @@ export function createSeasonalSign(doc,theme){
 }
 export function initializeMonthlyHomeTheme(doc,now=new Date()){
  const hero=doc.querySelector('#home>.hero');if(!hero)return;hero.querySelectorAll('.monthly-home-theme').forEach(sign=>sign.remove());hero.querySelector('.home-seasonal-flourish')?.remove();hero.querySelector('.home-new-year-greeting')?.remove();
- const theme=themeForDate(now,seasonalThemeSettings());if(!theme)return;
+ const theme=themeForDate(now,seasonalThemeSettings());if(!theme||theme.art==='new-year')return;
  const actions=hero.querySelector('.home-action-stack');if(actions){const flourish=doc.createElement('span');flourish.className='home-seasonal-flourish';flourish.dataset.theme=theme.art;flourish.setAttribute('aria-hidden','true');flourish.innerHTML=renderSeasonalFlourish(theme.art);actions.append(flourish);
-  if(theme.art==='new-year'){
-   const greeting=doc.createElement('p');greeting.className='home-new-year-greeting';
-   greeting.textContent=/happy new year/i.test(theme.label)?theme.label:theme.message;
-   actions.append(greeting);
-  }
  }
 }
 if(typeof document!=='undefined'){
