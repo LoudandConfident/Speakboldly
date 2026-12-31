@@ -17,14 +17,18 @@ function sbApplyNewYearClientEmail_(message, now = new Date()) {
 
  const greeting = 'Happy New Year, ' + name + '!';
  const body = String(message.body || '');
- const firstLine = /^(?:(?:Hi|Hello|Dear|Welcome,?|Happy New Year,)\s+[^\r\n]{1,125}[!,])(?:\r?\n|$)/i;
- const remaining = body.replace(firstLine, '').trimStart();
- const next = {...message, body: greeting + (remaining ? '\n\n' + remaining : '')};
- if (typeof message.htmlBody !== 'string' || !message.htmlBody) return next;
-
  const escape = value => value.replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
  })[character]);
+ const nameForms = [...new Set([name, name.split(' ')[0]])];
+ const salutation = encode => {
+  const names = nameForms.map(value => encode(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return new RegExp('^(?:Hi|Hello|Dear|Welcome,?|Happy New Year,)\\s+(?:' + names + ')[!,](?=\\s|<|$)', 'i');
+ };
+ const remaining = body.replace(salutation(value => value), '').trimStart();
+ const next = {...message, body: greeting + (remaining ? '\n\n' + remaining : '')};
+ if (typeof message.htmlBody !== 'string' || !message.htmlBody) return next;
+
  const safeGreeting = escape(greeting);
  let html = message.htmlBody.replace(/https:\/\/speakboldly\.space\/images\/sb-christmas-logo-[\d]+\.(?:webp|png)(?:\?[^"'\s<>]*)?/gi,
   'https://speakboldly.space/document-templates/sb-policy-logo.png');
@@ -32,7 +36,7 @@ function sbApplyNewYearClientEmail_(message, now = new Date()) {
  const paragraph = /(<p\b[^>]*>)([\s\S]*?)(<\/p>)/i;
  if (paragraph.test(html)) {
   html = html.replace(paragraph, (whole, open, copy, close) => {
-   const leading = /^(?:(?:Hi|Hello|Dear|Welcome,?|Happy New Year,)\s+[^<>]{1,150}[!,])(?=<br\s*\/?\s*>|$)/i;
+   const leading = salutation(escape);
    if (leading.test(copy.trim())) return open + copy.trim().replace(leading, () => safeGreeting) + close;
    return '<p style="margin:0 0 18px;line-height:1.6">' + safeGreeting + '</p>' + whole;
   });
