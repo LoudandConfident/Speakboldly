@@ -30,7 +30,7 @@ export function composeSessionNotes(notes,tracking={}){
  const extra=String(notes||'').trim();if(extra)sections.push((sections.length?'Coach’s notes:\n':'')+extra);
  return sections.join('\n\n');
 }
-export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=null,documentKind='notes'}={}){
+export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=null,documentKind='notes',liveSession=false}={}){
  const actionPlan=documentKind==='actionplan',title=actionPlan?'Action plan':'Session notes',kind=actionPlan?'actionplan':'notes';
  const dialog=doc.createElement(pageMode?'section':'dialog');dialog.id='client-notes-dialog';dialog.dataset.documentKind=kind;dialog.className=pageMode?'notes-editor-page':'action-popup';dialog.setAttribute('aria-label',title+' to client');dialog.hidden=pageMode;
  dialog.innerHTML='<button type="button" class="popup-close" aria-label="Close session notes">×</button><h2>Session notes</h2><p data-notes-recipient></p><form><label>Session notes<textarea name="notes" rows="18" maxlength="20000" required placeholder="Grammar:\n\nVocab:\n\nChapter / page:\n\nCoach notes:\n\nAssignments:"></textarea></label><div class="detail-actions"><button type="button" class="button light small" data-download-notes>Download Word file</button><button type="button" class="button light small" data-download-notes-pdf>Download final PDF</button><button type="submit" class="button small">Send session notes to client</button></div></form><p role="status" aria-live="polite"></p>';doc.body.append(dialog);
@@ -62,6 +62,17 @@ export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=n
 
  // The backing textarea keeps the existing draft, validation and PDF text unchanged.
  const notesArea=form.elements.notes;let notesEditor,notesToolbar;
+ function renderLiveRuns(runs){
+  if(!notesEditor||!Array.isArray(runs)||!runs.length)return;
+  notesEditor.replaceChildren();
+  for(const run of runs){
+   let text=doc.createTextNode(run.text);
+   for(const [style,tag]of [['bold','strong'],['underline','u'],['highlight','mark']])if(run[style]){
+    const el=doc.createElement(tag);el.append(text);text=el;
+   }
+   notesEditor.append(text);
+  }
+ }
  function renderNoteHeadings(){if(!notesEditor)return;notesEditor.replaceChildren();const headings=new Set(SESSION_NOTES_TEMPLATE.split('\n').filter(Boolean));for(const [index,line]of notesArea.value.split('\n').entries()){if(index)notesEditor.append(doc.createTextNode('\n'));if(headings.has(line.trim())){const bold=doc.createElement('strong'),underline=doc.createElement('u');underline.textContent=line;bold.append(underline);notesEditor.append(bold);}else notesEditor.append(doc.createTextNode(line));}}
  if(!actionPlan){notesEditor=doc.createElement('div');notesEditor.className='session-notes-rich-editor';notesEditor.contentEditable='true';notesEditor.setAttribute('role','textbox');notesEditor.setAttribute('aria-label','Session notes');notesEditor.setAttribute('aria-multiline','true');notesEditor.hidden=true;notesArea.after(notesEditor);const syncNotes=()=>{let value=readNoteRuns(notesEditor).map(run=>run.text).join('');if(value.length>notesArea.maxLength){value=value.slice(0,notesArea.maxLength);notesArea.value=value;renderNoteHeadings();}else notesArea.value=value;};notesEditor.addEventListener('input',syncNotes);notesToolbar=addNotesToolbar(doc,notesEditor,()=>{syncNotes();notesEditor.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));});}
  function showNotesEditor(){if(!notesEditor)return;const style=doc.defaultView.getComputedStyle(notesArea);for(const property of ['font','color','lineHeight','padding','border','borderRadius','backgroundColor','boxSizing'])notesEditor.style[property]=style[property];notesEditor.style.width='100%';notesEditor.style.minHeight=notesArea.getBoundingClientRect().height+'px';notesArea.hidden=true;notesEditor.hidden=false;notesEditor.focus();}
@@ -69,6 +80,33 @@ export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=n
  dialog.addEventListener('input',event=>fitWritingArea(event.target));
  dialog.addEventListener('toggle',event=>{if(event.target.open)doc.defaultView.requestAnimationFrame(()=>event.target.querySelectorAll('textarea').forEach(fitWritingArea));},true);
  const trackingInputs=new Map();
+ const liveMetadataLabels=[];
+ if(liveSession){
+  const metadata=doc.createElement('div');metadata.className='session-live-metadata';
+  for(const [key,title]of [['chapter','Chapter'],['title','Section title']]){
+   const label=doc.createElement('label'),input=doc.createElement('input');
+   input.type='text';input.maxLength=100;label.textContent=title;label.append(input);
+   trackingInputs.set(key,input);liveMetadataLabels.push(label);metadata.append(label);
+  }
+  const sectionLabel=doc.createElement('label'),heading=doc.createElement('input'),addSection=doc.createElement('button');
+  sectionLabel.textContent='New notes section';
+  heading.type='text';heading.maxLength=100;heading.addEventListener('input',event=>event.stopPropagation());sectionLabel.append(heading);
+  addSection.type='button';addSection.className='button light small';addSection.textContent='Add section';
+  const insertSection=()=>{
+   const title=heading.value.trim();if(!title||!notesEditor?.isContentEditable)return;
+   const section=doc.createElement('strong'),underline=doc.createElement('u');
+   underline.textContent=title+':';section.append(underline);
+   notesEditor.append(doc.createTextNode('\n\n'),section,doc.createTextNode('\n'));
+   heading.value='';notesEditor.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+   notesEditor.focus();
+   const range=doc.createRange();range.selectNodeContents(notesEditor);range.collapse(false);
+   doc.defaultView.getSelection()?.removeAllRanges();doc.defaultView.getSelection()?.addRange(range);
+  };
+  addSection.onclick=insertSection;
+  heading.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();insertSection();}});
+  metadata.append(sectionLabel,addSection);
+  sessionLabel.after(metadata);
+ }
 
  const trackingValues=()=>Object.fromEntries([...trackingInputs].map(([key,input])=>[key,input.value]));
  function updateNotesRequired(){form.elements.notes.required=tasks.count()===0;}
@@ -82,6 +120,11 @@ export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=n
  const notesText=()=>{const written=(actionPlan?form.elements.notes.value.trim():composeSessionNotes(form.elements.notes.value,trackingValues()))||(tasks.count()?'Please complete the attached tasks and send your answers back.':'');return !actionPlan&&written?sessionStudentGreeting(client)+'\n\n'+written:written;};
  if(!actionPlan){download.remove();downloadPdf.textContent='Save as PDF';send.textContent='Send to client';const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./client-actions.css?v=final-report-workflow-1',import.meta.url).href;doc.head.append(link);}
  function lock(){notesToolbar?.reset();generation++;client=null;busy=false;requestId=null;requestSignature='';drafts.clear();tasks.reset();pdfPromise=null;pdfSignature='';form.reset();status.textContent='';if(pageMode)dialog.hidden=true;else if(dialog.open)dialog.close();send.disabled=download.disabled=downloadPdf.disabled=false;}
+ const closeLiveButton=doc.createElement('button');
+ if(liveSession){
+  send.hidden=true;send.disabled=true;
+  closeLiveButton.type='button';closeLiveButton.className='button';closeLiveButton.textContent='Save and close';send.replaceWith(closeLiveButton);
+ }
  if(pageMode)dialog.querySelector('.popup-close').hidden=true;
  dialog.querySelector('.popup-close').onclick=()=>{if(pageMode)doc.defaultView.location.href=returnUrl||'./#students-portal/teacher';else dialog.close();};function rememberDraft(){if(client)drafts.set(draftKey,{notes:form.elements.notes.value,richHtml:notesEditor?.innerHTML,sessionNumber:sessionNumber.value,tracking:trackingValues(),welcomeText:welcomeText?.value});updateNotesRequired();requestSignature='';pdfSignature='';}form.addEventListener('input',rememberDraft);
  let logoPromise;const loadLogo=()=>logoPromise||=(doc.defaultView.fetch(new URL(DOCUMENT_BRAND.logo,doc.baseURI||doc.defaultView.location.href)).then(response=>{if(!response.ok)throw new Error('Could not load the document logo.');return response.arrayBuffer();}).catch(error=>{logoPromise=null;throw error;}));
@@ -93,15 +136,21 @@ export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=n
  if(!assetsPromise)assetsPromise=Promise.all([doc.defaultView.fetch('./document-templates/DejaVuSans.ttf').then(response=>{if(!response.ok)throw new Error('Could not load the PDF font. Please retry.');return response.arrayBuffer();}),loadLogo(),doc.defaultView.fetch('./document-templates/DejaVuSans-Bold.ttf').then(response=>{if(!response.ok)throw new Error('Could not load the bold PDF font. Please retry.');return response.arrayBuffer();})]).catch(error=>{assetsPromise=null;throw error;});
  const pending=assetsPromise.then(async([font,logo,boldFont])=>buildClientNotesPdf(target,notes,{fontBytes:font,boldFontBytes:boldFont,richRuns:notesEditor?readNoteRuns(notesEditor):null,logoBytes:logo,title,backgroundBytes:await loadBackground(),taskAttachments:await tasks.read(),answerPages:tasks.answers(),writingSpace:tasks.writingSpace(),welcomeText:welcomeText?.value.trim()}));pdfPromise=pending;try{return await pending;}catch(error){if(pdfPromise===pending)pdfPromise=null;throw error;}};
 
- downloadPdf.onclick=async()=>{if(!client||!isUnlocked()||busy||!validateNotes())return;const current=generation,target=numberedTarget(client);busy=true;tasks.setBusy(true);if(welcome)welcome.disabled=true;send.disabled=download.disabled=downloadPdf.disabled=true;try{const bytes=await pdf(target,notesText());if(current!==generation||!isUnlocked())return;const url=doc.defaultView.URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),link=doc.createElement('a');link.href=url;link.download=studentDocumentFilename(target.name,title+(target.sessionNumber?' — Session '+target.sessionNumber:''),{level:target.level});doc.body.append(link);link.click();link.remove();doc.defaultView.setTimeout(()=>doc.defaultView.URL.revokeObjectURL(url),60000);status.textContent=title+' PDF downloaded.';}catch(error){if(current===generation)status.textContent=error.message;}finally{if(current===generation){busy=false;tasks.setBusy(false);if(welcome)welcome.disabled=false;send.disabled=linkedNotesSent;download.disabled=downloadPdf.disabled=false;}}};
- form.onsubmit=async event=>{event.preventDefault();if(busy)return;if(!client||!isUnlocked()){status.textContent='Your instructor session has ended. Go back and sign in again.';return;}if(linkedNotesSent){status.textContent='Session notes have already been sent for this appointment.';return;}if(!validateNotes())return;if(!clientSheetConnected()){status.textContent='Connect your Clients sheet to email this '+title.toLowerCase()+'.';return;}const current=generation,target=numberedTarget(client),notes=notesText();if(!notes){status.textContent='Write your '+title.toLowerCase()+' first.';return;}busy=true;tasks.setBusy(true);if(welcome)welcome.disabled=true;send.disabled=download.disabled=downloadPdf.disabled=true;try{
+ downloadPdf.onclick=async()=>{if(!client||!isUnlocked()||busy||!validateNotes())return;const current=generation,target=numberedTarget(client);busy=true;tasks.setBusy(true);if(welcome)welcome.disabled=true;send.disabled=download.disabled=downloadPdf.disabled=true;try{const bytes=await pdf(target,notesText());if(current!==generation||!isUnlocked())return;const url=doc.defaultView.URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),link=doc.createElement('a');link.href=url;link.download=studentDocumentFilename(target.name,title+(target.sessionNumber?' — Session '+target.sessionNumber:''),{level:target.level});doc.body.append(link);link.click();link.remove();doc.defaultView.setTimeout(()=>doc.defaultView.URL.revokeObjectURL(url),60000);status.textContent=title+' PDF downloaded.';}catch(error){if(current===generation)status.textContent=error.message;}finally{if(current===generation){busy=false;tasks.setBusy(false);if(welcome)welcome.disabled=false;send.disabled=liveSession||linkedNotesSent;download.disabled=downloadPdf.disabled=false;}}};
+ form.onsubmit=async event=>{event.preventDefault();if(liveSession||busy)return;if(!client||!isUnlocked()){status.textContent='Your instructor session has ended. Go back and sign in again.';return;}if(linkedNotesSent){status.textContent='Session notes have already been sent for this appointment.';return;}if(!validateNotes())return;if(!clientSheetConnected()){status.textContent='Connect your Clients sheet to email this '+title.toLowerCase()+'.';return;}const current=generation,target=numberedTarget(client),notes=notesText();if(!notes){status.textContent='Write your '+title.toLowerCase()+' first.';return;}busy=true;tasks.setBusy(true);if(welcome)welcome.disabled=true;send.disabled=download.disabled=downloadPdf.disabled=true;try{
   if(!await confirmClientEmail(doc,'Send '+title.toLowerCase()+(target.sessionNumber?' for session '+target.sessionNumber:'')+' to the client '+target.name+' ('+target.email+') as a PDF attachment'+(tasks.count()?' with '+tasks.count()+' task file(s)':'')+'?')||current!==generation||!isUnlocked())return;
   const signature=JSON.stringify([target.id,target.sessionNumber,notes,notesEditor?.innerHTML,tasks.signature(),welcomeText?.value]);if(signature!==requestSignature){requestId=sessionNotesRequestId(linkedSessionId)||doc.defaultView.crypto.randomUUID();requestSignature=signature;}
   status.textContent='Preparing '+title.toLowerCase()+' attachment…';const bytes=await pdf(target,notes);if(bytes.length>5500000)throw new Error('The completed PDF is too large to send. Use smaller task files.');if(current!==generation||!isUnlocked())return;let binary='';for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));
   status.textContent='Sending '+title.toLowerCase()+'…';const sessionId=linkedSessionId;const result=await sendSheetClientEmail(target.id,kind,{requestId,sessionId:sessionId||undefined,sessionNumber:target.sessionNumber,pdfBase64:doc.defaultView.btoa(binary)});if(result?.status==='sent'&&sessionId)rememberSessionNotesSent(doc.defaultView,target.id,sessionId);if(current===generation&&isUnlocked()){if(result?.status!=='sent')throw new Error('Delivery was not confirmed. Check your Sent mail before trying again.');linkedNotesSent=Boolean(sessionId);const sentMessage=title+' sent to '+target.name+'.';status.textContent=sentMessage;finishSentReport(doc.defaultView,result,returnUrl,{message:sentMessage});}
- }catch(error){if(current===generation)status.textContent=/Invalid email request|Invalid action|completed PDF/.test(error.message)?'Update UnifiedCode.gs and deploy a New version to activate '+title+' attachments.':error.message;}finally{if(current===generation){busy=false;tasks.setBusy(false);if(welcome)welcome.disabled=false;send.disabled=linkedNotesSent;download.disabled=downloadPdf.disabled=false;}}};
+ }catch(error){if(current===generation)status.textContent=/Invalid email request|Invalid action|completed PDF/.test(error.message)?'Update UnifiedCode.gs and deploy a New version to activate '+title+' attachments.':error.message;}finally{if(current===generation){busy=false;tasks.setBusy(false);if(welcome)welcome.disabled=false;send.disabled=liveSession||linkedNotesSent;download.disabled=downloadPdf.disabled=false;}}};
  doc.addEventListener('portal-sign-out',lock);doc.defaultView.addEventListener('hashchange',()=>{if(!doc.defaultView.location.hash.startsWith('#students-portal'))lock();});
- return{lock,open(target,{appointment=null,sessionNumbers=[]}={}){if(!isUnlocked())return;generation++;client={...target};
+ return{lock,closeLiveButton,liveForm:form,liveStatus:status,
+  setLiveCapabilities(enhanced){
+   notesArea.maxLength=enhanced?20000:12000;
+   for(const label of liveMetadataLabels)label.hidden=!enhanced;
+  },
+  liveSnapshot:()=>({notes:notesArea.value,rich:notesEditor?readNoteRuns(notesEditor):[],...trackingValues()}),
+  open(target,{appointment=null,sessionNumbers=[],liveNote=null}={}){if(!isUnlocked())return;generation++;client={...target};
   linkedSessionId=actionPlan?'':appointment?.id||'';
   linkedNotesSent=Boolean(linkedSessionId&&sessionNotesSent(doc.defaultView,{id:linkedSessionId,clientId:target.id,notesSent:appointment?.notesSent}));
   const free=appointment?.program==='Free session',appointmentNumber=free?NaN:Number(appointment?.number);
@@ -110,5 +159,5 @@ export function initializeClientNotes(doc,isUnlocked,{pageMode=false,returnUrl=n
   draftKey=appointment?.id||linkedNumber?JSON.stringify([target.id,appointment?.id||linkedNumber]):target.id;
   const numbers=[...new Set(sessionNumbers.filter(number=>Number.isInteger(number)&&number>=1&&number<=9999))].sort((a,b)=>a-b);
   savedNumbers.replaceChildren(...numbers.map(number=>new doc.defaultView.Option(String(number),String(number))));
-  sessionNumber.readOnly=linkedNumber!==null;if(studentGreeting)studentGreeting.textContent=sessionStudentGreeting(client);refreshScreenQuote();busy=false;requestId=null;requestSignature='';tasks.reset();tasks.setBusy(false);if(welcome)welcome.disabled=false;const draft=drafts.get(draftKey);sessionNumber.value=String(linkedNumber??draft?.sessionNumber??'');if(welcomeText)welcomeText.value=draft?.welcomeText??defaultWelcome;for(const [key,input]of trackingInputs)input.value=draft?.tracking?.[key]||'';form.elements.notes.value=(draft?composeSessionNotes(draft.notes,draft.tracking):'')||(actionPlan?'Goals\n\nPractice activities\n\nWeekly schedule\n\nProgress check and next review\n':SESSION_NOTES_TEMPLATE);updateNotesRequired();dialog.querySelector('[data-notes-recipient]').textContent=target.name+' · '+target.email+(free?' · Free session':'');status.textContent='';if(notesEditor){notesArea.hidden=false;notesEditor.hidden=true;renderNoteHeadings();if(draft?.richHtml)notesEditor.innerHTML=draft.richHtml;notesToolbar.reset();}send.disabled=linkedNotesSent;download.disabled=downloadPdf.disabled=false;if(linkedNotesSent)status.textContent='Session notes have already been sent for this appointment.';if(pageMode)dialog.hidden=false;else dialog.showModal();doc.defaultView.requestAnimationFrame(()=>{dialog.querySelectorAll('textarea').forEach(fitWritingArea);showNotesEditor();});form.elements.notes.focus();}};
+  sessionNumber.readOnly=linkedNumber!==null;if(studentGreeting)studentGreeting.textContent=sessionStudentGreeting(client);refreshScreenQuote();busy=false;requestId=null;requestSignature='';tasks.reset();tasks.setBusy(false);if(welcome)welcome.disabled=false;const draft=drafts.get(draftKey);sessionNumber.value=String(linkedNumber??draft?.sessionNumber??'');if(welcomeText)welcomeText.value=draft?.welcomeText??defaultWelcome;for(const [key,input]of trackingInputs)input.value=liveNote?.[key]||draft?.tracking?.[key]||'';form.elements.notes.value=(liveNote?.notes||(draft?composeSessionNotes(draft.notes,draft.tracking):''))||(actionPlan?'Goals\n\nPractice activities\n\nWeekly schedule\n\nProgress check and next review\n':SESSION_NOTES_TEMPLATE);updateNotesRequired();dialog.querySelector('[data-notes-recipient]').textContent=target.name+' · '+target.email+(free?' · Free session':'');status.textContent='';if(notesEditor){notesArea.hidden=false;notesEditor.hidden=true;renderNoteHeadings();if(liveNote?.rich)renderLiveRuns(liveNote.rich);else if(draft?.richHtml)notesEditor.innerHTML=draft.richHtml;notesToolbar.reset();}send.disabled=liveSession||linkedNotesSent;download.disabled=downloadPdf.disabled=false;if(linkedNotesSent&&!liveSession)status.textContent='Session notes have already been sent for this appointment.';if(pageMode)dialog.hidden=false;else dialog.showModal();doc.defaultView.requestAnimationFrame(()=>{dialog.querySelectorAll('textarea').forEach(fitWritingArea);showNotesEditor();});form.elements.notes.focus();}};
 }

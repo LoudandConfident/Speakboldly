@@ -9,7 +9,7 @@ import {learningHubRoute,learningCardFromHash} from './learning-hub-routes.js?v=
 import {deferredController} from './deferred-controller.js?v=ready-hub-1';
 import {readDriveFolderFile} from './drive-folder-files.js?v=1';
 import {renderPracticeZone,PRACTICE_ACCESS_KEY} from './practice-zone.js?v=listening-title-1';
-import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=listening-title-1';
+import {renderMaterialLibrary,materialFolderLevels,MATERIAL_FOLDERS,materialFilesForLevel} from './material-library.js?v=personal-desk-1';
 import {createLoadingNotice} from './loading-notice.js?v=visible-loading';
 import {enterHubArea,enterHubLevel,hubGrantPayload,hubEntry,refreshHubAccess,updateHubAccess,hasHubGrant,enrolledGreeting} from './hub-level-access.js?v=registered-folder-email-1';
 import {withBerlitzBooks} from './berlitz-material.js?v=drive-folders-1';
@@ -54,7 +54,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=hub-design-1')
+  return accounts ||= import('./learning-hub-account.js?v=personal-desk-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }
@@ -212,6 +212,8 @@ export function initializeStudentAssessment(doc) {
     learningLevel=null;activeLearningSection=id;assessmentUnlocked=true;exercisesUnlocked=false;
    }
    if(id==='material'||id==='listening'){
+    await (await loadAccounts())?.refreshAssignedLevel(true);
+    if(!current())return;
     const role=content.dataset.accountRole;
     const assigned=learnerDashboardAccess({role,level:content.dataset.accountLevel}).assignedLevel;
     if(role==='free'||role==='enrolled'&&!assigned)throw Error('This area opens when your coach assigns you a Student Book.');
@@ -365,7 +367,12 @@ export function initializeStudentAssessment(doc) {
  function renderFiles(items){latestItems=items;
   for(const id of ['material','listening','exercises']){if(id!==activeLearningSection)continue;const target=root.querySelector('#portal-'+id);delete target.dataset.passwordLocked;showFolderTitle(target,id);
    if(id==='exercises'){renderPracticeZone(doc,target,items,openDocument);continue;}
-   if(id==='material'){renderMaterialLibrary(doc,target,{folder:libraryFolder,level:learningLevel,items:items.filter(item=>['material','listening'].includes(learningDocumentCategory(item))),enabled:n=>hubEntry('material:'+n)?.enabled,chooseFolder:async key=>{if(key==='general'){libraryFolder=key;learningLevel=null;renderFiles(latestItems);return;}try{if(!await enterHubLevel(doc,hubEntry('library:'+key)?'library:'+key:'material:1'))return;await reloadFiles();libraryFolder=key;const levels=materialFolderLevels(latestItems,key);learningLevel=levels.length>1?null:(levels[0]||1);activeLearningSection='material';renderFiles(latestItems);select('material');}catch(e){status.textContent=e.message;}},chooseLevel:async n=>{try{if(!await enterHubLevel(doc,libraryFolder==='general'?'material:'+n:'library:'+libraryFolder))return;learningLevel=n;activeLearningSection='material';select('material');await reloadFiles();}catch(e){status.textContent=e.message;}},back:()=>{if((libraryFolder==='general'||materialFolderLevels(latestItems,libraryFolder).length>1)&&learningLevel)learningLevel=null;else{libraryFolder=null;learningLevel=null;}renderFiles(latestItems);},open:openDocument});continue;}
+   if(id==='material'){
+    const profile=learnerDashboardAccess({role:content.dataset.accountRole,level:content.dataset.accountLevel});
+    if(content.dataset.accountRole==='enrolled'&&profile.assignedLevel!==learningLevel){
+     target.append(text('p','Your assigned level changed. Go back and reopen SB Student Zone.'));continue;
+    }
+    renderMaterialLibrary(doc,target,{assigned:profile.assignedLevel,learnerName:content.querySelector('[data-hub-name]')?.textContent?.replace(/^Hi, |!$/g,''),folder:libraryFolder,level:learningLevel,items:items.filter(item=>['material','listening'].includes(learningDocumentCategory(item))),enabled:n=>hubEntry('material:'+n)?.enabled,chooseFolder:async key=>{if(key==='general'){libraryFolder=key;learningLevel=null;renderFiles(latestItems);return;}try{if(!await enterHubLevel(doc,hubEntry('library:'+key)?'library:'+key:'material:1'))return;await reloadFiles();libraryFolder=key;const levels=materialFolderLevels(latestItems,key);learningLevel=levels.length>1?null:(levels[0]||1);activeLearningSection='material';renderFiles(latestItems);select('material');}catch(e){status.textContent=e.message;}},chooseLevel:async n=>{try{if(!await enterHubLevel(doc,libraryFolder==='general'?'material:'+n:'library:'+libraryFolder))return;learningLevel=n;activeLearningSection='material';select('material');await reloadFiles();}catch(e){status.textContent=e.message;}},back:()=>{if((libraryFolder==='general'||materialFolderLevels(latestItems,libraryFolder).length>1)&&learningLevel)learningLevel=null;else{libraryFolder=null;learningLevel=null;}renderFiles(latestItems);},open:openDocument});continue;}
 
    if(activeLearningSection===id&&learningLevel){target.dataset.learningLevel=learningLevel;target.dataset.learningCategory=id;const back=text('button','Choose another level');back.type='button';back.className='button light small';back.onclick=()=>{learningLevel=null;renderFiles(latestItems);};target.append(text('p','Level '+learningLevel),back);const grid=doc.createElement('div');grid.className='learning-document-grid';const matched=matchingFiles(id,learningLevel,items);if(id==='material'){for(const [part,label]of [['book','Main book'],['activity','Activities'],['audio','Audio']]){const section=doc.createElement('section');section.className='library-level-part';section.dataset.libraryPart=part;section.append(text('h4',label));const files=doc.createElement('div');files.className='learning-document-grid';for(const item of matched.filter(i=>learningDocumentPart(i)===part))files.append(createLearningDocumentCard(doc,item,event=>openDocument(item,event)));if(!files.children.length)files.append(text('p','No files uploaded yet.'));section.append(files);grid.append(section);}grid.className='library-level-parts';}else for(const item of matched)grid.append(createLearningDocumentCard(doc,item,event=>openDocument(item,event)));target.append(grid);continue;}
    delete target.dataset.learningLevel;target.append(text('p','Choose your level. Closed levels will be opened by your instructor.'));const grid=doc.createElement('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',sectionNames[id]+' levels');
@@ -445,6 +452,13 @@ export function initializeStudentAssessment(doc) {
  function showBlocked(message=PORTAL_LOCK_MESSAGE){lock();content.hidden=false;blocked.textContent=message;blocked.hidden=false;root.classList.add('portal-session-active');}
  function checkAttempts(){}
  doc.defaultView.addEventListener('student-password-attempts-changed',checkAttempts);doc.defaultView.addEventListener('storage',event=>{if(event.key===PORTAL_ATTEMPT_KEY)checkAttempts();});
+ doc.addEventListener('learning-hub-return',()=>{
+  if(busy&&!doc.defaultView.confirm('Leave this assessment? Its timer will keep running.'))return;
+  lock();
+  root.querySelector('#client-portal').hidden=true;root.querySelector('#admin-portal').hidden=true;
+  root.querySelectorAll('[data-portal-area]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  doc.defaultView.location.hash='students-portal';
+ });
  root.querySelector('#portal-sign-out')?.addEventListener('click',()=>{
   if(busy&&!doc.defaultView.confirm('Leave this assessment? The 45-minute timer will keep running. Saved answers will still be submitted.'))return;
   lock();doc.dispatchEvent(new doc.defaultView.Event('portal-sign-out'));root.querySelector('#client-portal').hidden=true;root.querySelector('#admin-portal').hidden=true;doc.defaultView.location.hash='students-portal';

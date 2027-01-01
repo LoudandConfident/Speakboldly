@@ -1,15 +1,19 @@
+import {closeDeliveredExamReport,examSubmissionLabel} from './exam-report-delivery.js';
 import {sheetLibraryRequest, sendSheetClientEmail} from './client-sheet.js?v=shared-sheet-connection-1';
 import {buildClientNotesPdf} from './notes-pdf.js?v=report-design-131';
 import {sendFinalReportWithAttachments} from './final-report-email.js';
 import {confirmClientEmail} from './client-email-confirmation.js';
 import {DOCUMENT_BRAND} from './document-branding.js?v=two-line-footer-1';
 
-export function openExamFinalReport(doc, client, draft) {
+export function openExamFinalReport(doc, client, draft,{returnUrl=null}={}) {
  const win=doc.defaultView;
  const make=(tag,text)=>Object.assign(doc.createElement(tag),{textContent:text??''});
  const main=make('main'),form=make('form'),status=make('p');
  main.className='exam-final-report';
- main.append(make('h1','Final exam report'),make('p',draft.exam),form,status);
+ const submitted=examSubmissionLabel(draft.submittedAt);
+ main.append(make('h1','Final exam report'),make('p',draft.exam));
+ if(submitted)main.append(make('p',submitted));
+ main.append(form,status);
  status.setAttribute('role','status');
  const field=(label,input,parent=form)=>{
   const wrapper=make('label');wrapper.append(make('span',label),input);parent.append(wrapper);return input;
@@ -130,7 +134,7 @@ export function openExamFinalReport(doc, client, draft) {
    const greeting='Congratulations, '+client.name.trim().split(/\s+/)[0]+'!';
    const bytes=await buildClientNotesPdf({...client,level:draft.level,program:draft.exam},'',{
     fontBytes,boldFontBytes,logoBytes,backgroundBytes,title:'Final exam report',writingSpace:false,answerPages:false,
-    richRuns:[{bold:true,text:greeting+'\n\n'},{text:lines.join('\n')+'\n\n'},
+    richRuns:[{text:submitted?'Written exam submitted · '+submitted+'\n\n':''},{bold:true,text:greeting+'\n\n'},{text:lines.join('\n')+'\n\n'},
      {bold:true,text:'Written total  '+score+' / '+maximum+'\n'},
      {text:speakingMark===null?'':'Speaking  '+speakingMark+' / 40\nOverall  '+(score+speakingMark)+' / '+(maximum+40)+'\n'},
      {text:comments.value.trim()?'\nCoach comments\n'+comments.value.trim():''}]
@@ -149,6 +153,7 @@ export function openExamFinalReport(doc, client, draft) {
     : await sendSheetClientEmail(client.id,'final',{pdfBase64,requestId});
    if(delivery.status!=='sent')throw Error('Delivery could not be confirmed. Check the email log before retrying.');
    status.textContent='Final report sent to '+client.name+'.';
+   closeDeliveredExamReport(win,returnUrl);
   }catch(error){status.textContent=error.message;}
   finally{save.disabled=send.disabled=false;}
  }

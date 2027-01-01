@@ -1,3 +1,4 @@
+import {closeDeliveredExamReport,examSubmissionLabel} from './exam-report-delivery.js';
 import {sheetLibraryRequest, sendSheetClientEmail} from './client-sheet.js?v=shared-sheet-connection-1';
 import {buildClientNotesPdf} from './notes-pdf.js?v=report-design-131';
 import {sendFinalReportWithAttachments} from './final-report-email.js';
@@ -20,7 +21,7 @@ function migrateReportDraft(saved) {
  return {comments:'',marks:legacy.slice(1,5).map(Number),corrections};
 }
 
-export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}={}) {
+export function openExamFinalReport(doc, client, draft,{host=null,openOral=null,returnUrl=null}={}) {
  const win=doc.defaultView;
  const make=(tag,text)=>Object.assign(doc.createElement(tag),{textContent:text??''});
  const main=make(host?'section':'main'),form=make('form'),status=make('p');
@@ -33,7 +34,11 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
  summary.append(make('span','Overall result'),result,totals);
  const writtenScore=make('p');
  writtenScore.setAttribute('aria-live','polite');
- main.append(summary,writtenScore,form,status);
+ const submitted=examSubmissionLabel(draft.submittedAt);
+ const metadata=make('div');metadata.className='exam-submission-metadata';
+ if(draft.exam)metadata.append(make('p',draft.exam));
+ if(submitted){const time=make('time',submitted);time.dateTime=draft.submittedAt;metadata.append(time);}
+ main.append(metadata,summary,writtenScore,form,status);
  status.setAttribute('role','status');
  const field=(label,input,parent=form)=>{
   const wrapper=make('label');wrapper.append(make('span',label),input);parent.append(wrapper);return input;
@@ -53,10 +58,10 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
   if(item.guidance)article.append(make('p',item.guidance));
   const value=draft.saved.corrections?.[item.id]??migrated.corrections[item.id]??initial;
   const note=Object.assign(make('textarea'),{rows:2,maxLength:1000,value});
-  field(pending?'Your correction (optional)':'Correction for student',note,article);
+  field(pending?'Marking notes (instructor only)':'Correction for student',note,article);
   const toggle=make('button');toggle.type='button';toggle.className='exam-correction-toggle';
   const state=make('span');
-  const correction={note,hidden:(draft.saved.hiddenCorrections||[]).includes(item.id)};
+  const correction={note,privateReview:pending,hidden:pending||(draft.saved.hiddenCorrections||[]).includes(item.id)};
   const refresh=()=>{
    toggle.textContent=correction.hidden?'Include in PDF':'× Hide from PDF';
    toggle.setAttribute('aria-label',toggle.textContent+' · '+item.id);
@@ -64,7 +69,7 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
    article.classList.toggle('exam-correction-private',correction.hidden);
   };
   toggle.onclick=()=>{correction.hidden=!correction.hidden;refresh();markDirty();};
-  refresh();article.append(toggle,state);row.append(article);
+  refresh();if(!pending)article.append(toggle,state);row.append(article);
   corrections.set(item.id,correction);
  };
  const writtenGroup=make('section');writtenGroup.append(make('h2','Written exam'));form.append(writtenGroup);
@@ -225,7 +230,7 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
   if(sending&&speakingMark===null){status.textContent='Enter all four speaking marks before sending.';return;}
   const writtenCorrections=Object.fromEntries([...corrections].map(([id,entry])=>[id,entry.note.value.trim()]).filter(([,value])=>value));
   const hiddenCorrections=[...corrections].filter(([,entry])=>entry.hidden).map(([id])=>id);
-  const sharedCorrections=Object.entries(writtenCorrections).filter(([id])=>!hiddenCorrections.includes(id));
+  const sharedCorrections=Object.entries(writtenCorrections).filter(([id])=>!corrections.get(id).privateReview&&!hiddenCorrections.includes(id));
   if(sending&&marks.some(value=>value===null)){
    status.textContent='Enter the mark for every written section before sending.';return;
   }
@@ -247,13 +252,12 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
    ]);
    const score=marks.reduce((sum,value)=>sum+value,0);
    const lines=draft.sections.map((section,i)=>section.title+'  '+marks[i]+' / '+section.max);
-   const oralLines=breakdown.every(value=>value!==null)?'\n'+SPEAKING_TASKS.map((name,i)=>name+'  '+breakdown[i]+' / 10').join('\n')+'\n':'';
    const percent=Math.round((score+speakingMark)/(maximum+40)*100);
    const bytes=await buildClientNotesPdf({...client,level:draft.level,program:draft.exam},'',{
     fontBytes,boldFontBytes,logoBytes,backgroundBytes,title:'Final exam report',writingSpace:false,answerPages:false,
-    richRuns:[{bold:true,text:greeting.value.trim()+'\nOverall result  '+percent+'%\n\n'},{text:lines.join('\n')+'\n\n'},
+    richRuns:[{text:submitted?'Written exam submitted · '+submitted+'\n\n':''},{bold:true,text:greeting.value.trim()+'\nOverall result  '+percent+'%\n\n'},{text:lines.join('\n')+'\n\n'},
      {bold:true,text:'Written total  '+score+' / '+maximum+'\n'},
-     {text:speakingMark===null?'':'Speaking  '+speakingMark+' / 40\nOverall  '+(score+speakingMark)+' / '+(maximum+40)+'\n'+oralLines},
+     {text:speakingMark===null?'':'Speaking  '+speakingMark+' / 40\nOverall  '+(score+speakingMark)+' / '+(maximum+40)+'\n'},
      {text:comments.value.trim()?'\nCoach comments\n'+comments.value.trim():''},
      {text:sharedCorrections.length?'\n\nWritten corrections\n'+sharedCorrections.map(([id,value])=>id+' · '+value).join('\n'):''}]
    });
@@ -271,6 +275,7 @@ export function openExamFinalReport(doc, client, draft,{host=null,openOral=null}
     : await sendSheetClientEmail(client.id,'final',{pdfBase64,requestId});
    if(delivery.status!=='sent')throw Error('Delivery could not be confirmed. Check the email log before retrying.');
    status.textContent='Final report sent to '+client.name+'.';
+   closeDeliveredExamReport(win,returnUrl);
   }catch(error){status.textContent=error.message;}
   finally{save.disabled=send.disabled=false;}
  }

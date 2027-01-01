@@ -1,11 +1,10 @@
-import {notebookElement,noteColor,noteColorChoice} from './session-notebook.js';
-import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
+import {notebookElement,noteColor} from './session-notebook.js';
 import {hubAccountSession} from './hub-account-session.js';
 
 export function loadNotebookStyle(doc) {
  if(doc.querySelector('[data-session-notebook-style]'))return;
  const css=doc.createElement('link');
- css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=analysis-2',import.meta.url);
+ css.rel='stylesheet';css.href=new URL('./session-notebook.css?v=session-window-1',import.meta.url).href;
  css.dataset.sessionNotebookStyle='';doc.head.append(css);
 }
 
@@ -15,211 +14,149 @@ export async function sessionNotebookReady(win,endpoint) {
   body:JSON.stringify({action:'sessionNotebookStatus'}),signal:win.AbortSignal?.timeout(8000)
  });
  const data=await result.json();
- return result.ok&&data.ok===true?{notes:data.version===2,analysis:data.analysisVersion===1}:null;
+ return result.ok&&data.ok===true?{notes:data.version>=2,privateNotes:data.version>=3,analysis:data.analysisVersion===1}:null;
 }
 
-export function openPortalSessionNotebook(doc,{clientId,sessionId='',role}) {
- const coach=role==='coach',win=doc.defaultView;
- const account=coach?null:hubAccountSession(doc);
- if(!coach&&(!account||doc.querySelector('#portal-content')?.dataset.accountRole!=='enrolled'))return;
- if(doc.querySelector('.sn-dialog[open]'))return;
+export function openPortalSessionNotebook(doc,{privateNotes=false}={}) {
+ const account=hubAccountSession(doc),win=doc.defaultView;
+ if(!account||doc.querySelector('#portal-content')?.dataset.accountRole!=='enrolled'||doc.querySelector('.sn-session-library[open]'))return;
  loadNotebookStyle(doc);
  const el=(tag,text,cls)=>notebookElement(doc,tag,text,cls);
- const dialog=el('dialog','','sn-dialog');
- dialog.setAttribute('aria-labelledby','live-notebook-heading');
- const heading=el('h2',coach?'Lesson notes':'Session Notes');
- heading.id='live-notebook-heading';
- const badge=el('span','','sn-live-badge');
- const header=el('header','','sn-header');
- const exit=el('button','Close','sn-button');exit.type='button';
- header.append(heading,badge,exit);
- const host=el('div','','sn-notebook');
- const status=el('p','Loading session notes…','sn-status');status.setAttribute('role','status');
- const meta=el('p','','sn-meta');
- const chooser=el('select');chooser.setAttribute('aria-label','Session');
- chooser.hidden=true;
- const pad=el('div','','sn-pad');pad.hidden=true;
- host.append(meta,chooser,pad,status);dialog.append(header,host);
- const note=el('textarea');note.maxLength=coach?12000:6000;note.rows=7;
- note.setAttribute('aria-label',coach?'What we covered':'My notes');
- const reminder=el('textarea');reminder.rows=2;reminder.maxLength=300;reminder.setAttribute('aria-label','Sticky reminder');
- const sticky=el('aside','','sn-sticky');sticky.append(el('strong','Sticky reminder'));
- const colors=noteColorChoice(doc);
- const clock=win.setTimeout.bind(win);
- let epoch=0,current=null,desiredSession=sessionId,mine=false,alive=true,timer,interval,revision=0,change=0,savedChange=0,inFlight,closing=false;
- let editorActive=false,polling=false;
+ const dialog=el('dialog','','sn-dialog sn-session-library'),heading=el('h2','Sessions');
+ heading.id='sn-library-title';dialog.setAttribute('aria-labelledby',heading.id);
+ const close=el('button','Close','sn-button');close.type='button';
+ const header=el('header','','sn-header');header.append(heading,close);
+ const body=el('div','','sn-notebook'),status=el('p','Loading sessions…','sn-status');status.setAttribute('role','status');
+ const chooser=el('select');chooser.setAttribute('aria-label','Choose a session');chooser.hidden=true;
+ const columns=el('div','','sn-lesson-columns');columns.hidden=true;
+ const shared=el('section','','sn-coach-pane'),personal=el('label','My notes','sn-personal-pane');
+ const text=el('textarea');text.rows=9;text.maxLength=12000;
+ const saved=el('small','Only you can see these notes.','sn-private-status');saved.setAttribute('role','status');
+ personal.append(text,saved);columns.append(shared,personal);
+ body.append(chooser,status,columns);dialog.append(header,body);
+ let current,desired='',revision=0,dirty=false,pending,polling=false,switching=false,timer,interval,lastShared='';
 
- async function request(action,fields={}) {
-  if(coach)return sheetLibraryRequest('sessionNotebookCoach'+action,{clientId,sessionId,...fields});
-  if(hubAccountSession(doc)!==account)throw Error('Sign in again to open Session Notes.');
+ async function request(action,values){
+  if(hubAccountSession(doc)!==account)throw Error('Sign in again to open your sessions.');
   const result=await win.fetch(account.endpoint,{
    method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-   body:JSON.stringify({action:'sessionNotebookLearnerList',idToken:await account.user.getIdToken(),sessionId:desiredSession}),
+   body:JSON.stringify({action:'sessionNotebookLearner'+action,idToken:await account.user.getIdToken(),...values}),
    signal:win.AbortSignal?.timeout(12000)
   });
   const data=await result.json();
-  if(hubAccountSession(doc)!==account)throw Error('Sign in again to open Session Notes.');
-  if(!result.ok||!data.ok)throw Error(data.error||'Session Notes is unavailable.');
+  if(hubAccountSession(doc)!==account)throw Error('Sign in again to open your sessions.');
+  if(!result.ok||data.ok!==true)throw Error(data.error||'Session notes are unavailable.');
   return data;
  }
-
- function report(error) {
-  status.textContent=error.message||'Could not connect to Session Notes. Try again.';
+ function storageKey(){return 'sb-lesson-my-notes:'+account.user.uid+':'+current.id;}
+ function paintShared(session){
+  const note=session.coach,signature=JSON.stringify([session.label,note]);
+  if(signature===lastShared)return;
+  lastShared=signature;shared.dataset.color=noteColor(note.color);
+  const badge=el('span',note.live?'Live':note.opened?'Saved':'Waiting','sn-live-badge');
+  const title=el('h3',note.title||'Coach’s notes');
+  const text=el('p',note.opened?(note.notes||'Your coach has opened the notes.'):'Your coach hasn’t opened these notes yet.','sn-reading');
+  if(Array.isArray(note.rich)&&note.rich.length&&note.rich.map(run=>run.text).join('')===note.notes){
+   text.replaceChildren();
+   for(const run of note.rich){
+    const line=el('span',run.text);
+    if(run.bold)line.style.fontWeight='700';
+    if(run.underline)line.style.textDecoration='underline';
+    if(run.highlight)line.style.background='#f5eab0';
+    text.append(line);
+   }
+  }
+  shared.replaceChildren(title,badge,text);
+  if(note.reminder)shared.append(el('p',note.reminder,'sn-coach-reminder'));
  }
-
- function persistPrivate() {
-  if(!current)return;
-  try {
-   win.localStorage.setItem(privateKey(),note.value);
-   status.textContent='My notes saved on this device.';
-  } catch {
-   status.textContent='This browser could not save your notes.';
+ function drawChoices(sessions){
+  const signature=JSON.stringify(sessions.map(item=>[item.id,item.level,item.chapter,item.title,item.label]));
+  if(chooser.dataset.sessions===signature)return;
+  chooser.dataset.sessions=signature;chooser.replaceChildren();
+  const groups=new Map();
+  for(const session of sessions){
+   const key=[session.level&&('Level '+String(session.level).replace(/^Level\s+/i,'')),session.chapter].filter(Boolean).join(' · ')||'Sessions';
+   let group=groups.get(key);
+   if(!group){group=el('optgroup');group.label=key;groups.set(key,group);chooser.append(group);}
+   group.append(new win.Option([session.label,session.title].filter(Boolean).join(' · '),session.id));
   }
  }
- function privateKey(){return 'sb-lesson-my-notes:'+account.user.uid+':'+current.id;}
-
- function drawLearner() {
-  pad.replaceChildren();
-  if(!current){badge.textContent='';pad.hidden=true;return;}
-  const shared=current.coach;
-  badge.textContent=shared.live?'Live':shared.opened?'Available':'Waiting';
-  pad.hidden=false;
-  if(mine) {
-   const label=el('label','Only you can see these notes. They’re saved on this device.');
-   label.append(note);pad.append(label);
-   try{note.value=win.localStorage.getItem(privateKey())||'';}catch{note.value='';}
-   return;
-  }
-  if(!shared.opened){pad.append(el('p','Your coach hasn’t opened the lesson notes yet.','sn-waiting'));return;}
-  if(shared.reminder){
-   sticky.dataset.color=noteColor(shared.color);
-   sticky.replaceChildren(el('strong','Sticky reminder'),el('p',shared.reminder));pad.append(sticky);
-  }
-  pad.append(el('p',shared.notes||'Your coach has opened the notes.','sn-reading'));
- }
-
- const tabs=el('div','','sn-tabs');
- if(!coach){
-  for(const [personal,title] of [[false,'Coach’s notes'],[true,'My notes']]){
-   const button=el('button',title,'sn-button');button.type='button';
-   button.setAttribute('aria-pressed',String(!personal));
-   button.onclick=()=>{
-    if(mine===personal)return;
-    if(mine)persistPrivate();
-    mine=personal;
-    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===button));
-    status.textContent='';drawLearner();
-   };
-   tabs.append(button);
-  }
-  pad.before(tabs);
- }
-
- async function refreshLearner() {
-  const requestId=++epoch;
-  const data=await request('List');
-  if(!alive||requestId!==epoch)return;
-  const old=current;
-  current=data.session;
-  desiredSession=current?.id||'';
-  const options=data.sessions||[];
-  if(chooser.options.length!==options.length||options.some((item,index)=>chooser.options[index]?.value!==item.id)){
-   chooser.replaceChildren(...options.map(item=>new win.Option(item.label,item.id)));
-  }
-  chooser.value=desiredSession;chooser.hidden=options.length<2;
-  tabs.hidden=!current;
-  meta.textContent=current?.label||'Your appointments will appear here when they’re booked.';
-  const changed=old?.id!==current?.id||old?.coach.notes!==current?.coach.notes||
-   old?.coach.reminder!==current?.coach.reminder||old?.coach.color!==current?.coach.color||
-   old?.coach.opened!==current?.coach.opened;
-  if(old?.id!==current?.id||(!mine&&changed))drawLearner();
-  else if(current)badge.textContent=current.coach.live?'Live':current.coach.opened?'Available':'Waiting';
-  if(!mine)status.textContent='';
- }
-
- chooser.onchange=()=>{
-  if(mine)persistPrivate();
-  desiredSession=chooser.value;
-  pad.inert=true;
-  void refreshLearner().catch(report).finally(()=>{pad.inert=false;});
- };
-
- async function startCoach() {
-  const result=await request('Open');
-  if(!alive)return;
-  const shared=result.session.coach;
-  revision=shared.revision;
-  meta.textContent=result.session.label;
-  badge.textContent='Live';
-  note.value=shared.notes;reminder.value=shared.reminder;colors.select.value=noteColor(shared.color);
-  sticky.dataset.color=colors.select.value;
-  const field=el('label','What we covered');field.append(note);
-  sticky.append(reminder,colors.label);pad.append(sticky,field);pad.hidden=false;
-  editorActive=true;status.textContent='The learner can now see these notes.';
- }
-
- function saveCoach(action) {
-  const version=change;
-  status.textContent='Saving…';
-  return request(action,{revision,notes:note.value,reminder:reminder.value,color:colors.select.value}).then(result=>{
-   revision=result.session.coach.revision;
-   savedChange=version;
-   status.textContent='Saved';
-  });
- }
-
- function autosave() {
-  if(closing||inFlight||change===savedChange)return;
-  inFlight=saveCoach('Save').catch(report).finally(()=>{
-   inFlight=null;
-   if(!closing&&change>savedChange&&status.textContent==='Saved')autosave();
-  });
- }
- function changed() {
-  change++;status.textContent='Saving…';
-  sticky.dataset.color=colors.select.value;
-  win.clearTimeout(timer);timer=clock(autosave,700);
- }
- note.addEventListener('input',coach?changed:persistPrivate);
- if(coach){
-  reminder.addEventListener('input',changed);
-  colors.select.addEventListener('change',changed);
- }
-
- async function close() {
-  if(closing)return;
-  if(!coach||!editorActive){if(mine)persistPrivate();dialog.close();return;}
-  closing=true;exit.disabled=true;pad.inert=true;win.clearTimeout(timer);
+ async function refresh(){
+  if(!dialog.open||polling||doc.hidden)return;
+  polling=true;
+  const requested=desired;
   try{
-   await inFlight;
-   await saveCoach('Close');
-   dialog.close();
-  }catch(error){report(error);}
-  finally{closing=false;pad.inert=false;exit.disabled=false;}
+   const data=await request('List',{sessionId:requested});
+   if(!dialog.open||requested!==desired)return;
+   drawChoices(data.sessions||[]);
+   const next=data.session;
+   chooser.hidden=!next;columns.hidden=!next;
+   status.textContent=next?.label||'Your sessions will appear here as soon as your coach opens the notes.';
+   if(!next){current=null;return;}
+   chooser.value=next.id;
+   if(current?.id!==next.id){
+    desired=next.id;current=next;revision=next.myNotes?.revision||0;
+    let legacy='';try{legacy=win.localStorage.getItem(storageKey())||'';}catch{}
+    text.value=next.myNotes?.revision?next.myNotes.text:legacy;
+    dirty=false;lastShared='';
+    saved.textContent='Only you can see these notes.';
+   }
+   personal.hidden=next.coach.opened!==true;
+   paintShared(next);
+  }catch(error){status.textContent=error.message;}
+  finally{polling=false;}
  }
- exit.onclick=()=>void close();
- dialog.addEventListener('cancel',event=>{event.preventDefault();void close();});
- const signout=()=>{if(coach){dialog.close();return;}if(mine)persistPrivate();dialog.close();};
- const accountChanged=()=>{if(!coach&&hubAccountSession(doc)!==account)signout();};
- dialog.addEventListener('close',()=>{
-  alive=false;win.clearTimeout(timer);win.clearInterval(interval);
-  doc.removeEventListener('portal-sign-out',signout);
-  doc.removeEventListener('student-portal-locking',signout);
-  doc.removeEventListener('sb-learning-account-changed',accountChanged);
-  dialog.remove();
- },{once:true});
+ function persist(){
+  if(!current||!dirty)return Promise.resolve(true);
+  if(pending)return pending;
+  const value=text.value;
+  dirty=false;
+  const write=async()=>{
+   try{
+    win.localStorage.setItem(storageKey(),value);
+   }catch(error){if(!privateNotes)throw error;}
+   if(!privateNotes){saved.textContent='Saved on this device.';return;}
+   const data=await request('Save',{sessionId:current.id,revision,text:value});
+   revision=data.session.myNotes.revision;saved.textContent='Saved to your account.';
+  };
+  pending=write().then(()=>true).catch(error=>{
+   dirty=true;saved.textContent=error.message||'Could not save your notes. Try again.';return false;
+  }).finally(()=>{pending=null;if(dirty&&text.value!==value&&!switching)void persist();});
+  return pending;
+ }
+ text.oninput=()=>{
+  dirty=true;saved.textContent='Saving…';
+  win.clearTimeout(timer);timer=win.setTimeout(()=>void persist(),600);
+ };
+ async function leave(next){
+  if(switching)return;
+  switching=true;text.disabled=true;close.disabled=true;chooser.disabled=true;
+  win.clearTimeout(timer);
+  try{
+   await pending;
+   if(!await persist()){chooser.value=current?.id||'';return;}
+   if(next){
+    while(polling&&dialog.open)await new Promise(resolve=>win.setTimeout(resolve,35));
+    desired=next;await refresh();
+   }else dialog.close();
+  }finally{switching=false;text.disabled=false;close.disabled=false;chooser.disabled=false;}
+ }
+ chooser.onchange=()=>void leave(chooser.value);
+ close.onclick=()=>void leave('');
+ dialog.addEventListener('cancel',event=>{event.preventDefault();void leave('');});
+ const signout=()=>{if(dialog.open)dialog.close();};
+ const accountChanged=()=>{if(hubAccountSession(doc)!==account)signout();};
+ doc.addEventListener('sb-learning-account-changed',accountChanged);
  doc.addEventListener('portal-sign-out',signout);
  doc.addEventListener('student-portal-locking',signout);
- doc.addEventListener('sb-learning-account-changed',accountChanged);
- if(coach)exit.disabled=true;
+ dialog.addEventListener('close',()=>{
+  if(dirty&&current)try{win.localStorage.setItem(storageKey(),text.value);}catch{}
+  win.clearInterval(interval);win.clearTimeout(timer);
+  doc.removeEventListener('sb-learning-account-changed',accountChanged);
+  doc.removeEventListener('portal-sign-out',signout);
+  doc.removeEventListener('student-portal-locking',signout);
+  dialog.remove();
+ },{once:true});
  doc.body.append(dialog);dialog.showModal();
- if(coach)void startCoach().catch(report).finally(()=>{exit.disabled=false;});
- else{
-  const poll=()=>{
-   if(doc.hidden||polling||pad.inert)return;
-   polling=true;
-   void refreshLearner().catch(report).finally(()=>{polling=false;});
-  };
-  poll();interval=win.setInterval(poll,5000);
- }
+ void refresh();interval=win.setInterval(refresh,4000);
 }

@@ -72,3 +72,102 @@
 .sb-enrolled-dashboard button:focus-visible,.sn-analysis :is(button,textarea,select,input):focus-visible{outline:2px solid #487357;outline-offset:2px}
 @media(max-width:620px){.sn-score-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sn-score-row button{justify-self:start}.sb-dashboard-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.sb-day-marker{animation:sb-calendar-star-in .45s ease-out}@keyframes sb-calendar-star-in{0%{transform:rotate(-16deg) scale(.7);opacity:.4}100%{transform:none;opacity:1}}}
+
+.sb-personal-zone{grid-column:1/-1;scroll-margin-top:5rem;margin-block:1.5rem}
+.sb-personal-zone[hidden],.sn-zone-jump[hidden],.learning-section-open :is(.sb-personal-zone,.sn-zone-jump){display:none!important}
+.sn-zone-jump{margin:.4rem 0 1rem}
+.sn-lesson-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.sn-coach-pane,.sn-personal-pane{border:1px solid #c7d6c7;border-radius:.75rem;padding:.8rem;min-width:0;overflow-wrap:anywhere}
+.sn-coach-pane{background:#f8f1df}
+.sn-coach-pane[data-color=sage]{background:#e5efe0}
+.sn-coach-pane[data-color=lavender]{background:#eee8f8}
+.sn-coach-pane[data-color=rose]{background:#f7e6e7}
+.sn-coach-pane h3{margin:0 0 .5rem}
+.sn-personal-pane{display:grid;gap:.5rem;background:#edf4e9;font-weight:600}
+.sn-personal-pane textarea{min-height:12rem;padding:.6rem;background:#fffef9;border:1px solid #b8caba;border-radius:.4rem;font-weight:400}
+.sn-private-status{font-weight:400}
+.session-live-metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+@media(max-width:620px){.sn-lesson-columns,.session-live-metadata{grid-template-columns:minmax(0,1fr)}}
+.session-live-metadata > label[hidden]{display:none}
+.session-live-metadata > button{align-self:end;justify-self:start}
+
+html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden])){
+ grid-template-columns:44px minmax(0,1fr)!important;column-gap:.6rem!important;align-items:center!important;
+}
+html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden])) > h3{
+ grid-area:1 / 2!important;
+}
+html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden])) > p{
+ grid-area:2 / 2!important;
+}
+#portal-content .sb-hub-account:has(.sn-account-options:not([hidden])){
+ margin-block:0 .55rem;padding:.7rem .25rem;border:0;background:transparent;
+}
+#portal-content .sb-hub-account [data-hub-name]{display:inline-block;font-size:clamp(1.65rem,4.3vw,3rem);line-height:1.12;letter-spacing:-.035em}
+#portal-content .sb-hub-account [data-hub-level]{display:inline-block;margin-left:.55rem;padding:.3rem .65rem;border-radius:1rem;background:#e6efdc;color:#244938;vertical-align:middle}
+#portal-content .sb-hub-account [data-hub-level]:empty{display:none}
+.sn-account-options{position:relative;align-self:start}
+.sn-account-options[hidden]{display:none}
+.sn-account-options summary{cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border:1px solid #bfd2b7;border-radius:16px;list-style:none;background:#e6efdc;font-weight:750}
+.sn-account-options summary::-webkit-details-marker{display:none}
+.sn-account-options[open]>button{display:block;width:max-content;margin:.3rem 0}
+.sn-zone-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .85rem}
+.sn-zone-title h2{margin:.2rem 0}
+.sn-zone-identity{color:#446852;font-weight:600}
+.sn-hub-card{display:block;border:1px solid #bad0bd;border-radius:17px 22px 18px 20px;background:#dcebdd;color:#1d4833;min-width:0;text-align:left;cursor:pointer;font-size:1rem;font-weight:700}
+.sn-hub-card::before{content:"";display:block;width:36px;height:34px;margin-bottom:.7rem;background:
+ linear-gradient(#f1f6e9,#f1f6e9) center/17px 2px no-repeat,
+ linear-gradient(#f1f6e9,#f1f6e9) center 68%/17px 2px no-repeat,#3e7455;border-radius:8px 10px 12px 3px;rotate:-7deg}
+.sn-hub-card-analysis{background:#eee6f5;border-color:#d6c7e0;color:#45345d}
+.sn-hub-card-analysis::before{background:linear-gradient(to top,#eadff4 48%,transparent 49%) 9px bottom/4px 24px no-repeat,linear-gradient(to top,#eadff4 70%,transparent 71%) 16px bottom/4px 24px no-repeat,linear-gradient(to top,#eadff4 90%,transparent 91%) 23px bottom/4px 24px no-repeat,#694e80;rotate:6deg}
+.sb-enrolled-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(245px,30vw,340px));gap:1rem;margin-top:.7rem}
+.sb-dashboard-side{display:grid;gap:.7rem;align-content:start;min-width:0}
+.sb-dashboard-main{min-width:0}
+.sb-dashboard-counts{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+.sb-dashboard-counts>.sb-dashboard-tile{display:grid;gap:.23rem;padding:.68rem;min-width:0;text-align:left;background:#fffef7;border:1px solid #d9e3d2;border-radius:12px;color:#284a36;font:inherit}
+.sb-dashboard-counts>button.sb-dashboard-tile{cursor:pointer}
+.sb-dashboard-counts>button.sb-dashboard-tile:hover{background:#e9f2e4}
+.sb-dashboard-student-code{display:grid;gap:.48rem;padding:.7rem .85rem;background:#ddebd8;border:1px solid #b9d0b6;border-radius:14px;color:#183e2e}
+.sb-dashboard-student-code[hidden]{display:none}
+.sb-student-code-digits{display:grid;grid-template-columns:repeat(4,minmax(0,2.1rem));gap:.22rem}
+.sb-student-code-digits span{display:grid;place-items:center;min-width:0;height:2.25rem;border-radius:.55rem;background:#fafaf1;border:1px solid #c0d4bd;font-size:1.18rem;font-variant-numeric:tabular-nums}
+.sb-dashboard-side>.sn-sticky{width:auto;max-width:none;margin:0;min-block-size:135px;border-radius:4px 3px 16px 5px;box-shadow:0 3px 7px #2544370f;position:relative}
+.sb-dashboard-side>.sn-sticky::before{content:"";width:53px;height:12px;position:absolute;top:-5px;right:16px;background:#d7bc7d80;rotate:5deg;border-radius:2px;pointer-events:none}
+.sb-dashboard-side>.sn-sticky textarea{display:block;width:100%;min-height:55px;padding:.45rem 0;background:transparent;border:0;border-bottom:1px solid #2b50353b;box-sizing:border-box;resize:vertical;color:inherit;font:inherit;line-height:1.45}
+.sn-sticky-swatches{display:flex;gap:5px;margin-top:.35rem}
+.sn-sticky-swatches button{width:30px;height:30px;min-width:0;border-radius:50%;border:1px solid #9aab98;cursor:pointer;background:#f5dfa1}
+.sn-sticky-swatches button[data-color=sage]{background:#c6dfbd}
+.sn-sticky-swatches button[data-color=lavender]{background:#dccbef}
+.sn-sticky-swatches button[data-color=rose]{background:#f0c9d1}
+.sn-sticky-swatches button[aria-pressed=true]{outline:2px solid #24533b;outline-offset:1px}
+.sb-next-session,.sb-calendar-details{padding:.66rem .76rem;border:1px solid #cbdcca;border-radius:13px;background:#fffef7}
+.sb-next-session small,.sb-next-session>strong{display:block}
+.sb-next-session .sn-button{margin-top:.55rem}
+#portal-calendar>.sb-next-session{margin-bottom:1rem}
+.sb-calendar-details summary{font-weight:650;cursor:pointer}
+.sb-dashboard-routine ul{list-style:none;padding:0;margin:.4rem 0}
+.sb-dashboard-routine li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid #d9e5d6}
+.sb-dashboard-log [hidden]{display:none!important}
+.sb-practice-mark{display:none;margin:.65rem 0 1rem}
+[data-portal-panel]:not([hidden])+.sb-practice-mark{display:block}
+.sb-activity-nudge[hidden],.learning-section-open .sb-activity-nudge{display:none!important}
+.sb-activity-nudge{position:fixed;inset:auto 1rem 4.6rem auto;display:flex;align-items:center;gap:.5rem;max-width:min(26rem,calc(100vw - 2rem));padding:.65rem;border-radius:16px;border:1px solid #adc8a9;background:#f0f5e8;color:#1c4935;z-index:10}
+.sb-activity-nudge[data-side=left]{right:auto;left:1rem}
+.sb-activity-nudge[data-side=top]{inset:5rem 1rem auto auto}
+@media(prefers-reduced-motion:no-preference){
+ .sb-activity-nudge{animation:sn-nudge-in .4s ease-out both;--nudge-x:16px;--nudge-y:0}
+ .sb-activity-nudge[data-side=left]{--nudge-x:-16px}
+ .sb-activity-nudge[data-side=top]{--nudge-y:-14px;--nudge-x:0}
+ @keyframes sn-nudge-in{from{opacity:0;transform:translate(var(--nudge-x),var(--nudge-y))}to{opacity:1;transform:none}}
+}
+@media(max-width:759px){
+ .sb-enrolled-dashboard{grid-template-columns:minmax(0,1fr)}
+ .sb-dashboard-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:1}
+ .sb-calendar-details,.sb-dashboard-side>.sb-next-session{grid-column:1/-1}
+ .sb-dashboard-side>.sn-sticky textarea{min-height:46px}
+}
+@media(max-width:360px){.sb-dashboard-side{grid-template-columns:minmax(0,1fr)}}
+
+.sb-dashboard-main>h2{font-size:clamp(1.18rem,2.1vw,1.5rem)}
+.sn-hub-personal:has(>.sn-student-quote){grid-template-columns:minmax(0,1fr);margin-bottom:.65rem}
+html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .dashboard-help-circle{display:none!important}

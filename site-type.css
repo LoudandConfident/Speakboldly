@@ -134,3 +134,13 @@
  }
 }
 }
+
+@layer site-phone{
+ @media(max-width:760px){
+  html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden])){
+   grid-template-columns:44px minmax(0,1fr)!important;column-gap:.6rem!important;
+  }
+  html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden]))>h3{grid-area:1 / 2!important}
+  html body #students-portal #portal-content:is([data-account-role=enrolled],[data-account-role=free]) .learning-space-heading:has(> :is([data-learning-back],.dashboard-return):not([hidden]))>p{grid-area:2 / 2!important}
+ }
+}

@@ -13,9 +13,10 @@ export function materialFilesForLevel(items,folder,level){
  return items.filter(item=>learningDocumentFolder(item)===folder&&
   (!learningDocumentLevel(item)||learningDocumentLevel(item)===level));
 }
-export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,chooseFolder,chooseLevel,back,open}){
+export function renderMaterialLibrary(doc,target,{folder,level,items,assigned=null,learnerName='',enabled,chooseFolder,chooseLevel,back,open}){
  const el=(tag,value)=>{const n=doc.createElement(tag);if(value)n.textContent=value;return n;},button=(label,action)=>{const b=el('button',label);b.type='button';b.className='portal-level-button';b.onclick=action;return b;};
- target.replaceChildren(el('h3','SB Student Zone'));delete target.dataset.learningLevel;delete target.dataset.learningCategory;
+ if(assigned){folder='general';level=assigned;items=items.filter(item=>learningDocumentLevel(item)===assigned);}
+ target.replaceChildren(el('h3',assigned?['SB Student Zone',learnerName,'Level '+assigned].filter(Boolean).join(' · '):'SB Student Zone'));delete target.dataset.learningLevel;delete target.dataset.learningCategory;
  if(!folder){const grid=el('div');grid.className='material-folder-grid';grid.setAttribute('aria-label','Material Library folders');for(const entry of MATERIAL_FOLDERS){const b=button('',()=>chooseFolder(entry.id));b.dataset.libraryFolder=entry.id;const illustration=el('span');illustration.className='material-program-illustration';illustration.innerHTML=courseIllustration(entry);const label=el('span',entry.title);label.className='material-program-title';b.append(illustration,label);grid.append(b);}target.append(grid);return;}
  const entry=MATERIAL_FOLDERS.find(f=>f.id===folder);if(!entry)return;const levels=materialFolderLevels(items,folder);const heading=el('div');heading.className='book-shelf-heading';
  loadSeriesStyles(doc);
@@ -26,7 +27,7 @@ export function renderMaterialLibrary(doc,target,{folder,level,items,enabled,cho
  goBack.dataset.hubStepBack='';
  goBack.innerHTML=BACK_ARROW;
  goBack.append(el('strong',pickLevel?'Back to levels':'Back to library folders'));
- heading.append(title,goBack);
+ heading.append(title);if(!assigned){goBack.setAttribute('aria-label',goBack.textContent);heading.append(goBack);}
  target.append(heading);
  if(!level&&(folder==='general'||levels.length>1)){target.append(el('p','Choose your level.'));const grid=el('div');grid.className='portal-level-menu';grid.setAttribute('aria-label',entry.title+' levels');for(const n of levels){const b=button('Level '+n,()=>chooseLevel(n));b.disabled=false;grid.append(b);}target.append(grid);return;}
  target.dataset.learningLevel=level;target.dataset.learningCategory='material';

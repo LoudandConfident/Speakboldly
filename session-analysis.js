@@ -1,6 +1,6 @@
 import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
 import {hubAccountSession} from './hub-account-session.js';
-import {openPortalSessionNotebook,loadNotebookStyle} from './session-notebook-portal.js?v=analysis-2';
+import {loadNotebookStyle} from './session-notebook-portal.js?v=analysis-2';
 
 const fields={
  strength:'What went well',priority:'What to work on',practice:'Next practice',example:'Example from the session',
@@ -65,70 +65,40 @@ export async function learnerSessionRequest(doc,action,values={}){
 }
 
 export async function openInstructorSession(doc,{client,appointment,appointments=[],openDocument}){
- const ui=workspace(doc,'Session · '+client.name);
- const {el,button,input,select,body,status,dialog}=ui;
- const now=Date.now(),local=appointments.filter(item=>item.id&&item.clientId===client.id&&item.reminderStatus!=='cancelled')
-  .sort((a,b)=>String(b.date).localeCompare(a.date))
-  .map(item=>({...item,label:'Session '+item.number+' · '+item.date}));
- let alive=true,tab='notes',draftDirty=false,epoch=0;
- dialog.addEventListener('close',()=>{alive=false;});
- function canLeave(){return !draftDirty||doc.defaultView.confirm('Leave this unsaved diagnosis?');}
- dialog.addEventListener('cancel',event=>{if(!canLeave())event.preventDefault();});
- ui.close.onclick=()=>{if(canLeave())dialog.close();};
- let ready={},sessions=local;
- const call=(action,data={})=>sheetLibraryRequest('sessionNotebookCoach'+action,{clientId:client.id,...data});
- status.textContent='Loading sessions…';
- try{
-  ready=await sheetLibraryRequest('sessionNotebookStatus',{});
-  if(ready.analysisVersion===1)sessions=(await call('Agenda')).sessions;
- }catch{}
- if(!alive)return;
- const dateOptions=[[ 'baseline','Initial baseline'],...sessions.map(item=>[item.id,item.label])];
- const chooser=select(dateOptions);
- const latest=sessions.find(item=>(item.startsAt||Date.parse(item.date))<=now)||sessions[0];
- let selected=appointment?.id||latest?.id||'baseline';
- if(!dateOptions.some(([id])=>id===selected))selected='baseline';
- chooser.value=selected;
- const tabs=el('div','','sn-tabs'),panel=el('div','','sn-analysis-panel');
- for(const [id,title] of [['notes','Notes'],['diagnosis','Diagnosis']]){
-  const choice=button(title,()=>{
-   if(tab===id||!canLeave())return;
-   tab=id;void draw();
-  });
-  choice.dataset.section=id;tabs.append(choice);
+ const {body,status,dialog,button,select,input}=workspace(doc,'Session · '+client.name);
+ const known=appointments.filter(item=>item.id&&item.clientId===client.id&&item.reminderStatus!=='cancelled');
+ if(appointment?.id&&!known.some(item=>item.id===appointment.id))known.push(appointment);
+ known.sort((a,b)=>String(b.date).localeCompare(a.date)||String(b.time).localeCompare(a.time));
+ const byId=new Map(known.map(item=>[item.id,item]));
+ const chooser=select([...known.map(item=>[item.id,'Session '+item.number+' · '+item.date]),['baseline','Initial baseline']]);
+ const started=item=>new Date(item.startsAt||item.date).getTime()<=Date.now();
+ chooser.value=appointment?.id||known.find(started)?.id||known[0]?.id||'baseline';
+ const choices=doc.createElement('div');choices.className='sn-tabs';
+ function open(type){
+  const record=byId.get(chooser.value)||{id:'baseline'};
+  try{openDocument(type,record);dialog.close();}catch(error){status.textContent=error.message;}
  }
- body.append(input('Session',chooser),tabs,panel);
- chooser.onchange=()=>{
-  if(!canLeave()){chooser.value=selected;return;}
-  selected=chooser.value;void draw();
- };
- async function draw(){
-  const ticket=++epoch;draftDirty=false;panel.replaceChildren();status.textContent='';
-  for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.section===tab));
-  if(tab==='notes'){
-   if(selected==='baseline'){panel.append(el('p','Choose an appointment to open its notes. Use Diagnosis to add the initial baseline.'));return;}
-   const saved=local.find(item=>item.id===selected)||sessions.find(item=>item.id===selected);
-   if(ready.version===2)panel.append(button('Open live notes',()=>{
-    dialog.close();openPortalSessionNotebook(doc,{role:'coach',clientId:client.id,sessionId:selected});
-   }));
-   if(openDocument&&saved)panel.append(button('Open notes document',()=>{try{openDocument(saved);}catch(error){status.textContent=error.message;}}));
-   if(ready.version!==2)panel.append(el('p','Live notes will appear when the Clients Apps Script update is active.'));
-   return;
-  }
-  if(ready.analysisVersion!==1){panel.append(el('p','Diagnosis will be available after the Clients Apps Script update is deployed.'));return;}
-  status.textContent='Loading diagnosis…';
-  try {
-   const result=await call('DiagnosisGet',{sessionId:selected});
-   if(!alive||ticket!==epoch)return;
-   status.textContent='';
-   buildDiagnosis(ui,panel,result.diagnosis,selected,async (data)=>{
-    const saved=await call('DiagnosisSave',{sessionId:selected,...data});
-    draftDirty=false;
-    return saved.diagnosis;
-   },()=>{draftDirty=true;});
-  } catch(error){if(alive&&ticket===epoch)status.textContent=error.message;}
- }
- await draw();
+ const notes=button('Notes',()=>open('notes'));
+ chooser.onchange=()=>{notes.disabled=chooser.value==='baseline';};chooser.onchange();
+ choices.append(notes,button('Diagnosis',()=>open('diagnosis')));
+ body.append(input('Session',chooser),choices);
+}
+
+export async function mountInstructorDiagnosis(doc,client,sessionId,host){
+ loadNotebookStyle(doc);
+ const ui=controls(doc),status=ui.el('p','Loading diagnosis…','sn-status');
+ status.setAttribute('role','status');
+ host.classList.add('sn-analysis-panel');
+ host.append(ui.el('h1','Diagnosis · '+client.name),status);
+ const call=(action,fields={})=>sheetLibraryRequest('sessionNotebookCoachDiagnosis'+action,{clientId:client.id,sessionId,...fields});
+ const result=await call('Get');
+ status.textContent='';
+ let dirty=false;
+ doc.defaultView.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+ buildDiagnosis({...ui,status},host,result.diagnosis,sessionId,async fields=>{
+  const saved=await call('Save',fields);
+  dirty=false;return saved.diagnosis;
+ },()=>{dirty=true;});
 }
 
 function buildDiagnosis(ui,root,payload,sessionId,onSave,onEdit){

@@ -1,7 +1,7 @@
 import {clientSessionProgress,nextPackageAppointment,sessionProgressLabel,sessionRoundLabel} from './client-session-progress.js?v=round-continuity-3';
 import {beginActionProgress} from './action-progress.js';
 import {isSessionNotesStorageEvent,SESSION_NOTES_EVENT} from './session-notes-delivery.js';
-import {openClientReportTab} from './report-tabs.js?v=calendar-notes-1';
+import {openClientReportTab} from './report-tabs.js?v=session-window-1';
 import {sessionConfirmationFingerprint} from './teaching-metrics.js?v=41';
 import {createCalendarLoader} from './calendar-loader.js?v=calendar-sync-114';
 import {showSubmissionSuccess} from './submission-success.js';
@@ -193,11 +193,11 @@ export function initializeAdminCalendar(doc,isUnlocked,getClients,openClient,onR
    sessionButton.onclick=async()=>{
     if(!isUnlocked())return;
     try{
-     const {openInstructorSession}=await import('./session-analysis.js?v=analysis-2');
+     const {openInstructorSession}=await import('./session-analysis.js?v=session-window-1');
      if(!isUnlocked())return;
      const endpoint=doc.querySelector('#client-sheet-connect').elements.endpoint.defaultValue;
      await openInstructorSession(doc,{client,appointment:item,appointments:sessions,
-      openDocument:record=>openClientReportTab(doc.defaultView,'notes',client,endpoint,record)});
+      openDocument:(type,record)=>openClientReportTab(doc.defaultView,type,client,endpoint,record,{newWindow:true})});
     }catch(error){note.hidden=false;note.textContent=error.message;}
    };
    row.append(sessionButton,note);

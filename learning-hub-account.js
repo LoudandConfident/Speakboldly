@@ -1,4 +1,4 @@
-import {initializeHubSessionNotes} from './hub-session-notes.js?v=session-analysis-2';
+import {initializeHubSessionNotes} from './hub-session-notes.js?v=personal-desk-1';
 import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
@@ -29,6 +29,11 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  host.querySelector('.learning-space-heading')?.after(bar);
  const renderNotes=initializeHubSessionNotes(doc,host,bar,endpoint);
  const menu=bar.querySelector('button');
+ const accountOptions=doc.createElement('details');accountOptions.className='sn-account-options';accountOptions.hidden=true;
+ const accountSummary=doc.createElement('summary');accountSummary.setAttribute('aria-label','Account options');accountSummary.textContent='⋯';
+ const help=doc.createElement('button');help.type='button';help.className='button light small';help.textContent='Help';
+ help.onclick=()=>host.querySelector('.dashboard-help-circle')?.click();
+ accountOptions.append(accountSummary,help);bar.append(accountOptions);
  const dialog=doc.createElement('dialog');
  dialog.className='action-popup sb-hub-account-dialog';dialog.dataset.signIn='student';
  dialog.setAttribute('aria-labelledby','sb-hub-account-title');
@@ -50,16 +55,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   const day=cairoPortalDay(new win.Date()).toISOString().slice(0,10);
   let complete=false;
   try{complete=win.localStorage.getItem('sb-hub-task-v1:'+identity+':daily:'+day)==='1';}catch{}
-  const name=String(profile.nickname||'').trim();
-  const greeting=name?name+', ':'';
   note.textContent=complete
-   ? greeting+'you’ve finished today’s challenge. Pick up a scene or try a quick speaking practice.'
-   : greeting+(profile.role==='enrolled'
-     ? 'your class materials are ready when you are. Start with today’s challenge or open your book.'
-     : 'try today’s challenge or warm up in SB Studio.');
+   ? 'You’ve finished today’s challenge. Pick up a scene or try a quick speaking practice.'
+   : (profile.role==='enrolled'
+     ? 'Your class materials are ready when you are. Start with today’s challenge or open your book.'
+     : 'Try today’s challenge or warm up in SB Studio.');
  }
  function paint(value,user=null){
-  value=value?{...value,nickname:String(user?.displayName||'').trim().slice(0,40)}:null;
+  value=value?{...value,nickname:String(user?.displayName||value.displayName||'').trim().slice(0,40)}:null;
   profile=value;
   setHubAccountUser(doc,value?user:null,endpoint);
   host.dataset.accountRole=value?.role||'';
@@ -84,8 +87,13 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   bar.querySelector('[data-hub-name]').textContent=value?(first?'Hi, '+first+'!':'Welcome back!'):'Your Learning Hub';
   const level=String(value?.level||'').trim();
   bar.querySelector('[data-hub-level]').textContent=value?.role==='enrolled'?
-   ('Enrolled learner'+(level?' · '+(/^\d+$/.test(level)?'Level ':'')+level:'')):value?'Free member':'';
+   (level?(/^\d+$/.test(level)?'Level ':'')+level:'Enrolled learner'):value?'Free member':'';
   menu.textContent=value?'Sign out':'Sign in';
+  accountOptions.hidden=!value;accountOptions.open=false;
+  if(value)accountOptions.append(menu);
+  else bar.append(menu);
+  const card=host.querySelector('#portal-tab-material .learning-space-card-title');
+  if(card)card.textContent=value?.role==='enrolled'&&level?'SB Student Zone · Level '+level.replace(/^Level\s+/i,''):'SB Student Zone';
   learnerNote();
   renderNotes(value,user);
  }
@@ -214,8 +222,22 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    }).catch(()=>{if(epoch===request)setRemember(false);});
   }
  }catch{}
+ let lastProfileCheck=0,refreshing=false;
+ async function refreshAssignedLevel(force=false){
+  const user=client?.current(),epoch=request;
+  if(!profile||!user?.emailVerified||refreshing||!force&&(doc.hidden||host.hidden||Date.now()-lastProfileCheck<60000))return;
+  refreshing=true;lastProfileCheck=Date.now();
+  try{
+   const current=await getProfile(win,endpoint,user);
+   if(epoch===request&&profile&&(current.role!==profile.role||current.level!==profile.level||current.displayName!==profile.displayName))paint(current,user);
+  }catch{}finally{refreshing=false;}
+ }
+ win.addEventListener('focus',()=>void refreshAssignedLevel());
+ doc.addEventListener('visibilitychange',()=>void refreshAssignedLevel());
+ win.setInterval(()=>void refreshAssignedLevel(),90000);
  doc.addEventListener('student-portal-locking',()=>{gate=false;if(dialog.open)dialog.close();});
  return {
+  refreshAssignedLevel,
   openSignIn(isCurrent){
    if(isCurrent()&&!profile&&!dialog.open){gate=true;chooseRole();}
   }

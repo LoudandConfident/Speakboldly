@@ -14,11 +14,11 @@ function sheetRequest(url,secret,payload,fetcher=globalThis.fetch,options={}){
  const clear=()=>{if(pendingReads.get(identity)?.promise===promise)pendingReads.delete(identity);};promise.then(clear,clear);
  return promise;
 }
-async function performSheetRequest(url,secret,payload,fetcher = globalThis.fetch,{timeoutMs=30000}={}) {
+async function performSheetRequest(url,secret,payload,fetcher = globalThis.fetch,{timeoutMs=30000,keepalive=false}={}) {
  const timeout=Math.max(1,Math.min(30000,Number(timeoutMs)||30000));
  const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),timeout);
  try {
-  const response = await fetcher(url,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...payload,key:secret}),signal:controller.signal});
+  const response = await fetcher(url,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...payload,key:secret}),signal:controller.signal,...(keepalive?{keepalive:true}:{})});
   let result;
   try {result = await response.json();} catch(error) {if(controller.signal.aborted||error.name==='AbortError')throw error;const failure=new Error('We couldn’t load your information just now. Please try again in a moment.');failure.retryable=response.status!==401&&response.status!==403&&response.status!==429;throw failure;}
   if(result.error==='Invalid action.'&&payload.action==='sendClientEmail')throw new Error('Your connected Clients Apps Script deployment does not support email sending yet. Update the script and deploy a New version, then retry. No email was sent.');
@@ -133,4 +133,4 @@ export async function sendSheetClientEmail(clientId,kind,{pdfBase64,docxBase64,r
  return sheetRequest(endpoint,key,{action:'sendClientEmail',clientId,kind,pdfBase64,docxBase64,sessionId,sessionNumber,requestId:requestId||crypto.randomUUID()},fetcher);
 }
 
-export async function sheetLibraryRequest(action,data={},fetcher=globalThis.fetch){if(!clientSheetConnected())throw new Error('Connect your Clients sheet first.');return sheetRequest(endpoint,key,{action,...data},fetcher);}
+export async function sheetLibraryRequest(action,data={},fetcher=globalThis.fetch,options={}){if(!clientSheetConnected())throw new Error('Connect your Clients sheet first.');return sheetRequest(endpoint,key,{action,...data},fetcher,options);}

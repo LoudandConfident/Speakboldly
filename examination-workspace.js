@@ -1,7 +1,8 @@
+import {examSubmissionLabel} from './exam-report-delivery.js';
 import {sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
-import {openExamFinalReport} from './exam-final-workflow.js?v=1';
+import {openExamFinalReport} from './exam-final-workflow.js?v=report-privacy-1';
 
-export async function openExamination(doc, client, attemptId, submissionList=null) {
+export async function openExamination(doc, client, attemptId, submissionList=null,{returnUrl=null}={}) {
  const win=doc.defaultView;
  const make=(tag,text='')=>Object.assign(doc.createElement(tag),{textContent:text});
  const root=make('main');root.className='exam-final-report';
@@ -17,7 +18,7 @@ export async function openExamination(doc, client, attemptId, submissionList=nul
   return;
  }
  for(const attempt of attempts){
-  const date=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Cairo'}).format(attempt.submittedAt);
+  const date=examSubmissionLabel(attempt.submittedAt);
   chooser.append(new win.Option(attempt.exam+' · '+date,attempt.id));
  }
  if(attemptId){
@@ -30,7 +31,9 @@ export async function openExamination(doc, client, attemptId, submissionList=nul
    const {draft}=await sheetLibraryRequest('examFinalDraft',{clientId:client.id,attemptId:chooser.value});
    if(!draft)throw Error('The selected written submission could not be loaded.');
    written.replaceChildren();
-   openExamFinalReport(doc,client,draft,{host:written,openOral:()=>showOral(doc,client,draft)});
+   const selected=attempts.find(item=>item.id===chooser.value);
+   const report={...draft,exam:draft.exam||selected?.exam,submittedAt:draft.submittedAt||selected?.submittedAt};
+   openExamFinalReport(doc,client,report,{host:written,returnUrl,openOral:()=>showOral(doc,client,report)});
    status.textContent='';
   }catch(error){status.textContent=error.message;written.replaceChildren();}
   finally{chooser.disabled=false;}

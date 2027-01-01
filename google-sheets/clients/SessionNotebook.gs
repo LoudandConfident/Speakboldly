@@ -1,13 +1,13 @@
 // Private, appointment-linked shared notebook. Uses the existing instructor and Firebase identity checks.
 function sbSessionNotebookRoute(data) {
-  if (data.action === 'sessionNotebookStatus') return response({ok:true,version:2,analysisVersion:1});
+  if (data.action === 'sessionNotebookStatus') return response({ok:true,version:3,analysisVersion:1});
   const coachActions = ['sessionNotebookCoachOpen', 'sessionNotebookCoachSave', 'sessionNotebookCoachClose', 'sessionNotebookCoachAgenda', 'sessionNotebookCoachDiagnosisGet', 'sessionNotebookCoachDiagnosisSave'];
-  const learnerActions = ['sessionNotebookLearnerList', 'sessionNotebookLearnerAnalysis', 'sessionNotebookLearnerDashboard', 'sessionNotebookLearnerDashboardSave'];
+  const learnerActions = ['sessionNotebookLearnerList', 'sessionNotebookLearnerSave', 'sessionNotebookLearnerAnalysis', 'sessionNotebookLearnerDashboard', 'sessionNotebookLearnerDashboardSave'];
   if (!coachActions.includes(data.action) && !learnerActions.includes(data.action)) return null;
   const coach = coachActions.includes(data.action);
   const opening = data.action === 'sessionNotebookCoachOpen';
   const closing = data.action === 'sessionNotebookCoachClose';
-  let book, clientId, connectionIdentity, learnerEmail;
+  let book, clientId, connectionIdentity, learnerEmail, studentCode;
   if (coach) {
     const connection = sbRequireClientConnection(data);
     book = connection.book;
@@ -25,6 +25,8 @@ function sbSessionNotebookRoute(data) {
     const client = sbHubInviteClient_(book.getSheetByName('Clients'), learnerEmail);
     if (!client) throw Error('Session Notes is available to enrolled learners.');
     clientId = sbSessionNotebookId_(String(client[0]));
+    const code=String(client[3]??'').replace(/^'/,'').trim();
+    studentCode=/^\d{1,4}$/.test(code)?code.padStart(4,'0'):'';
   }
 
   const lock = LockService.getScriptLock();
@@ -32,12 +34,12 @@ function sbSessionNotebookRoute(data) {
   try {
     const calendar = book.getSheetByName('Sessions');
     if (!calendar) throw Error('The Sessions sheet is unavailable.');
-    const rows = calendar.getLastRow() > 1 ? calendar.getRange(2,1,calendar.getLastRow()-1,11).getValues() : [];
+    const rows = calendar.getLastRow() > 1 ? calendar.getRange(2,1,calendar.getLastRow()-1,12).getValues() : [];
     const sessions = rows.filter(row=>row[0]&&String(row[1])===clientId&&row[7]!=='cancelled')
-      .map(row=>({id:String(row[0]),date:row[3] instanceof Date ? Utilities.formatDate(row[3],'Africa/Cairo','yyyy-MM-dd') : String(row[3]), time:String(row[4]||''), number:String(row[2]), program:String(row[10]||''), startsAt:Number(new Date(row[5]))}))
+      .map(row=>({id:String(row[0]),date:row[3] instanceof Date ? Utilities.formatDate(row[3],'Africa/Cairo','yyyy-MM-dd') : String(row[3]), time:String(row[4]||''), number:String(row[2]), program:String(row[10]||''), level:String(row[11]||'').replace(/^'/,''), startsAt:Number(new Date(row[5]))}))
       .sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time))
       .map(item=>({...item,label:'Session '+item.number+' · '+item.date+(item.time?' · '+item.time:'')}));
-    if(data.action.startsWith('sessionNotebookLearnerDashboard'))return response(sbSessionLearnerDashboard_(book,clientId,learnerEmail,sessions,data));
+    if(data.action.startsWith('sessionNotebookLearnerDashboard'))return response({...sbSessionLearnerDashboard_(book,clientId,learnerEmail,sessions,data),...(data.action==='sessionNotebookLearnerDashboard'?{studentCode}:{})});
     if (data.action === 'sessionNotebookCoachAgenda') return response({ok:true,sessions});
     if (coach && data.action.startsWith('sessionNotebookCoachDiagnosis') && data.sessionId==='baseline') {
       return response({ok:true,session:{id:'baseline',label:'Initial baseline'},
@@ -46,7 +48,7 @@ function sbSessionNotebookRoute(data) {
     const requested = data.sessionId ? sbSessionNotebookId_(data.sessionId) : '';
     const now=Date.now();
     const current=sessions.find(item=>item.startsAt<=now)||sessions.at(-1);
-    const session = requested ? sessions.find(item=>item.id===requested) : current;
+    let session = requested ? sessions.find(item=>item.id===requested) : current;
     if (data.action === 'sessionNotebookLearnerAnalysis') {
       return response({ok:true,...sbSessionDiagnosisEntries_(book,clientId,sessions)});
     }
@@ -62,19 +64,34 @@ function sbSessionNotebookRoute(data) {
     if (sheet && JSON.stringify(sheet.getRange(1,1,1,3).getValues()[0])!==JSON.stringify(headers)) {
       throw Error('The shared notes sheet headers do not match.');
     }
-    const keys = sheet && sheet.getLastRow()>1 ? sheet.getRange(2,1,sheet.getLastRow()-1,2).getValues() : [];
-    const matched = keys.map((row,i)=>({row,index:i+2})).filter(entry=>String(entry.row[0])===session.id&&String(entry.row[1])===clientId);
-    if(matched.length>1)throw Error('There is more than one notebook for this appointment.');
-    const row = matched[0]?.index;
-    const cell = row ? sheet.getRange(row,3).getValue() : '';
-    let entry = cell ? JSON.parse(String(cell)) : {revision:0,notes:'',reminder:'',color:'honey',opened:false,live:false};
+    const rowsWithNotes=sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,3).getValues():[];
+    const owned=new Map();
+    rowsWithNotes.forEach(([id,owner,json],index)=>{
+      if(String(owner)!==clientId)return;
+      if(owned.has(String(id)))throw Error('There is more than one notebook for this appointment.');
+      owned.set(String(id),{row:index+2,value:JSON.parse(String(json))});
+    });
+    const publicSessions=coach?sessions:sessions.filter(item=>owned.get(item.id)?.value.opened===true).map(item=>{
+      const note=owned.get(item.id).value;
+      return {...item,chapter:note.chapter||'',title:note.title||''};
+    });
+    if(!coach){
+      session=requested?publicSessions.find(item=>item.id===requested):publicSessions.find(item=>owned.get(item.id).value.live)||publicSessions[0];
+      if(!session){
+        if(data.action==='sessionNotebookLearnerSave')throw Error('Your coach has not opened the notes for this session.');
+        return response({ok:true,sessions:publicSessions,session:null});
+      }
+    }
+    const row=owned.get(session.id)?.row;
+    let entry=owned.get(session.id)?.value||{revision:0,notes:'',reminder:'',color:['honey','sage','lavender','rose'][(Number(session.number)||1)%4],opened:false,live:false};
     if (coach) {
       if (!opening && !entry.opened) throw Error('Open the lesson notes before editing.');
       if (!opening && data.revision!==entry.revision) throw Error('Another window updated these notes. Reopen the saved version before editing.');
       entry = opening
         ? {...entry,revision:entry.revision+1,opened:true,live:true}
         : {revision:entry.revision+1,opened:true,live:!closing,
-           notes:sbSessionNotebookText_(data.notes,12000),reminder:sbSessionNotebookText_(data.reminder,300),
+           notes:sbSessionNotebookText_(data.notes,20000),chapter:sbSessionNotebookText_(data.chapter??entry.chapter??'',100).trim(),
+           title:sbSessionNotebookText_(data.title??entry.title??'',100).trim(),rich:sbSessionNotebookRich_(data.rich,data.notes),reminder:sbSessionNotebookText_(data.reminder,300),
            color:['honey','sage','lavender','rose'].includes(data.color)?data.color:'honey'};
       if (!sheet) {
         sheet=book.insertSheet('Shared session notes');
@@ -85,14 +102,38 @@ function sbSessionNotebookRoute(data) {
       SpreadsheetApp.flush();
     }
     const visible = entry.opened===true;
-    return response({ok:true,sessions,session:{...session,coach:{
+    return response({ok:true,sessions:publicSessions,session:{...session,...(coach?{}:{myNotes:sbSessionPrivateLearnerNotes_(book,clientId,session.id,data)}),coach:{
       opened:visible,live:visible&&entry.live===true,
-      notes:visible?entry.notes:'',reminder:visible?entry.reminder:'',
+      notes:visible?entry.notes:'',rich:visible?entry.rich||[]:[],chapter:visible?entry.chapter||'':'',
+      title:visible?entry.title||'':'',reminder:visible?entry.reminder:'',
       color:visible?entry.color:'honey',revision:coach?entry.revision:0
     }}});
   } finally {
     lock.releaseLock();
   }
+}
+function sbSessionNotebookRich_(value,notes){
+  if(!Array.isArray(value))return [];
+  const runs=value.slice(0,750).map(run=>({text:sbSessionNotebookText_(run?.text,20000),
+    ...(run.bold===true?{bold:true}:{}),...(run.underline===true?{underline:true}:{}),...(run.highlight===true?{highlight:true}:{})}));
+  return JSON.stringify(runs).length>22000||runs.map(run=>run.text).join('')!==notes?[]:runs;
+}
+function sbSessionPrivateLearnerNotes_(book,clientId,sessionId,data){
+  const headers=['Session ID','Client ID','Private notes JSON'];
+  let sheet=book.getSheetByName('Learner session notes');
+  if(sheet&&JSON.stringify(sheet.getRange(1,1,1,3).getValues()[0])!==JSON.stringify(headers))throw Error('Private notes sheet headers do not match.');
+  const rows=sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,3).getValues():[];
+  const matches=rows.map((row,index)=>({row,index})).filter(({row})=>String(row[0])===sessionId&&String(row[1])===clientId);
+  if(matches.length>1)throw Error('There is more than one private notebook for this session.');
+  const found=matches[0],previous=found?JSON.parse(String(found.row[2])):{revision:0,text:''};
+  if(data.action!=='sessionNotebookLearnerSave')return previous;
+  if(data.revision!==previous.revision)throw Error('Your notes changed in another window. Copy any unsaved text before reopening this session.');
+  const saved={revision:previous.revision+1,text:sbSessionNotebookText_(data.text,12000)};
+  if(!sheet){sheet=book.insertSheet('Learner session notes');sheet.appendRow(headers);}
+  if(found)sheet.getRange(found.index+2,3).setValue(JSON.stringify(saved));
+  else sheet.appendRow([sessionId,clientId,JSON.stringify(saved)]);
+  SpreadsheetApp.flush();
+  return saved;
 }
 function sbSessionNotebookId_(value) {
   if(typeof value!=='string'||!/^[A-Za-z0-9-]{1,100}$/.test(value))throw Error('Invalid session or client selection.');
@@ -237,7 +278,7 @@ function sbSessionLearnerDashboard_(book,clientId,email,sessions,data){
   if(sheet&&JSON.stringify(sheet.getRange(1,1,1,2).getValues()[0])!==JSON.stringify(headers))throw Error('The Enrolled dashboard headers do not match.');
   const rows=sheet&&sheet.getLastRow()>1?sheet.getRange(2,1,sheet.getLastRow()-1,2).getValues():[];
   const index=rows.findIndex(row=>String(row[0])===clientId);
-  let settings=index>=0?JSON.parse(String(rows[index][1])):{revision:0,tasks:[],words:[],days:[]};
+  let settings=index>=0?JSON.parse(String(rows[index][1])):{revision:0,tasks:[],words:[],days:[],activities:[]};
   const today=Utilities.formatDate(new Date(),'Africa/Cairo','yyyy-MM-dd');
   if(data.action.endsWith('Save')){
     if(data.revision!==settings.revision)throw Error('Your checklist changed on another device. Refresh before saving.');
@@ -251,7 +292,10 @@ function sbSessionLearnerDashboard_(book,clientId,email,sessions,data){
     });
     const words=[...new Set(data.words.map(word=>sbSessionNotebookText_(word,60).trim().toLowerCase()).filter(Boolean))];
     const days=[...new Set([...settings.days,...data.days.filter(day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today)])].sort().slice(-2500);
-    settings={revision:settings.revision+1,tasks,words,days};
+    const validActivity=item=>typeof item==='string'&&/^(?:twister|studio):\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$|^culture:\d{4}-(?:0[1-9]|1[0-2])$/.test(item);
+    if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length>60||!data.activities.every(validActivity)))throw Error('Check the practice dates.');
+    const activities=[...new Set([...(settings.activities||[]),...(data.activities||[])])].slice(-60);
+    settings={revision:settings.revision+1,tasks,words,days,activities};
     if(!sheet){sheet=book.insertSheet('Enrolled dashboard');sheet.appendRow(headers);}
     if(index>=0)sheet.getRange(index+2,2).setValue(JSON.stringify(settings));
     else sheet.appendRow([clientId,JSON.stringify(settings)]);
