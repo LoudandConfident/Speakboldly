@@ -14,10 +14,10 @@ html body .dashboard-return {
  box-sizing:border-box;
  margin:0!important;
  padding:0!important;
- background:transparent!important;
- color:inherit!important;
- border:0!important;
- border-radius:8px;
+ background:#e0eed9!important;
+ color:#1f563e!important;
+ border:1px solid #b5cfab!important;
+ border-radius:14px 18px 18px 14px!important;
  box-shadow:none!important;
  text-decoration:none!important;
  transform:none!important;
@@ -67,16 +67,16 @@ html body #students-portal #portal-content .learning-space-heading > :is([data-l
 html body #portal-studio.studio-open > .studio-room-nav > .button:not([hidden]) {
  position:static!important;
  justify-self:start!important;
- flex:0 0 auto!important;
- width:max-content!important;
- max-width:100%!important;
- gap:4px;
- justify-content:flex-start!important;
- padding-inline:0 8px!important;
- border:0!important;
- border-radius:4px!important;
- background:transparent!important;
- color:#34584b!important;
+ flex:0 0 44px!important;
+ width:44px!important;
+ max-width:44px!important;
+ gap:0;
+ justify-content:center!important;
+ padding:0!important;
+ border:1px solid #b5cfab!important;
+ border-radius:14px 18px 18px 14px!important;
+ background:#e0eed9!important;
+ color:#1f563e!important;
  font-size:13px;
  font-weight:550;
  line-height:1.2;
@@ -85,8 +85,8 @@ html body #portal-studio.studio-open > .studio-room-nav > .button:not([hidden]) 
 html body main > [data-view]:not(#home) .sb-page-heading > #page-back-arrow svg,
 html body #students-portal #portal-content .learning-space-heading > :is([data-learning-back], .dashboard-return) svg,
 html body #portal-studio.studio-open > .studio-room-nav > .button svg {
- width:15px!important;
- height:15px!important;
+ width:22px!important;
+ height:22px!important;
 }
 html body #students-portal #portal-content .learning-space-heading:has(> :is([data-learning-back], .dashboard-return):not([hidden])) {
  display:grid!important;
@@ -98,9 +98,12 @@ html body #students-portal #portal-content .learning-space-heading:has(> :is([da
  min-width:0;
 }
 html body #students-portal:not(.learning-section-open) #portal-content .learning-space-heading > p {grid-area:3 / 1!important}
-html body :is(#page-back-arrow, .dashboard-return, [data-learning-back], .studio-room-nav>.button):hover > span {
- text-decoration:underline;
- text-underline-offset:3px;
+html body :is(.sb-back-control, #page-back-arrow, .dashboard-return, [data-learning-back], .studio-room-nav>.button)[aria-label] > span{
+ display:none!important;
+}
+html body :is(.sb-back-control, #page-back-arrow, .dashboard-return, [data-learning-back], .studio-room-nav>.button):is(:hover,:focus-visible){
+ background:#cbe4c0!important;
+ border-color:#8bb582!important;
 }
 @media(max-width:760px) {
  html body main .sb-page-heading:has(>#page-back-arrow:not([hidden])) {

@@ -560,3 +560,31 @@ html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-com
 html body.beyond-blog-active main #boldly-notes [data-notes-list]>.blog-post-coming-soon[data-release-year] .blog-post-date {font-weight:750}
 
 html body main #home .home-new-year-greeting{align-self:center;margin:-5px 0 0;color:#70592b;font-size:clamp(.88rem,1.5vw,1.04rem);font-weight:700;text-align:center;line-height:1.25}
+
+/* Keep the two Programs shortcuts aligned and give their dialogs a shared detail. */
+html body main #courses .courses-introduction>.course-booking-note{
+ margin-top:-10px!important;
+}
+html body main #courses .course-booking-note>:is(.course-fees-open,.consultation-open){
+ font-family:Rubik,system-ui,sans-serif!important;
+ font-size:clamp(.75rem,1.3vw,.875rem)!important;
+ font-weight:550!important;
+ min-height:44px!important;
+}
+html body :is(#course-fees-dialog,#program-consultation-dialog)>h2{
+ font-family:Rubik,system-ui,sans-serif!important;
+ padding-inline-end:2rem;
+}
+html body :is(#course-fees-dialog,#program-consultation-dialog,#program-offer-dialog)>h2::after{
+ content:"";display:block;width:73px;height:10px;margin-top:.55rem;
+ background:
+  radial-gradient(ellipse at center,#b59653 0 2px,transparent 2.6px) center/12px 10px no-repeat,
+  linear-gradient(#c4b17b,#c4b17b) left center/27px 1px no-repeat,
+  linear-gradient(#c4b17b,#c4b17b) right center/27px 1px no-repeat;
+}
+@media(max-width:680px){
+ html body main #courses .courses-introduction{gap:4px!important}
+ html body main #courses .courses-introduction>.course-booking-note{margin-top:-2px!important}
+}
+
+html body #program-offer-dialog>h2::after{margin-inline:auto}

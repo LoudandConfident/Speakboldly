@@ -264,7 +264,7 @@ export const courses = [
     "id": "writing",
     "dimmed": false,
     "title": "E-mail and business writing workshop",
-    "displayTitle": "Professional Business Writing",
+    "displayTitle": "E-mail and Professional Business Writing",
     "level": "Intermediate and advanced",
     "duration": "5 sessions",
     "price": 2000,
@@ -562,9 +562,9 @@ export function compareCatalogCourses(a,b){
 }
 
 // Keep the public catalogue separate from existing operational booking records.
-const openPublicPrograms=new Set(['general-8','interview','writing','speaking','conversation-lab']);
+const openPublicPrograms=new Set(['general-8','conversation-lab']);
 for(const course of courses){
- if(!course.catalogHidden)course.dimmed=!openPublicPrograms.has(course.id);
+ if(!course.catalogHidden)course.dimmed=course.programKind==='Workshop'||!openPublicPrograms.has(course.id);
  if(course.category==='Pro Services')course.noWatermark=true;
 }
 

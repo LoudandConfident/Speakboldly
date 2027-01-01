@@ -15,19 +15,17 @@ test('published courses have unique identities and usable coaching topics',()=>{
 
 test('Available programs include Conversation Lab and only active fixed-price courses show fees',()=>{
  const listed=courses.filter(c=>matches(c,'All courses','')).sort(compareCatalogCourses);
- assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(c=>c.id),['general-8','interview','writing','speaking','conversation-lab']);
+ assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(c=>c.id),['general-8','conversation-lab']);
  const curriculum=listed.find(c=>c.id==='business-english');
  assert(curriculum.dimmed&&curriculum.comingSoon);
  assert(matches(curriculum,'Business English','curriculum'));
  assert.deepEqual(listed.filter(c=>!c.dimmed&&!c.comingSoon).map(programPriceLabels),[
   {current:'4,000 EGP per level',previous:'4,650 EGP'},
-  {current:'850 EGP for the full workshop',previous:'1,000 EGP'},
-  {current:'2,000 EGP for the full workshop',previous:''},
-  {current:'3,500 EGP for the full workshop',previous:''},
   null
  ]);
  assert.equal(programPriceLabels(curriculum),null);
- assert.equal(listed.find(c=>c.id==='writing').displayTitle,'Professional Business Writing');
+ for(const workshop of listed.filter(course=>course.programKind==='Workshop')){assert.equal(workshop.dimmed,true);assert.equal(programPriceLabels(workshop),null);}
+ assert.equal(listed.find(c=>c.id==='writing').displayTitle,'E-mail and Professional Business Writing');
  assert.equal(listed.find(c=>c.id==='conversation-lab').quoteOnly,true);
  assert(!listed.some(c=>c.id==='group-sessions'));
 });
