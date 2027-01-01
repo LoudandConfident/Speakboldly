@@ -54,7 +54,7 @@ export function initializeStudentAssessment(doc) {
  initializePractice(doc);
  let accounts;
  function loadAccounts(){
-  return accounts ||= import('./learning-hub-account.js?v=academy-welcome-1')
+  return accounts ||= import('./learning-hub-account.js?v=enrolled-signup-1')
    .then(module=>module.initializeLearningHubAccount(doc,root,endpoint))
    .catch(()=>{accounts=null;});
  }

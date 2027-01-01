@@ -3,9 +3,11 @@ import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
 import {initializeHubReminders} from './hub-reminders-panel.js';
-import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=returning-hub-1';
+import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=enrolled-signup-1';
 
 const remember='sb-learning-hub-signed-in';
+const pendingEnrollment='sb-learning-hub-pending-enrollment:';
+const enrollmentError='This email isn’t registered as an active learner. Use the email you gave your coach or ask your coach to check it.';
 const messages={
  'auth/invalid-credential':'The email or password is incorrect.',
  'auth/email-already-in-use':'An account already uses this email. Try signing in.',
@@ -38,7 +40,23 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  dialog.className='action-popup sb-hub-account-dialog';dialog.dataset.signIn='student';
  dialog.setAttribute('aria-labelledby','sb-hub-account-title');
  doc.body.append(dialog);
- let pendingClient,client,role='',mode='',profile=null,busy=false,request=0,gate=false;
+ let pendingClient,client,role='',mode='',profile=null,busy=false,request=0,gate=false,rejectedEnrollment=null;
+
+ function returnedFromEnrollment(){return new URL(win.location.href).searchParams.get('enrollment')==='enrolled';}
+ function wantsEnrollment(user){
+  if(role==='enrolled'||returnedFromEnrollment())return true;
+  try{return win.localStorage.getItem(pendingEnrollment+user.uid)==='1';}catch{return false;}
+ }
+ function saveEnrollmentIntent(user){
+  try{win.localStorage.setItem(pendingEnrollment+user.uid,'1');}catch{}
+ }
+ function clearEnrollmentIntent(user){
+  try{win.localStorage.removeItem(pendingEnrollment+user.uid);}catch{}
+  if(returnedFromEnrollment()){
+   const url=new URL(win.location.href);
+   url.searchParams.delete('enrollment');win.history.replaceState(win.history.state,'',url);
+  }
+ }
 
  function service(){
   if(!pendingClient)pendingClient=load(win,endpoint).then(value=>(client=value)).catch(error=>{pendingClient=null;throw error;});
@@ -117,7 +135,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    option('free','Join as a guest','Explore daily practice, Studio and Culture Corner.')+'</div>');
  }
  function accountForm(next){
-  mode=next;
+  rejectedEnrollment=null;mode=next;
   const create=mode==='create',reset=mode==='reset';
   show(create?'Create your account':reset?'Reset your password':'Sign in to Learning Hub','<form>'+
    (create?'<label>Nickname<input name="displayName" autocomplete="nickname" required maxlength="40"></label>':'')+
@@ -125,7 +143,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
    (reset?'':'<label>Password<input name="password" type="password" required autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="6"':'')+' maxlength="128"></label>')+
    '<button type="submit" class="button">'+(create?'Create account':reset?'Send reset link':'Sign in')+'</button>'+
    (create||reset?'':'<button type="button" class="sb-account-back" data-hub-step="reset">Forgot password?</button>')+
-   '</form>'+back(reset?'signin':'roles',reset?'Back to sign in':'Back to Learning Hub sign-in'));
+   '</form>'+(create&&role==='enrolled'?back('signin','Already have an account? Sign in'):'')+back(reset?'signin':'roles',reset?'Back to sign in':'Back to Learning Hub sign-in'));
  }
  function verification(user, sent){
   show('Verify your email','<p data-verification-copy></p>'+
@@ -159,11 +177,17 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
   if(action==='returning'){role='';accountForm('signin');return;}
   if(['enrolled','free'].includes(action)){role=action;accountForm('create');return;}
   if(['signin','create','reset'].includes(action)){accountForm(action);return;}
+  if(action==='continue-guest'&&rejectedEnrollment){
+   clearEnrollmentIntent(rejectedEnrollment);role='free';rejectedEnrollment=null;
+   event.target.closest('[data-hub-step]').remove();
+   feedback('Sign in again to continue as a guest.');
+   return;
+  }
   if(action==='verified-signin'){void operation(async connector=>{await connector.signOut();accountForm('signin');});return;}
   if(action==='resend')void operation(async connector=>{
    const user=connector.current();
    if(!user)throw Error('Sign in again to request a verification email.');
-   await connector.verify(user);await connector.signOut();verification(user,true);
+   await connector.verify(user,{enrolled:wantsEnrollment(user)});await connector.signOut();verification(user,true);
   });
  });
  dialog.addEventListener('submit',event=>{
@@ -181,18 +205,27 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
     if(!name||name.length>40)throw Error('Choose a nickname of up to 40 characters.');
     const user=await connector.create(email,form.elements.password.value,name);
     if(epoch!==request){await connector.signOut();return;}
-    await connector.verify(user);await connector.signOut();verification(user,true);return;
+    if(role==='enrolled')saveEnrollmentIntent(user);
+    await connector.verify(user,{enrolled:role==='enrolled'});await connector.signOut();verification(user,true);return;
    }
    const user=await connector.signIn(email,form.elements.password.value);
    if(epoch!==request){await connector.signOut();return;}
-   if(!user.emailVerified){verification(user,false);return;}
+   if(!user.emailVerified){if(role==='enrolled')saveEnrollmentIntent(user);verification(user,false);return;}
    let value;
    try{value=await getProfile(win,endpoint,user);}catch(error){await connector.signOut();throw error;}
    if(epoch!==request)return;
-   if(role==='enrolled'&&value.role!=='enrolled'){
+   if(wantsEnrollment(user)&&value.role!=='enrolled'){
     await connector.signOut();
-    throw Error('We couldn’t match this email to an active enrolment. Use the email you registered with or choose the guest option.');
+    rejectedEnrollment=user;
+    if(!dialog.querySelector('[data-hub-step=continue-guest]')){
+     const option=doc.createElement('button');
+     option.type='button';option.className='sb-account-back';option.dataset.hubStep='continue-guest';
+     option.textContent='Continue as a guest';
+     dialog.querySelector('.sb-hub-account-feedback').after(option);
+    }
+    throw Error(enrollmentError);
    }
+   if(wantsEnrollment(user))clearEnrollmentIntent(user);
    gate=false;paint(value,user);setRemember(true);dialog.close();menu.focus();
   });
  });
@@ -210,13 +243,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  doc.addEventListener('sb-learning-mission-complete',learnerNote);
  paint(null);
  try{
-  if(win.localStorage.getItem(remember)==='1'||win.sessionStorage.getItem(remember)==='1'){
+  if(!returnedFromEnrollment()&&(win.localStorage.getItem(remember)==='1'||win.sessionStorage.getItem(remember)==='1')){
    const epoch=++request;
    void service().then(async connector=>{
     const user=connector.current();
     if(!user?.emailVerified){setRemember(false);return;}
     const value=await getProfile(win,endpoint,user);
     if(epoch!==request)return;
+    if(wantsEnrollment(user)&&value.role!=='enrolled'){setRemember(false);await connector.signOut();return;}
     gate=false;setRemember(true);paint(value,user);
     if(dialog.open)dialog.close();
    }).catch(()=>{if(epoch===request)setRemember(false);});

@@ -28,7 +28,9 @@ export async function loadHubFirebase(win,endpoint){
    return user;
   },
   signIn:async(email,password)=>(await sdk.signInWithEmailAndPassword(auth,email,password)).user,
-  verify:user=>sdk.sendEmailVerification(user,actionSettings),
+  verify:(user,{enrolled=false}={})=>sdk.sendEmailVerification(user,enrolled
+   ? {url:actionSettings.url+'?enrollment=enrolled'}
+   : actionSettings),
   reset:email=>sdk.sendPasswordResetEmail(auth,email,actionSettings),
   signOut:()=>sdk.signOut(auth)
  };
