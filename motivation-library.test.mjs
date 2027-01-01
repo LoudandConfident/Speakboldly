@@ -8,11 +8,11 @@ import {motivationPreviews} from './motivation-preview-images.js';
 import {setMotivationSettings,INITIAL_MOTIVATION_FREEZE} from './motivation-settings.js';
 import {createSheetExamFixture} from './sheet-exam-fixture.mjs';
 afterEach(()=>setMotivationSettings(INITIAL_MOTIVATION_FREEZE));
-test('the new library contains exactly 44 complete messages and individual pictures',()=>{
- assert.deepEqual(additionalMotivations.map(e=>e.number),Array.from({length:44},(_,i)=>i+1));
- assert.equal(new Set(additionalMotivations.map(e=>e.id)).size,44);assert.equal(new Set(additionalMotivations.map(e=>e.image)).size,44);
+test('the new library contains exactly 77 complete messages and individual pictures',()=>{
+ assert.deepEqual(additionalMotivations.map(e=>e.number),Array.from({length:77},(_,i)=>i+1));
+ assert.equal(new Set(additionalMotivations.map(e=>e.id)).size,77);assert.equal(new Set(additionalMotivations.map(e=>e.image)).size,77);
  for(const entry of additionalMotivations){assert(entry.title&&entry.alt);assert(entry.paragraphs.length>=2);assert(entry.paragraphs.every(p=>typeof p==='string'&&p.trim()));assert(existsSync(new URL(entry.image,import.meta.url)));const picture=motivationPreviews[entry.image];assert(picture&&picture.bytes<=200000);assert(existsSync(new URL(picture.emailImage,import.meta.url)));}
- assert.equal(dailyQuotes.length,67);
+ assert.equal(dailyQuotes.length,100);
 });
 test('the expanded weekly shuffle includes every new message once per complete cycle',()=>{
  setMotivationSettings(INITIAL_MOTIVATION_FREEZE);
@@ -30,5 +30,5 @@ test('all new messages can be selected, frozen and passed to the existing email 
   assert.equal(readFileSync(new URL('.'+new URL(message.image).pathname,import.meta.url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   const result=f.request({action:'sendClientEmail',key:'private-test-key',clientId:'student-1',kind:'motivation',requestId:randomUUID(),motivation:message});assert.equal(result.ok,true,result.error);
  }
- assert.equal(f.emails.length,44);
+ assert.equal(f.emails.length,77);
 });

@@ -514,5 +514,269 @@ export const motivationPreviews = {
     "version": "f9819884233e",
     "bytes": 48839,
     "emailImage": "./images/daily-motivation-say-one-thing-you-mean.png"
+  },
+  "./images/daily-motivation-pull-up-a-chair.webp": {
+    "image": "./images/motivation-preview/daily-motivation-pull-up-a-chair-b8258e2af7da.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "b8258e2af7da",
+    "bytes": 40907,
+    "emailImage": "./images/daily-motivation-pull-up-a-chair.png"
+  },
+  "./images/daily-motivation-the-key-under-the-mat.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-key-under-the-mat-d461a805923d.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "d461a805923d",
+    "bytes": 26069,
+    "emailImage": "./images/daily-motivation-the-key-under-the-mat.png"
+  },
+  "./images/daily-motivation-read-past-the-word-you-dont-know.webp": {
+    "image": "./images/motivation-preview/daily-motivation-read-past-the-word-you-dont-know-6a8164dd9e9a.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "6a8164dd9e9a",
+    "bytes": 39913,
+    "emailImage": "./images/daily-motivation-read-past-the-word-you-dont-know.png"
+  },
+  "./images/daily-motivation-say-it-before-the-meeting-ends.webp": {
+    "image": "./images/motivation-preview/daily-motivation-say-it-before-the-meeting-ends-235177dc6cbe.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "235177dc6cbe",
+    "bytes": 26716,
+    "emailImage": "./images/daily-motivation-say-it-before-the-meeting-ends.png"
+  },
+  "./images/daily-motivation-two-stops-of-small-talk.webp": {
+    "image": "./images/motivation-preview/daily-motivation-two-stops-of-small-talk-1afe1f480e78.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "1afe1f480e78",
+    "bytes": 43872,
+    "emailImage": "./images/daily-motivation-two-stops-of-small-talk.png"
+  },
+  "./images/daily-motivation-keep-the-rough-page.webp": {
+    "image": "./images/motivation-preview/daily-motivation-keep-the-rough-page-c2df1c2ab87d.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "c2df1c2ab87d",
+    "bytes": 37235,
+    "emailImage": "./images/daily-motivation-keep-the-rough-page.png"
+  },
+  "./images/daily-motivation-a-paragraph-on-the-train.webp": {
+    "image": "./images/motivation-preview/daily-motivation-a-paragraph-on-the-train-ae847e5a625e.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "ae847e5a625e",
+    "bytes": 41823,
+    "emailImage": "./images/daily-motivation-a-paragraph-on-the-train.png"
+  },
+  "./images/daily-motivation-let-the-room-breathe.webp": {
+    "image": "./images/motivation-preview/daily-motivation-let-the-room-breathe-71ffd08513ea.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "71ffd08513ea",
+    "bytes": 45921,
+    "emailImage": "./images/daily-motivation-let-the-room-breathe.png"
+  },
+  "./images/daily-motivation-who-hasnt-spoken-yet.webp": {
+    "image": "./images/motivation-preview/daily-motivation-who-hasnt-spoken-yet-fd62e4421c54.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "fd62e4421c54",
+    "bytes": 38607,
+    "emailImage": "./images/daily-motivation-who-hasnt-spoken-yet.png"
+  },
+  "./images/daily-motivation-leave-your-coat-on.webp": {
+    "image": "./images/motivation-preview/daily-motivation-leave-your-coat-on-e4586183417f.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "e4586183417f",
+    "bytes": 36976,
+    "emailImage": "./images/daily-motivation-leave-your-coat-on.png"
+  },
+  "./images/daily-motivation-untangle-one-knot.webp": {
+    "image": "./images/motivation-preview/daily-motivation-untangle-one-knot-f3a3150fb4ed.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "f3a3150fb4ed",
+    "bytes": 35646,
+    "emailImage": "./images/daily-motivation-untangle-one-knot.png"
+  },
+  "./images/daily-motivation-leave-a-note.webp": {
+    "image": "./images/motivation-preview/daily-motivation-leave-a-note-9a2856faa239.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "9a2856faa239",
+    "bytes": 41810,
+    "emailImage": "./images/daily-motivation-leave-a-note.png"
+  },
+  "./images/daily-motivation-rehearse-where-it-echoes.webp": {
+    "image": "./images/motivation-preview/daily-motivation-rehearse-where-it-echoes-9cd3f1547803.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "9cd3f1547803",
+    "bytes": 33763,
+    "emailImage": "./images/daily-motivation-rehearse-where-it-echoes.png"
+  },
+  "./images/daily-motivation-the-price-of-asking-twice.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-price-of-asking-twice-2336827da868.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "2336827da868",
+    "bytes": 60480,
+    "emailImage": "./images/daily-motivation-the-price-of-asking-twice.png"
+  },
+  "./images/daily-motivation-let-it-be-lopsided.webp": {
+    "image": "./images/motivation-preview/daily-motivation-let-it-be-lopsided-94defac6d52b.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "94defac6d52b",
+    "bytes": 42179,
+    "emailImage": "./images/daily-motivation-let-it-be-lopsided.png"
+  },
+  "./images/daily-motivation-ask-about-the-bike.webp": {
+    "image": "./images/motivation-preview/daily-motivation-ask-about-the-bike-33cb9982db1c.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "33cb9982db1c",
+    "bytes": 55937,
+    "emailImage": "./images/daily-motivation-ask-about-the-bike.png"
+  },
+  "./images/daily-motivation-the-bench-between-errands.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-bench-between-errands-576707420eab.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "576707420eab",
+    "bytes": 61920,
+    "emailImage": "./images/daily-motivation-the-bench-between-errands.png"
+  },
+  "./images/daily-motivation-the-thing-on-the-other-side-of-the-door.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-thing-on-the-other-side-of-the-door-49c38954fb0a.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "49c38954fb0a",
+    "bytes": 51906,
+    "emailImage": "./images/daily-motivation-the-thing-on-the-other-side-of-the-door.png"
+  },
+  "./images/daily-motivation-two-dictionaries.webp": {
+    "image": "./images/motivation-preview/daily-motivation-two-dictionaries-dc766c6da987.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "dc766c6da987",
+    "bytes": 36146,
+    "emailImage": "./images/daily-motivation-two-dictionaries.png"
+  },
+  "./images/daily-motivation-the-dishes-can-wait-five-minutes.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-dishes-can-wait-five-minutes-1adcd10f4e8a.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "1adcd10f4e8a",
+    "bytes": 46421,
+    "emailImage": "./images/daily-motivation-the-dishes-can-wait-five-minutes.png"
+  },
+  "./images/daily-motivation-outside-the-meeting-room.webp": {
+    "image": "./images/motivation-preview/daily-motivation-outside-the-meeting-room-e84d85bc7d7b.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "e84d85bc7d7b",
+    "bytes": 30146,
+    "emailImage": "./images/daily-motivation-outside-the-meeting-room.png"
+  },
+  "./images/daily-motivation-the-bakery-queue.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-bakery-queue-91a3d232c85a.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "91a3d232c85a",
+    "bytes": 50261,
+    "emailImage": "./images/daily-motivation-the-bakery-queue.png"
+  },
+  "./images/daily-motivation-ten-minutes-of-quiet.webp": {
+    "image": "./images/motivation-preview/daily-motivation-ten-minutes-of-quiet-6f71e7d13155.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "6f71e7d13155",
+    "bytes": 76557,
+    "emailImage": "./images/daily-motivation-ten-minutes-of-quiet.png"
+  },
+  "./images/daily-motivation-write-the-postcard-anyway.webp": {
+    "image": "./images/motivation-preview/daily-motivation-write-the-postcard-anyway-1d5669bd51df.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "1d5669bd51df",
+    "bytes": 36361,
+    "emailImage": "./images/daily-motivation-write-the-postcard-anyway.png"
+  },
+  "./images/daily-motivation-show-me-the-line.webp": {
+    "image": "./images/motivation-preview/daily-motivation-show-me-the-line-5a5caf8001af.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "5a5caf8001af",
+    "bytes": 33231,
+    "emailImage": "./images/daily-motivation-show-me-the-line.png"
+  },
+  "./images/daily-motivation-hear-yourself-back.webp": {
+    "image": "./images/motivation-preview/daily-motivation-hear-yourself-back-e77ef2846606.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "e77ef2846606",
+    "bytes": 28789,
+    "emailImage": "./images/daily-motivation-hear-yourself-back.png"
+  },
+  "./images/daily-motivation-get-one-length-in.webp": {
+    "image": "./images/motivation-preview/daily-motivation-get-one-length-in-4e039de378a0.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "4e039de378a0",
+    "bytes": 70196,
+    "emailImage": "./images/daily-motivation-get-one-length-in.png"
+  },
+  "./images/daily-motivation-walk-at-the-other-persons-speed.webp": {
+    "image": "./images/motivation-preview/daily-motivation-walk-at-the-other-persons-speed-d1954ccfd827.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "d1954ccfd827",
+    "bytes": 60014,
+    "emailImage": "./images/daily-motivation-walk-at-the-other-persons-speed.png"
+  },
+  "./images/daily-motivation-the-work-can-end-at-six.webp": {
+    "image": "./images/motivation-preview/daily-motivation-the-work-can-end-at-six-5a55a3d8ba24.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "5a55a3d8ba24",
+    "bytes": 36182,
+    "emailImage": "./images/daily-motivation-the-work-can-end-at-six.png"
+  },
+  "./images/daily-motivation-let-the-joke-take-a-minute.webp": {
+    "image": "./images/motivation-preview/daily-motivation-let-the-joke-take-a-minute-9be94611797c.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "9be94611797c",
+    "bytes": 39338,
+    "emailImage": "./images/daily-motivation-let-the-joke-take-a-minute.png"
+  },
+  "./images/daily-motivation-cross-out-one-word.webp": {
+    "image": "./images/motivation-preview/daily-motivation-cross-out-one-word-fd9d515c3613.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "fd9d515c3613",
+    "bytes": 25824,
+    "emailImage": "./images/daily-motivation-cross-out-one-word.png"
+  },
+  "./images/daily-motivation-put-the-keys-where-youll-find-them.webp": {
+    "image": "./images/motivation-preview/daily-motivation-put-the-keys-where-youll-find-them-048c88c72e92.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "048c88c72e92",
+    "bytes": 31650,
+    "emailImage": "./images/daily-motivation-put-the-keys-where-youll-find-them.png"
+  },
+  "./images/daily-motivation-after-the-storm.webp": {
+    "image": "./images/motivation-preview/daily-motivation-after-the-storm-e1049d7448d4.jpg",
+    "width": 496,
+    "height": 496,
+    "version": "e1049d7448d4",
+    "bytes": 51540,
+    "emailImage": "./images/daily-motivation-after-the-storm.png"
   }
 };

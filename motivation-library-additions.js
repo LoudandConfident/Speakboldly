@@ -612,5 +612,368 @@ export const additionalMotivations = [
     "id": "daily-motivation-say-one-thing-you-mean",
     "image": "./images/daily-motivation-say-one-thing-you-mean.webp",
     "alt": "A guest with flowers is welcomed through a green door in the morning"
+  },
+  {
+    "number": 45,
+    "title": "Pull Up a Chair",
+    "paragraphs": [
+      "There’s a tiny decision in every group conversation: pull up a chair, or leave before anyone notices you hovering. In another language, that decision can feel enormous. You’re listening for a gap while trying to predict the next three sentences.",
+      "Ask where someone got their coffee. Ask what you missed. Give yourself a reason to sit down. Once you’re in the conversation, you can spend the rest of it listening if you like. You already made the hard move."
+    ],
+    "id": "daily-motivation-pull-up-a-chair",
+    "image": "./images/daily-motivation-pull-up-a-chair.webp",
+    "alt": "An empty chair pulled up to a kitchen table"
+  },
+  {
+    "number": 46,
+    "title": "The Key Under the Mat",
+    "paragraphs": [
+      "When a sentence won’t open, use the words you keep under the mat. “The thing you use to…” has got me out of more trouble than a perfectly memorised list of household objects ever could.",
+      "Try describing a stapler without saying what it’s called. Give the other person enough to guess. That little game is also how you get a broken appliance fixed, ask for help in a shop, and keep your story moving."
+    ],
+    "id": "daily-motivation-the-key-under-the-mat",
+    "image": "./images/daily-motivation-the-key-under-the-mat.webp",
+    "alt": "A key turning in a green door lock"
+  },
+  {
+    "number": 47,
+    "title": "Read Past the Word You Don’t Know",
+    "paragraphs": [
+      "One unfamiliar word can stop you cold. Suddenly you’re ten minutes into looking up a plant that grew beside a road the narrator left two pages ago.",
+      "Finish the paragraph first. The next sentence may tell you everything you need. Then decide whether the word deserves a place in your notebook. You get to choose what’s worth carrying forward."
+    ],
+    "id": "daily-motivation-read-past-the-word-you-dont-know",
+    "image": "./images/daily-motivation-read-past-the-word-you-dont-know.webp",
+    "alt": "An adult reading and taking notes in a library"
+  },
+  {
+    "number": 48,
+    "title": "Say It Before the Meeting Ends",
+    "paragraphs": [
+      "You had a good point twenty minutes ago. Now the meeting is drifting to the next topic, and the polished version is still taking shape in your head. Use the ordinary version. “Before we move on, can I check one thing?” is a whole opening.",
+      "If it comes out clumsily, take a sip of water and finish the thought. Once your idea is on the table, other people can help make sense of it."
+    ],
+    "id": "daily-motivation-say-it-before-the-meeting-ends",
+    "image": "./images/daily-motivation-say-it-before-the-meeting-ends.webp",
+    "alt": "A glass of water on a meeting table"
+  },
+  {
+    "number": 49,
+    "title": "Two Stops of Small Talk",
+    "paragraphs": [
+      "A whole conversation can begin and end between two bus stops. Someone asks when the bus is due. You say you’ve already waited twenty minutes. They laugh because they’ve been there for thirty. Nobody owes anybody a brilliant story.",
+      "Try listening for the little detail that makes an exchange feel human. You’ll find it in queues and lifts and waiting rooms. Fluency has plenty of room for these small occasions."
+    ],
+    "id": "daily-motivation-two-stops-of-small-talk",
+    "image": "./images/daily-motivation-two-stops-of-small-talk.webp",
+    "alt": "Two adults talking at a bus stop"
+  },
+  {
+    "number": 50,
+    "title": "Keep the Rough Page",
+    "paragraphs": [
+      "Keep one page from the beginning. The one with crossed-out verbs, a crooked question mark, and words you couldn’t remember without looking. Date it, close the notebook, and forget where you put it.",
+      "Open it in a few months. You’ll probably notice a sentence you can say without thinking now. That’s a better souvenir than a clean page copied from somebody else’s book."
+    ],
+    "id": "daily-motivation-keep-the-rough-page",
+    "image": "./images/daily-motivation-keep-the-rough-page.webp",
+    "alt": "A creased notebook with handwritten notes"
+  },
+  {
+    "number": 51,
+    "title": "A Paragraph on the Train",
+    "paragraphs": [
+      "If you take the same train every morning, try reading one paragraph before you open your messages. One paragraph is enough to meet a stranger, see how a joke is set up, or catch a phrase you’ll use later in the day.",
+      "Then look out the window and tell yourself what you just read in one sentence. If the train arrives before you finish, you’ve got somewhere to begin tomorrow."
+    ],
+    "id": "daily-motivation-a-paragraph-on-the-train",
+    "image": "./images/daily-motivation-a-paragraph-on-the-train.webp",
+    "alt": "An adult reading on an early train"
+  },
+  {
+    "number": 52,
+    "title": "Let the Room Breathe",
+    "paragraphs": [
+      "A pause can feel huge when it belongs to you. From the other side of the table, it might look like someone choosing their words carefully. Give the room two seconds before you fill it with “sorry.”",
+      "Then say what you actually mean. Say it slowly enough to hear whether you agree with yourself. You’re allowed that much time."
+    ],
+    "id": "daily-motivation-let-the-room-breathe",
+    "image": "./images/daily-motivation-let-the-room-breathe.webp",
+    "alt": "A pencil on a desk beside open windows"
+  },
+  {
+    "number": 53,
+    "title": "Who Hasn’t Spoken Yet?",
+    "paragraphs": [
+      "At a loud dinner, the person with the best story is sometimes the one who hasn’t managed to get a word in. Try making space for somebody: “What happened after that?” or “I wanted to hear what you were saying.”",
+      "That’s a speaking skill, too. A good conversation depends on who gets invited in, and on whether somebody remembers to come back to the person who got interrupted."
+    ],
+    "id": "daily-motivation-who-hasnt-spoken-yet",
+    "image": "./images/daily-motivation-who-hasnt-spoken-yet.webp",
+    "alt": "An adult listening at a busy dinner table"
+  },
+  {
+    "number": 54,
+    "title": "Leave Your Coat On",
+    "paragraphs": [
+      "Some days you arrive at English with your coat still on. You’ve had a long day, you’re cold, and you’re halfway through remembering three other things you need to do. Give the lesson five minutes before you decide how the whole hour will go.",
+      "Tell your teacher one actual thing about your day. It can be as small as what you ate in the car. Sometimes that’s enough to settle into the room."
+    ],
+    "id": "daily-motivation-leave-your-coat-on",
+    "image": "./images/daily-motivation-leave-your-coat-on.webp",
+    "alt": "A coat hanging beside a doorway"
+  },
+  {
+    "number": 55,
+    "title": "Untangle One Knot",
+    "paragraphs": [
+      "When everything in a recording runs together, start with the bit you can almost hear. Play those four seconds twice. Listen for which word gets the stress and which ones practically disappear around it.",
+      "Then play the whole thing again. You’ll hear that little patch of speech differently. Next time, find another knot."
+    ],
+    "id": "daily-motivation-untangle-one-knot",
+    "image": "./images/daily-motivation-untangle-one-knot.webp",
+    "alt": "A tangled headphone cable beside a phone"
+  },
+  {
+    "number": 56,
+    "title": "Leave a Note",
+    "paragraphs": [
+      "Write a message you would genuinely leave someone. “I went to the bakery. Back in ten.” “Your scarf’s still here.” “I tried it. You were right.” A sentence feels different when someone might actually read it.",
+      "If it takes three minutes to write two lines, spend three minutes. Tomorrow you may need the same words in a hurry, and they’ll already feel like yours."
+    ],
+    "id": "daily-motivation-leave-a-note",
+    "image": "./images/daily-motivation-leave-a-note.webp",
+    "alt": "An adult leaving a handwritten note in a café"
+  },
+  {
+    "number": 57,
+    "title": "Rehearse Where It Echoes",
+    "paragraphs": [
+      "Say the first line out loud before the interview. There’s a difference between seeing it in your head and hearing how your mouth handles it. You may discover you’ve written a sentence you’d never say to a real person.",
+      "Cut that sentence in half. Try again. By the third go, you’re rehearsing what you mean, and your voice gets to do its share of the work."
+    ],
+    "id": "daily-motivation-rehearse-where-it-echoes",
+    "image": "./images/daily-motivation-rehearse-where-it-echoes.webp",
+    "alt": "A microphone stand in an empty rehearsal room"
+  },
+  {
+    "number": 58,
+    "title": "The Price of Asking Twice",
+    "paragraphs": [
+      "You caught the price, but you missed the part about whether it was per jar. Ask again. “Is that for one or for both?” is cheaper than getting home with something you didn’t mean to buy.",
+      "It helps to rehearse the useful questions until they sound ordinary. You’ll use them on the phone, at work, and anywhere a polite nod could lead you down the wrong road."
+    ],
+    "id": "daily-motivation-the-price-of-asking-twice",
+    "image": "./images/daily-motivation-the-price-of-asking-twice.webp",
+    "alt": "Jars and handwritten labels at a market stall"
+  },
+  {
+    "number": 59,
+    "title": "Let It Be Lopsided",
+    "paragraphs": [
+      "The first bowl off a pottery wheel often leans to one side. You can put a lemon in it anyway. Your first English story may wander off halfway through, and someone might still want to know how it ends.",
+      "Finish it. Later, if you like, tell it again with a better beginning. You’ll have the first version to thank for showing you where the good part is."
+    ],
+    "id": "daily-motivation-let-it-be-lopsided",
+    "image": "./images/daily-motivation-let-it-be-lopsided.webp",
+    "alt": "An adult smiling at a slightly uneven handmade bowl"
+  },
+  {
+    "number": 60,
+    "title": "Ask About the Bike",
+    "paragraphs": [
+      "People talk more freely about things they really do. Ask how someone fixes a flat tyre, where they go on Sundays, or why they chose the long way home. Let them give you details you couldn’t have invented for a textbook.",
+      "Follow one detail with a genuine question. You’ll know you bought yourself a real conversation when you forget to check whether you’re using the right tense."
+    ],
+    "id": "daily-motivation-ask-about-the-bike",
+    "image": "./images/daily-motivation-ask-about-the-bike.webp",
+    "alt": "Two friends talking beside their bicycles"
+  },
+  {
+    "number": 61,
+    "title": "The Bench Between Errands",
+    "paragraphs": [
+      "You have eight minutes between the pharmacy and picking somebody up. Sit down. Give yourself one English question to answer privately: “What took longer than I expected today?”",
+      "You may have a better answer than you think. There’s a whole life to talk about between big milestones, and you’ve already got the material."
+    ],
+    "id": "daily-motivation-the-bench-between-errands",
+    "image": "./images/daily-motivation-the-bench-between-errands.webp",
+    "alt": "An adult sitting alone on a park bench"
+  },
+  {
+    "number": 62,
+    "title": "The Thing on the Other Side of the Door",
+    "paragraphs": [
+      "You might have been putting off a phone call because the greeting is the part you dread. Write it down. Then write the next line, the one that explains why you’re calling. Keep the paper where you can see it.",
+      "Once the other person answers, you only have to start. You can ask them to repeat a timeslot or spell a name. People do that on phone calls every day."
+    ],
+    "id": "daily-motivation-the-thing-on-the-other-side-of-the-door",
+    "image": "./images/daily-motivation-the-thing-on-the-other-side-of-the-door.webp",
+    "alt": "Shoes on the threshold of a bright doorway"
+  },
+  {
+    "number": 63,
+    "title": "Two Dictionaries",
+    "paragraphs": [
+      "An old dictionary can tell you what a word means. A real conversation can tell you whether anybody says it to their cousin on a Tuesday night. Keep both kinds of evidence close.",
+      "When a phrase sounds good, ask where you heard it and who said it to whom. That little note can save you an awkward moment when you try it yourself."
+    ],
+    "id": "daily-motivation-two-dictionaries",
+    "image": "./images/daily-motivation-two-dictionaries.webp",
+    "alt": "An older pocket dictionary beside a newer one"
+  },
+  {
+    "number": 64,
+    "title": "The Dishes Can Wait Five Minutes",
+    "paragraphs": [
+      "Some of the best conversation happens when dinner’s finished and someone should really get up. You’ve stopped trying to be interesting. You ask the question you almost left alone. Everyone stays another five minutes.",
+      "If you practise English with people you already like, try giving one of those moments to it. A real question will do far more of the work than a stack of prompts."
+    ],
+    "id": "daily-motivation-the-dishes-can-wait-five-minutes",
+    "image": "./images/daily-motivation-the-dishes-can-wait-five-minutes.webp",
+    "alt": "Dishes in soft light after dinner"
+  },
+  {
+    "number": 65,
+    "title": "Outside the Meeting Room",
+    "paragraphs": [
+      "Before you go in, decide on the one sentence you need them to hear. It might be “I can do Friday if we move the deadline,” or “I have a different suggestion.” Write it at the top, where your eye will go first.",
+      "The room may move faster than you planned. When it does, come back to that line. The other details have somewhere to stand once somebody has heard the point."
+    ],
+    "id": "daily-motivation-outside-the-meeting-room",
+    "image": "./images/daily-motivation-outside-the-meeting-room.webp",
+    "alt": "An adult waiting outside a conference room"
+  },
+  {
+    "number": 66,
+    "title": "The Bakery Queue",
+    "paragraphs": [
+      "If you want to hear English doing a job, listen to people ordering bread. They change their minds, ask if there’s any left, and check which one has seeds. At no point does anyone deliver the tidy dialogue you memorised in class.",
+      "Borrow one little exchange. Try it the next time you need something. You can adjust halfway through, just like the person at the front of the queue did."
+    ],
+    "id": "daily-motivation-the-bakery-queue",
+    "image": "./images/daily-motivation-the-bakery-queue.webp",
+    "alt": "Adults waiting at a bakery counter"
+  },
+  {
+    "number": 67,
+    "title": "Ten Minutes of Quiet",
+    "paragraphs": [
+      "Listening practice can be exhausting when you’re already tired. Try one short recording with the screen down. See which voice sounds doubtful, or which person is about to change the subject. Leave the transcript for the second listen.",
+      "There’s a lot you can hear without catching every word. If you could tell somebody sounded relieved, that’s something you understood."
+    ],
+    "id": "daily-motivation-ten-minutes-of-quiet",
+    "image": "./images/daily-motivation-ten-minutes-of-quiet.webp",
+    "alt": "A public park bench in morning light"
+  },
+  {
+    "number": 68,
+    "title": "Write the Postcard Anyway",
+    "paragraphs": [
+      "A postcard has room for four decent sentences. Where you are, what surprised you, what you ate, and one thing the person reading it would like. “The sea was grey, and I liked it that way” beats a page of empty travel adjectives.",
+      "Send it if you can. It’s nice to practise a language by giving something to somebody."
+    ],
+    "id": "daily-motivation-write-the-postcard-anyway",
+    "image": "./images/daily-motivation-write-the-postcard-anyway.webp",
+    "alt": "A blank postcard by a window"
+  },
+  {
+    "number": 69,
+    "title": "Show Me the Line",
+    "paragraphs": [
+      "“I don’t think that’s what the writer means.” Good. Which line gave you that feeling? Find it and show it to someone. You might have noticed a joke, a word with two meanings, or a claim the rest of the article quietly steps away from.",
+      "People can disagree about an interpretation and still have an excellent discussion. Bring the line with you. It gives both of you something to look at."
+    ],
+    "id": "daily-motivation-show-me-the-line",
+    "image": "./images/daily-motivation-show-me-the-line.webp",
+    "alt": "A woman pointing at a line in a newspaper"
+  },
+  {
+    "number": 70,
+    "title": "Hear Yourself Back",
+    "paragraphs": [
+      "Record forty seconds. When you play it back, listen for one thing you can do something about, like the breath you run out of before the end of the sentence. Play it once more for a part you’d keep.",
+      "Then put the recording away. You’ve heard enough to make your next attempt useful. There’s no need to put the whole person on trial."
+    ],
+    "id": "daily-motivation-hear-yourself-back",
+    "image": "./images/daily-motivation-hear-yourself-back.webp",
+    "alt": "An open script beside a small recorder"
+  },
+  {
+    "number": 71,
+    "title": "Get One Length In",
+    "paragraphs": [
+      "Anybody who has ever stood at the edge of a cold pool knows the small negotiations that go on before you jump. English has its own versions: one more video, one more list, and then you’ll speak.",
+      "Go for one length. Give a friend directions, ask a real question, or tell a short story. Stop while you still know what you’d like to try next time."
+    ],
+    "id": "daily-motivation-get-one-length-in",
+    "image": "./images/daily-motivation-get-one-length-in.webp",
+    "alt": "A quiet public swimming pool"
+  },
+  {
+    "number": 72,
+    "title": "Walk at the Other Person’s Speed",
+    "paragraphs": [
+      "If your conversation partner needs a second to answer, walk at their speed for a while. Keep your question in the air. Let them finish the unexpected example instead of pulling them back to what you meant.",
+      "When you’re the one searching for words, notice the people who do the same for you. They make the language feel like somewhere you can stay."
+    ],
+    "id": "daily-motivation-walk-at-the-other-persons-speed",
+    "image": "./images/daily-motivation-walk-at-the-other-persons-speed.webp",
+    "alt": "Two adults walking together with umbrellas"
+  },
+  {
+    "number": 73,
+    "title": "The Work Can End at Six",
+    "paragraphs": [
+      "You can spend an hour cleaning up a two-line email that already makes sense. Before you do, read it once from the recipient’s side. Can they tell what you need and when? Can they reply quickly?",
+      "Send it if they can. Give the rest of the hour back to your evening. English is doing its job when it lets you get on with your life."
+    ],
+    "id": "daily-motivation-the-work-can-end-at-six",
+    "image": "./images/daily-motivation-the-work-can-end-at-six.webp",
+    "alt": "A work desk after sunset"
+  },
+  {
+    "number": 74,
+    "title": "Let the Joke Take a Minute",
+    "paragraphs": [
+      "You understood the sentence, but everyone else laughed before you worked out why. Ask what you missed. It might be a famous line, a strange bit of timing, or a running joke you couldn’t possibly have guessed.",
+      "If somebody explains it, listen to how they do it. Explaining a joke is one of the harder things people do in any language. You get two lessons for the price of one."
+    ],
+    "id": "daily-motivation-let-the-joke-take-a-minute",
+    "image": "./images/daily-motivation-let-the-joke-take-a-minute.webp",
+    "alt": "Two friends talking in a café booth"
+  },
+  {
+    "number": 75,
+    "title": "Cross Out One Word",
+    "paragraphs": [
+      "Read a paragraph you wrote yesterday and look for one word that’s taking up too much space. “Very,” perhaps. Or “somehow,” when you actually know how. Cross it out, or make it earn its place.",
+      "The next sentence may suddenly sound like you. One small edit can do that. You don’t have to rewrite the whole page every time."
+    ],
+    "id": "daily-motivation-cross-out-one-word",
+    "image": "./images/daily-motivation-cross-out-one-word.webp",
+    "alt": "A hand crossing out a line in a notebook"
+  },
+  {
+    "number": 76,
+    "title": "Put the Keys Where You’ll Find Them",
+    "paragraphs": [
+      "Leave the English you want to use in a place where you’ll bump into it. A sentence beside the kettle. A voice note on the way to work. Three useful questions before you call the mechanic.",
+      "Most people don’t need an extra hour in the day. They need their practice to be as easy to find as their keys when it’s time to leave."
+    ],
+    "id": "daily-motivation-put-the-keys-where-youll-find-them",
+    "image": "./images/daily-motivation-put-the-keys-where-youll-find-them.webp",
+    "alt": "Keys and coffee on a hallway table"
+  },
+  {
+    "number": 77,
+    "title": "After the Storm",
+    "paragraphs": [
+      "There are days when you speak more easily than you expected, and days when a word you’ve known for years disappears. Keep track of what you could do on both. On the hard day, maybe you asked for a minute and finished the story anyway.",
+      "That’s a skill you can take somewhere. The next conversation will bring its own weather. You’ll know a little more about how to get home in it."
+    ],
+    "id": "daily-motivation-after-the-storm",
+    "image": "./images/daily-motivation-after-the-storm.webp",
+    "alt": "Sunlight through a window after rain"
   }
 ];
