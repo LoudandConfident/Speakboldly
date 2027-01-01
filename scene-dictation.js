@@ -1,7 +1,7 @@
 import {createHubClipSync} from './hub-clip-sync.js';
 import {trackHubNative,trackHubYouTube} from './hub-video-resume.js';
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {SERIES,SCENES_PER_SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=reviewed-scenes-1';
+import {SERIES,SCENES_PER_SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=friends-january-1';
 import {cycleDate} from './portal-content-cycle.js';
 
 export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
@@ -97,7 +97,10 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   const scene=scenes[sceneSelect.selectedIndex];
   watchOnYouTube.hidden=!scene?.videoId;
   if(scene?.videoId){
-   watchOnYouTube.href='https://www.youtube.com/watch?v='+scene.videoId;
+   const watchUrl=new URL('https://www.youtube.com/watch');
+   watchUrl.searchParams.set('v',scene.videoId);
+   if(scene.startSeconds!==undefined)watchUrl.searchParams.set('t',String(scene.startSeconds));
+   watchOnYouTube.href=watchUrl.href;
   }else watchOnYouTube.removeAttribute('href');
   if(!series.value){
    scenePrompt.textContent='Choose a series to see its scenes.';
@@ -142,7 +145,9 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   if(!scene)return;
   stop();
   const request=openRequest;
-  const clipId=scene.videoId||'scene:'+scene.video.split('/').pop().replace('.',':');
+  let clipId=scene.videoId||'scene:'+scene.video.split('/').pop().replace('.',':');
+  const ranged=scene.endSeconds!==undefined;
+  if(ranged)clipId+=':'+scene.startSeconds+':'+scene.endSeconds;
   let syncError='';
   const resume=createHubClipSync(doc,clipId,{onSyncError:message=>{
    if(request!==openRequest)return;
@@ -158,11 +163,17 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    const frame=el('iframe');
    const source=new URL('https://www.youtube-nocookie.com/embed/'+scene.videoId);
    source.search=new URLSearchParams({playsinline:'1',cc_lang_pref:'en',cc_load_policy:'1',rel:'0'}).toString();
+   const savedTime=resume?.read(clipId)||0;
+   const startTime=scene.startSeconds??0;
+   const at=ranged
+    ? (savedTime>startTime&&savedTime<scene.endSeconds-3?savedTime:0)
+    : savedTime;
    if(resume){
     source.searchParams.set('enablejsapi','1');
     source.searchParams.set('origin',win.location.origin);
-    const at=resume.read(clipId);if(at)source.searchParams.set('start',String(at));
    }
+   if(ranged)source.searchParams.set('end',String(scene.endSeconds));
+   if(ranged||at)source.searchParams.set('start',String(at||startTime));
    frame.title=scene.title+(scene.publisher?' · '+scene.publisher:'');
    frame.referrerPolicy='strict-origin-when-cross-origin';
    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
@@ -170,7 +181,6 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
    frame.src=source.href;
    player.append(frame);
    if(resume)stopResume=trackHubYouTube(win,frame,resume,clipId);
-   const at=resume?.read(clipId)||0;
    playerStatus.textContent=syncError||(at?'Pick up where you left off at '+Math.floor(at/60)+':'+String(at%60).padStart(2,'0')+'. Tap Play.':
     'Tap Play in the player. If English captions are available, tap CC.');
    practiceGuide.hidden=false;
