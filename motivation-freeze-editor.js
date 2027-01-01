@@ -1,5 +1,5 @@
 import {clientSheetConnected,sheetLibraryRequest} from './client-sheet.js?v=shared-sheet-connection-1';
-import {cairoDayNumber,clientDailyMotivation,dailyQuotes,quoteDetails,dailyPractice,motivationEntryId} from './home-gallery.js?v=motivation-library-89';
+import {cairoDayNumber,clientDailyMotivation,dailyQuotes,quoteDetails,dailyPractice,motivationEntryId} from './home-gallery.js?v=illustrated-2027-1';
 import {setMotivationSettings,motivationSettings,motivationIsFrozen} from './motivation-settings.js';
 
 export function initializeMotivationFreeze(doc,isUnlocked){

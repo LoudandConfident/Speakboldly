@@ -15,7 +15,7 @@ import {initializeBoldlyNotesEditor} from './boldly-notes-editor.js?v=shared-she
 import {initializeMotivationMessages} from './motivation-message-editor.js?v=shared-sheet-connection-1';
 import {initializeMotivationFreeze} from './motivation-freeze-editor.js?v=shared-sheet-connection-1';
 import {refreshMotivationSettings} from './motivation-settings.js';
-import {clientDailyMotivation} from './home-gallery.js?v=motivation-library-89';
+import {clientDailyMotivation} from './home-gallery.js?v=illustrated-2027-1';
 import {initializeInstructorFrench} from './instructor-french.js?v=finance-periods-1';
 import {initializeNativeEnglishEditor} from './native-english-editor.js?v=shared-sheet-connection-1';
 import {initializeInstructorOverview} from './instructor-overview.js?v=booking-feedback-1';

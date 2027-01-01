@@ -490,5 +490,29 @@ export const motivationPreviews = {
     "version": "75206c005a51",
     "bytes": 56600,
     "emailImage": "./images/daily-motivation-give-yourself-time-to-learn.png"
+  },
+  "./images/daily-motivation-give-me-some-sugah.webp": {
+    "image": "./images/motivation-preview/daily-motivation-give-me-some-sugah-b0dc58b67b48.jpg",
+    "width": 600,
+    "height": 400,
+    "version": "b0dc58b67b48",
+    "bytes": 51904,
+    "emailImage": "./images/daily-motivation-give-me-some-sugah.png"
+  },
+  "./images/daily-motivation-give-the-conversation-another-chance.webp": {
+    "image": "./images/motivation-preview/daily-motivation-give-the-conversation-another-chance-480010b82f1b.jpg",
+    "width": 600,
+    "height": 400,
+    "version": "480010b82f1b",
+    "bytes": 41829,
+    "emailImage": "./images/daily-motivation-give-the-conversation-another-chance.png"
+  },
+  "./images/daily-motivation-say-one-thing-you-mean.webp": {
+    "image": "./images/motivation-preview/daily-motivation-say-one-thing-you-mean-f9819884233e.jpg",
+    "width": 600,
+    "height": 400,
+    "version": "f9819884233e",
+    "bytes": 48839,
+    "emailImage": "./images/daily-motivation-say-one-thing-you-mean.png"
   }
 };

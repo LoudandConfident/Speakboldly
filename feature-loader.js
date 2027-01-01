@@ -5,7 +5,7 @@ export function initializeFeatureLoader(doc,win){
   'students-portal':['./learning-hub-entry.js?v=personal-desk-1'],
   'assessment':['./placement-assessment.js?v=placement-review-5'],
   'reviews':['./reviews.js?v=mobile-reviews-1'],
-  'daily-quote':['./home-gallery.js?v=visible-gallery-1'],
+  'daily-quote':['./home-gallery.js?v=illustrated-2027-1'],
   'learner-profile':['./learner-profile.js?v=brief-personal-2'],
   'learner-results':['./learner-profile.js?v=brief-personal-2'],
   'boldly-notes':['./boldly-notes.js?v=back-controls-1']

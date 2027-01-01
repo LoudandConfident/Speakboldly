@@ -1,4 +1,4 @@
-// Messages 1–40 supplied by the owner; message 41 written for Speak Boldly.
+// Messages 1–40 supplied by the owner; later messages written for Speak Boldly.
 export const additionalMotivations = [
   {
     "number": 1,
@@ -579,5 +579,38 @@ export const additionalMotivations = [
     "id": "daily-motivation-give-yourself-time-to-learn",
     "image": "./images/daily-motivation-give-yourself-time-to-learn.webp",
     "alt": "An adult learner practising patiently with headphones, books and a notebook"
+  },
+  {
+    "number": 42,
+    "title": "Give Me Some Sugah",
+    "paragraphs": [
+      "The title Give Me Some Sugah makes me think of the warmth we can bring to an ordinary conversation. Picture a friend sliding the sugar across the table before you’ve finished asking, or saying, “Go on, I’m listening,” when you lose your place in a story. Small gestures can change how safe it feels to speak.",
+      "Try bringing a little of that warmth to your next conversation in English. Ask a question you actually want answered. Give the other person time to think. If you make a mistake, keep the conversation going. You might remember the laugh you shared long after you’ve forgotten the words you stumbled over."
+    ],
+    "id": "daily-motivation-give-me-some-sugah",
+    "image": "./images/daily-motivation-give-me-some-sugah.webp",
+    "alt": "Two friends share a laugh over coffee beside a small bowl of sugar cubes"
+  },
+  {
+    "number": 43,
+    "title": "Give the Conversation Another Chance",
+    "paragraphs": [
+      "On the way home, the reply you wanted finally comes to you. It’s annoying, especially when the conversation mattered. Write down the sentence while it’s fresh. Then say it aloud the way you’d actually say it to someone.",
+      "The next time a similar moment comes up, you’ll have somewhere to start. Try “Let me put that another way,” or “I’ve got a better example.” A conversation can survive a moment of hesitation. It can even get more interesting once you give yourself permission to start the sentence again."
+    ],
+    "id": "daily-motivation-give-the-conversation-another-chance",
+    "image": "./images/daily-motivation-give-the-conversation-another-chance.webp",
+    "alt": "A passenger writes a note beside a rain-speckled train window at dusk"
+  },
+  {
+    "number": 44,
+    "title": "Say One Thing You Mean",
+    "paragraphs": [
+      "At the beginning of a conversation, it’s tempting to reach for something safe: “Nice weather.” “I’m fine.” “It was good.” Sometimes that’s all the moment needs. But when you want to connect, try adding one detail that belongs to you.",
+      "“It was good” might become “It was the first time I’d seen my sister in months.” That detail gives the other person somewhere to go. Start with one honest sentence, and see what they ask you next."
+    ],
+    "id": "daily-motivation-say-one-thing-you-mean",
+    "image": "./images/daily-motivation-say-one-thing-you-mean.webp",
+    "alt": "A guest with flowers is welcomed through a green door in the morning"
   }
 ];

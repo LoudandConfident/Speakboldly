@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {cairoDayNumber, dailyQuotes, quoteDetails, quoteForDate,motivationShareUrl} from './home-gallery.js';
 test('weekly motivation changes at Monday midnight in Cairo and stays consistent throughout the week', () => {
- const before=new Date('2026-11-22T21:59:59Z'),after=new Date('2026-11-22T22:00:00Z');
+ const before=new Date('2026-11-29T21:59:59Z'),after=new Date('2026-11-29T22:00:00Z');
  assert.equal(cairoDayNumber(after),cairoDayNumber(before)+1);
  assert.notEqual(quoteForDate(before),quoteForDate(after));
- assert.equal(quoteForDate(after),quoteForDate(new Date('2026-11-29T12:00:00Z')));
+ assert.equal(quoteForDate(after),quoteForDate(new Date('2026-12-06T12:00:00Z')));
 });
 
 test('every daily picture has supporting content and an existing image', () => {

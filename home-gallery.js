@@ -1,5 +1,5 @@
-import {motivationPreviews} from './motivation-preview-images.js?v=library-89';
-import {additionalMotivations} from './motivation-library-additions.js?v=1';
+import {motivationPreviews} from './motivation-preview-images.js?v=illustrated-2027-1';
+import {additionalMotivations} from './motivation-library-additions.js?v=2';
 import {motivationDay,motivationIsFrozen,refreshMotivationSettings,motivationSettings,setMotivationSettings,MOTIVATION_PIN} from './motivation-settings.js';
 // Update this list to change the daily pictures and quotes.
 export const dailyQuotes = [
