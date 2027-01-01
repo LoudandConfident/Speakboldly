@@ -53,19 +53,22 @@ test('15 captioned scenes and the featured series rotate on Cairo month boundari
  assert(validScenePlaylist(library.friends.slice(0,4)));
  assert(!validScenePlaylist([{...library.friends[0],captions:'https://example.net/test.en.vtt'},...library.friends.slice(1)]));
   const live=seriesSceneRotation(new Date('2027-01-06T21:59:59Z'));
- assert.equal(live.playlists.friends.length,5);
- assert.equal(live.featured,'friends');
- assert.equal(live.nextMonth,null);
- assert(live.playlists.friends.every(scene=>scene.videoId==='PMFWVCT0hmU'));
- assert.deepEqual(live.playlists.friends.map(s=>[s.startSeconds,s.endSeconds]),[[0,300],[300,600],[600,900],[900,1200],[1200,1500]]);
+ const januaryVideos={friends:'PMFWVCT0hmU',brooklyn:'HNZnQYwnKAE',office:'D23uPuasZdE'};
+ const ranges=[[0,300],[300,600],[600,900],[900,1200],[1200,1500]];
+ for(const [series,video] of Object.entries(januaryVideos)){
+  assert(live.playlists[series].every(scene=>scene.videoId===video));
+  assert.deepEqual(live.playlists[series].map(s=>[s.startSeconds,s.endSeconds]),ranges);
+ }
+ assert.equal(live.featured,'brooklyn');
+ assert.equal(live.nextMonth.toISOString(),'2027-02-01T00:00:00.000Z');
  assert.equal(live.nextSet.toISOString(),'2027-02-01T00:00:00.000Z');
  const february=seriesSceneRotation(new Date('2027-01-31T22:00:00Z'));
  assert.deepEqual(february.playlists.friends.map(scene=>scene.videoId),['QtY22npY-8M','dGLObch14e4']);
  const excerpt=live.playlists.friends[0];
  assert(!validScenePlaylist([excerpt,excerpt]));
  assert(!validScenePlaylist([{...excerpt,endSeconds:0}]));
- assert.deepEqual(live.playlists.brooklyn,[]);
- assert.deepEqual(live.playlists.office,[]);
+ assert.deepEqual(february.playlists.brooklyn,[]);
+ assert.deepEqual(february.playlists.office,[]);
 });
 
 test('Story Room continues its monthly cycle after January and opens episodes on the 1st, 8th, 15th and 22nd',async()=>{

@@ -12,6 +12,18 @@ const friendsScenes=[
  ["Joey Doesn’t Share Food", "dGLObch14e4", "Friends", "Write down a short line that shows a preference. Say it back in the same tone."],
 ].map(([title,videoId,publisher,prompt])=>({title,videoId,publisher,prompt}));
 
+export const SCENES_PER_SERIES=5;
+
+function fiveMinuteScenes(videoId){
+ return Array.from({length:SCENES_PER_SERIES},(_,index)=>({
+  title:'Scene '+(index+1)+' · '+index*5+':00–'+(index+1)*5+':00',
+  videoId,
+  startSeconds:index*300,
+  endSeconds:(index+1)*300,
+  prompt:'Choose one short exchange. Write down a reply, then repeat it with the same stress and tone.'
+ }));
+}
+
 // Add only classroom-reviewed scenes cleared for playback.
 const sceneLibrary = {
  friends:friendsScenes,
@@ -19,18 +31,13 @@ const sceneLibrary = {
  office:[],
  monthly:{
   [2027*12]:{
-   friends:Array.from({length:5},(_,index)=>({
-    title:'Scene '+(index+1)+' · '+index*5+':00–'+(index+1)*5+':00',
-    videoId:'PMFWVCT0hmU',
-    startSeconds:index*300,
-    endSeconds:(index+1)*300,
-    prompt:'Choose one short exchange. Write down a reply, then repeat it with the same stress and tone.'
-   }))
+   friends:fiveMinuteScenes('PMFWVCT0hmU'),
+   brooklyn:fiveMinuteScenes('HNZnQYwnKAE'),
+   office:fiveMinuteScenes('D23uPuasZdE')
   }
  }
 };
 
-export const SCENES_PER_SERIES=5;
 const firstMonth=2026*12+11;
 const mediaDirectory='./video/scene-dictation/';
 const youtubeId=/^[A-Za-z0-9_-]{11}$/;
