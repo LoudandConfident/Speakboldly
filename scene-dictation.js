@@ -1,7 +1,7 @@
 import {createHubClipSync} from './hub-clip-sync.js';
 import {trackHubNative,trackHubYouTube} from './hub-video-resume.js';
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=fortnight-2';
+import {SERIES,SCENES_PER_SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=monthly-scenes-1';
 import {cycleDate} from './portal-content-cycle.js';
 
 export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
@@ -104,7 +104,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   }else if(!scene){
    scenePrompt.textContent='Clips for '+SERIES[series.value]+' are pending review.';
   }else{
-   const count=scenes.length<5?scenes.length+' of 5 scenes available. ':'';
+   const count=scenes.length<SCENES_PER_SERIES?scenes.length+' of '+SCENES_PER_SERIES+' scenes available. ':'';
    scenePrompt.textContent=count+scene.prompt;
   }
  }
@@ -122,10 +122,14 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   if(setChanged)showChoices();
   feature.hidden=!rotation.featured;
   feature.textContent=rotation.featured?'Featured this month · '+SERIES[rotation.featured]:'';
-  const dates=[];
-  if(rotation.nextSet)dates.push('Next scenes '+cycleDate(rotation.nextSet));
-  if(rotation.nextMonth)dates.push('Next featured series '+cycleDate(rotation.nextMonth));
-  schedule.textContent=dates.length?[...dates,'Cairo time'].join(' · '):'New scene sets and featured shows are pending clip review.';
+  const available=Object.values(rotation.playlists).reduce((total,scenes)=>total+scenes.length,0);
+  const capacity=Object.keys(SERIES).length*SCENES_PER_SERIES;
+  const nextDate=rotation.nextSet||rotation.nextMonth;
+  const dateLabel=rotation.nextSet?'Next scene set':'Next featured series';
+  schedule.textContent=[
+   available===capacity?capacity+' scenes this month':available+' of '+capacity+' scenes available this month',
+   nextDate?dateLabel+' · '+cycleDate(nextDate)+' (Cairo time)':'New scene sets are pending clip review.'
+  ].join(' · ');
  }
  series.onchange=showChoices;
  sceneSelect.onchange=()=>{
@@ -138,7 +142,7 @@ export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
   if(!scene)return;
   stop();
   const request=openRequest;
-  const clipId=scene.videoId||scene.id;
+  const clipId=scene.videoId||'scene:'+scene.video.split('/').pop().replace('.',':');
   let syncError='';
   const resume=createHubClipSync(doc,clipId,{onSyncError:message=>{
    if(request!==openRequest)return;

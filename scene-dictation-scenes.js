@@ -1,4 +1,4 @@
-import {cultureFortnight,cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
+import {cycleIndex,portalMonth} from './portal-content-cycle.js?v=fortnight-2';
 
 export const SERIES = Object.freeze({
  friends:'Friends',
@@ -19,7 +19,7 @@ const sceneLibrary = {
  office:[]
 };
 
-const scenesPerSet=5;
+export const SCENES_PER_SERIES=5;
 const firstMonth=2026*12+11;
 const mediaDirectory='./video/scene-dictation/';
 const youtubeId=/^[A-Za-z0-9_-]{11}$/;
@@ -44,13 +44,13 @@ export function validScenePlaylist(scenes){
 
 export function seriesSceneRotation(now=new Date(),library=sceneLibrary){
  const month=portalMonth(now);
- const {period,next:nextSet}=cultureFortnight(now);
+ const period=month.index-firstMonth;
 
  const playlists=Object.fromEntries(Object.keys(SERIES).map(series=>{
   const scenes=library[series];
   if(!validScenePlaylist(scenes))return [series,[]];
-  const start=scenes.length>scenesPerSet?cycleIndex(period*scenesPerSet,scenes.length):0;
-  const choices=Array.from({length:Math.min(scenesPerSet,scenes.length)},(_,index)=>scenes[(start+index)%scenes.length]);
+  const start=scenes.length>SCENES_PER_SERIES?cycleIndex(period*SCENES_PER_SERIES,scenes.length):0;
+  const choices=Array.from({length:Math.min(SCENES_PER_SERIES,scenes.length)},(_,index)=>scenes[(start+index)%scenes.length]);
   return [series,choices.map(scene=>({
    title:scene.title,prompt:scene.prompt,
    ...(scene.videoId?{videoId:scene.videoId,publisher:scene.publisher}:{
@@ -59,7 +59,7 @@ export function seriesSceneRotation(now=new Date(),library=sceneLibrary){
   }))];
  }));
  const available=Object.keys(SERIES).filter(series=>playlists[series].length);
- const hasSceneRotation=available.some(series=>library[series].length>scenesPerSet);
- const featured=available.length?available[cycleIndex(month.index-firstMonth,available.length)]:null;
- return {period,featured,playlists,nextSet:hasSceneRotation?nextSet:null,nextMonth:available.length>1?month.next:null};
+ const hasSceneRotation=available.some(series=>library[series].length>SCENES_PER_SERIES);
+ const featured=available.length?available[cycleIndex(period,available.length)]:null;
+ return {period,featured,playlists,nextSet:hasSceneRotation?month.next:null,nextMonth:available.length>1?month.next:null};
 }
