@@ -211,8 +211,8 @@ for(const [file,section]of [
  html=html.replace(/<header\b[\s\S]*?<\/header>/,renderBeyondHeader(section,file.includes('/archive/')?'/literatespace/monthly-edit/':'/literatespace/')).replace(/<footer\b[\s\S]*?<\/footer>/,renderBeyondFooter());
  html=html.replace(/<body([^>]*)>/,(_,attrs)=>'<body'+attrs.replace(/ data-beyond-space(?:="[^"]*")?/g,'')+' data-beyond-space>');
  html=html.replace(/beyond-shared\.css\?[^\"]+/g,'beyond-shared.css?v=back-links-1');
- if(!html.includes('/back-control.css'))html=html.replace('<body','<link rel="stylesheet" href="/back-control.css?v=green-back-1"><body');
- html=html.replace(/back-control\.css\?v=[a-z0-9-]+/g,'back-control.css?v=green-back-1');
+ if(!html.includes('/back-control.css'))html=html.replace('<body','<link rel="stylesheet" href="/back-control.css?v=left-gutter-1"><body');
+ html=html.replace(/back-control\.css\?v=[a-z0-9-]+/g,'back-control.css?v=left-gutter-1');
  if(!html.includes('beyond-season.js?'))html=html.replace('</body>','<script type="module" src="/literatespace/beyond-season.js?v=new-year-27-1"></script></body>');
  if(!html.includes('/literatespace/beyond-shared.css?')){const link='<link rel="stylesheet" href="/literatespace/beyond-shared.css?v=back-links-1">';html=html.includes('</head>')?html.replace('</head>',link+'</head>'):html.replace('<body',link+'<body');}
  writeFileSync(path,html);

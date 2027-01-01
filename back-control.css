@@ -110,3 +110,19 @@ html body :is(.sb-back-control, #page-back-arrow, .dashboard-return, [data-learn
   flex-wrap:wrap;
  }
 }
+
+/* Pull standalone back controls toward the outer gutter without moving the title. */
+html body main .sb-page-heading>#page-back-arrow:not([hidden]),
+html body #students-portal #portal-content .learning-space-heading>:is([data-learning-back],.dashboard-return):not([hidden]),
+html body #portal-studio.studio-open>.studio-room-nav>.button:not([hidden]),
+html body .beyond-context-row>.beyond-context-back:not([hidden]){
+ margin-inline-start:-8px!important;
+}
+@media(min-width:768px){
+ html body main .sb-page-heading>#page-back-arrow:not([hidden]),
+ html body #students-portal #portal-content .learning-space-heading>:is([data-learning-back],.dashboard-return):not([hidden]),
+ html body #portal-studio.studio-open>.studio-room-nav>.button:not([hidden]),
+ html body .beyond-context-row>.beyond-context-back:not([hidden]){
+  margin-inline-start:-14px!important;
+ }
+}

@@ -21,7 +21,7 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const win=doc.defaultView;
  initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
- styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=hub-welcome-1',import.meta.url).href;
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=academy-welcome-1',import.meta.url).href;
  doc.head.append(styles);
  const bar=doc.createElement('section');
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
@@ -109,12 +109,12 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const option=(step,title,subtitle)=>'<button type="button" class="sb-account-choice" data-hub-step="'+step+'"><span><strong>'+title+'</strong><small>'+subtitle+'</small></span><span aria-hidden="true">›</span></button>';
  const back=(step,label)=>'<button type="button" class="sb-account-back" data-hub-step="'+step+'">‹ '+label+'</button>';
  function chooseRole(){
-  show('Sign in to Learning Hub','<div class="sb-account-intro"><p>Make a little time for your English.</p>'+
-   '<p>Try a daily challenge, find your voice in SB Studio, or pick up where you left off in class.</p></div>'+
+  show('Sign in to Learning Hub','<div class="sb-account-intro"><span class="sb-account-hello" aria-hidden="true">Hi!</span><p>What are we practising today?</p>'+
+   '<p>A quick challenge, a scene, or another go at that tricky sound?</p></div>'+
    '<button type="button" class="button sb-account-primary" data-hub-step="returning">Sign in to my account <span aria-hidden="true">→</span></button>'+
    '<div class="sb-account-choices">'+
    option('enrolled','Create an enrolled account','Use the email registered with your coach.')+
-   option('free','Create a free guest account','Explore daily practice, Studio and Culture Corner.')+'</div>');
+   option('free','Join as a guest','Explore daily practice, Studio and Culture Corner.')+'</div>');
  }
  function accountForm(next){
   mode=next;

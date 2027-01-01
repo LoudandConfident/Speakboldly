@@ -10,7 +10,7 @@ test('literary page stays unattributed and independent of the educational app sh
  const assets=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]);assert(assets.every(asset=>!/^https?:/.test(asset)||asset==='https://speakboldly.space/beyond-words/'));
  assert(!/reading-room\.(?:js|css)|app\.js|analytics/i.test(html));
  assert.match(html,/An anonymous memoir is in the making\./);assert.match(html,/Its story remains untold\./);assert.match(html,/<title>Being — Bold Reads/);assert(!/Its title remains undisclosed|To Be Revealed|A quiet introduction/.test(html));assert.match(html,/Back to Speak Boldly/);
- const slot=html.split('data-teaser-slot>')[1]?.split('</section>')[0];assert.match(slot,/<img src="\.\/being-cover\.webp"[^>]+Bold Reads by Speak Boldly/);const images=[...html.matchAll(/<img[^>]*src="([^"]+)/g)];assert(images.every(match=>match[1].includes('/literatespace/beyond-mark.svg')||match[1].startsWith('/sb-logo-green.svg')||match[1]==='./being-cover.webp'),'The cover is the only artwork besides the existing brand marks');
+ const slot=html.split('data-teaser-slot>')[1]?.split('</section>')[0];assert.match(slot,/<img src="\.\/being-cover\.webp"[^>]+Bold Reads by Speak Boldly/);const images=[...html.matchAll(/<img[^>]*src="([^"]+)/g)];assert(images.every(match=>match[1].includes('/literatespace/beyond-mark.svg')||match[1].startsWith('/sb-logo-green.svg')||['./being-cover.webp','./bold-reads-imprint.webp'].includes(match[1])),'Only the requested cover and brand marks are included');
 });
 test('reader mounts nothing by default, without chapter content or a DOM',()=>{
  assert.equal(mountReadingRoom(null),null);assert.equal(mountReadingRoom(null,{enabled:true,chapters:[]}),null);

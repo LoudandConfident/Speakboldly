@@ -33,3 +33,40 @@ html body dialog.sb-hub-account-dialog{
 .sb-hub-account-dialog .sb-account-primary{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;margin:13px 0 10px;padding:12px 14px;min-height:48px;text-align:left}
 .sb-hub-account-dialog .sb-account-choice{background:#fffef8;border-color:#cbdacd}
 .sb-hub-account-dialog .sb-account-choice:hover,.sb-hub-account-dialog .sb-account-choice:focus-visible{background:#e8f1e6}
+
+.sb-hub-account-dialog .sb-account-intro {
+ position:relative;
+ display:grid;
+ grid-template-columns:52px minmax(0,1fr);
+ column-gap:14px;
+ align-items:center;
+ padding:14px;
+ background:linear-gradient(120deg,#daead1,#f5efd9);
+ border-radius:16px 16px 16px 5px;
+}
+.sb-account-hello {
+ grid-row:span 2;
+ display:grid;
+ place-items:center;
+ width:48px;
+ min-height:39px;
+ border-radius:16px 16px 16px 3px;
+ background:#244c39;
+ color:#fffdf3;
+ font-weight:650;
+ transform:rotate(-8deg);
+}
+.sb-hub-account-dialog .sb-account-intro p:nth-child(2){font-weight:680}
+.sb-hub-account-dialog .sb-account-choice[data-hub-step="enrolled"]{background:#edf4e8}
+.sb-hub-account-dialog .sb-account-choice[data-hub-step="free"]{background:#fff5dd}
+.sb-hub-account-dialog :is(.sb-account-choice,.sb-account-primary)>span:last-child {
+ transition:translate 140ms ease;
+}
+.sb-hub-account-dialog :is(.sb-account-choice,.sb-account-primary):is(:hover,:focus-visible)>span:last-child {
+ translate:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ .sb-hub-account-dialog :is(.sb-account-choice,.sb-account-primary)>span:last-child{transition:none}
+}
+
+.sb-hub-account-dialog #sb-hub-account-title:focus{outline:none}
