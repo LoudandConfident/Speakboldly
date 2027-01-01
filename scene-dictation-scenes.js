@@ -11,6 +11,11 @@ const friendsScenes=[
  ["Joey Asks Phoebe To Teach Him French", "QtY22npY-8M", "Friends", "Write down one English line Joey uses to ask for help."],
  ["Joey Doesn’t Share Food", "dGLObch14e4", "Friends", "Write down a short line that shows a preference. Say it back in the same tone."],
 ].map(([title,videoId,publisher,prompt])=>({title,videoId,publisher,prompt}));
+friendsScenes.push({
+ title:'Friends · Scene 3',
+ videoId:'PMFWVCT0hmU',
+ prompt:'Listen for one short reply. Write it down, then say it aloud with the same stress.'
+});
 
 // Add only classroom-reviewed scenes cleared for playback.
 const sceneLibrary = {

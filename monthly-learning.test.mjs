@@ -53,10 +53,10 @@ test('15 captioned scenes and the featured series rotate on Cairo month boundari
  assert(validScenePlaylist(library.friends.slice(0,4)));
  assert(!validScenePlaylist([{...library.friends[0],captions:'https://example.net/test.en.vtt'},...library.friends.slice(1)]));
   const live=seriesSceneRotation(new Date('2027-01-06T21:59:59Z'));
- assert.equal(live.playlists.friends.length,2);
+ assert.equal(live.playlists.friends.length,3);
  assert.equal(live.featured,'friends');
  assert.equal(live.nextMonth,null);
- assert.deepEqual(live.playlists.friends.map(scene=>scene.videoId),['QtY22npY-8M','dGLObch14e4']);
+ assert.deepEqual(live.playlists.friends.map(scene=>scene.videoId),['QtY22npY-8M','dGLObch14e4','PMFWVCT0hmU']);
  assert.equal(live.nextSet,null);
  assert.deepEqual(live.playlists.brooklyn,[]);
  assert.deepEqual(live.playlists.office,[]);

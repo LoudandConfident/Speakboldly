@@ -1,7 +1,7 @@
 import {createHubClipSync} from './hub-clip-sync.js';
 import {trackHubNative,trackHubYouTube} from './hub-video-resume.js';
 import {compareDictation} from './daily-dictation.js?v=learning-activities-1';
-import {SERIES,SCENES_PER_SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=monthly-scenes-1';
+import {SERIES,SCENES_PER_SERIES,seriesSceneRotation} from './scene-dictation-scenes.js?v=friends-embed-3';
 import {cycleDate} from './portal-content-cycle.js';
 
 export function createSceneDictation(doc,{getRotation=seriesSceneRotation}={}){
