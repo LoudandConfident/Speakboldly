@@ -2,7 +2,7 @@ import {initializeHubSessionNotes} from './hub-session-notes.js?v=personal-desk-
 import {enrolledDashboardSections} from './hub-personalization.js';
 import {setHubAccountUser} from './hub-account-session.js';
 import {cairoPortalDay} from './portal-content-cycle.js';
-import {initializeHubReminders} from './hub-reminders-panel.js';
+import {initializeHubReminders} from './hub-reminders-panel.js?v=notifications-1';
 import {fetchHubProfile,loadHubFirebase} from './learning-hub-firebase.js?v=enrolled-signup-1';
 
 const remember='sb-learning-hub-signed-in';
@@ -21,14 +21,14 @@ export function initializeLearningHubAccount(doc,root,endpoint,{load=loadHubFire
  const host=root.querySelector('#portal-content');
  if(!host||!endpoint||host.querySelector('.sb-hub-account'))return;
  const win=doc.defaultView;
- initializeHubReminders(doc,root);
  const styles=doc.createElement('link');
- styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=academy-welcome-1',import.meta.url).href;
+ styles.rel='stylesheet';styles.href=new URL('./learning-hub-account.css?v=hub-notifications-1',import.meta.url).href;
  doc.head.append(styles);
  const bar=doc.createElement('section');
  bar.className='sb-hub-account';bar.setAttribute('aria-label','Learning Hub account');
  bar.innerHTML='<div><strong data-hub-name></strong><span data-hub-level></span><p data-hub-account-note role="status"></p></div><button type="button" class="button" data-hub-account-open>Sign in</button>';
  host.querySelector('.learning-space-heading')?.after(bar);
+ initializeHubReminders(doc,root,bar);
  const renderNotes=initializeHubSessionNotes(doc,host,bar,endpoint);
  const menu=bar.querySelector('button');
  const accountOptions=doc.createElement('details');accountOptions.className='sn-account-options';accountOptions.hidden=true;

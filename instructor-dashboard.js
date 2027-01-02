@@ -1,3 +1,4 @@
+import {createDashboardNotifications} from './dashboard-notifications.js';
 import {clientSessionProgress,sessionProgressLabel} from './client-session-progress.js?v=round-continuity-3';
 import {initializeRoundFinance} from './instructor-round-finance.js?v=round-continuity-3';
 import {cairoToday} from './admin-calendar.js?v=session-analysis-2';
@@ -88,7 +89,8 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  tools.append(...host.childNodes);
  const toolCards=doc.querySelector('#admin-dashboard .instructor-tool-cards');
  if(toolCards)tools.append(toolCards);
- host.append(tablist,schedule,daily);
+ const notifications=createDashboardNotifications(doc,'instructor',renderNotifications);
+ host.append(notifications.button,tablist,schedule,daily);
  doc.addEventListener('instructor-show-tools',()=>select(0));
 
  let today=cairoToday(),month=today.slice(0,7),sessions=[],calendarReady=false,revenueReady=false,lessonDay='';
@@ -301,6 +303,41 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
  if(teachingMetrics)daily.append(teachingMetrics);
  daily.append(frenchCard);
 
+ function renewalReminders(){
+  return calendarReady?getClients().map(client=>({client,progress:clientSessionProgress(client,sessions,{today})})).filter(entry=>entry.progress?.due):[];
+ }
+ function renderNotifications(target){
+  target.replaceChildren();
+  if(!isUnlocked())return;
+  const items=scheduled(date=>date===today);
+  const reminders=renewalReminders();
+  if(calendarStatus.textContent)target.append(el('p',calendarStatus.textContent));
+  if(!calendarReady&&!items.length&&!calendarStatus.textContent)target.append(el('p','Calendar alerts will appear after sync.'));
+  if(calendarReady&&!items.length&&!reminders.length&&!calendarStatus.textContent)target.append(el('p','No class or renewal reminders today.'));
+  if(items.length){
+   const list=el('ul');
+   for(const item of items){
+    const row=el('li',item.clientName+(item.time?' · '+clockText12(item.time):''));
+    list.append(row);
+   }
+   target.append(el('h3','Today’s classes'),list,button('Open today’s calendar',()=>{
+    notifications.close();select(0);openDay(today);
+   }));
+  }
+  if(reminders.length){
+   const list=el('ul');
+   for(const {client,progress} of reminders){
+    const row=el('li');
+    row.append(el('strong',client.name+' · '+sessionProgressLabel(progress)+' '),button('Open reminder',()=>{
+     notifications.close();
+     doc.dispatchEvent(new win.CustomEvent('instructor-renewal-open',{detail:client.id}));
+    }));
+    list.append(row);
+   }
+   target.append(el('h3','Renewal reminders'),list);
+  }
+ }
+
  function updateDaily(){
   updateFinance();
   roundFinance.render();
@@ -316,7 +353,7 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    row.append(colorClient(name,item));
    return row;
   }));
-  const due=calendarReady?getClients().map(client=>({client,progress:clientSessionProgress(client,sessions,{today})})).filter(entry=>entry.progress?.due):[];
+  const due=renewalReminders();
   renewalList.replaceChildren(...due.map(({client,progress})=>{
    const row=el('li'),label=client.name+' · '+sessionProgressLabel(progress);
    row.append(el('strong',label+' '),
@@ -340,17 +377,17 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
   const day=cairoToday();
   if(day===today)return;
   if(month===today.slice(0,7))month=day.slice(0,7);
-  today=day;drawMonth();if(!daily.hidden)updateDaily();
+  today=day;drawMonth();if(!daily.hidden)updateDaily();notifications.refresh();
  }
  doc.addEventListener('calendar-sessions-updated',event=>{
   if(!isUnlocked())return;
-  sessions=event.detail||[];assignColors();drawMonth();if(!daily.hidden)updateDaily();
+  sessions=event.detail||[];assignColors();drawMonth();if(!daily.hidden)updateDaily();notifications.refresh();
  });
  doc.addEventListener('instructor-calendar-sync',event=>{
   if(!isUnlocked())return;
   calendarReady ||= event.detail;
   calendarStatus.textContent=event.detail?'':'The calendar could not sync.';
-  retry.hidden=Boolean(event.detail);
+  retry.hidden=Boolean(event.detail);notifications.refresh();
   if(!daily.hidden)updateDaily();
  });
  doc.addEventListener('visibilitychange',rollover);
@@ -364,9 +401,9 @@ export function initializeInstructorDashboard(doc,{isUnlocked,getClients,openCli
    expenses.open();
    void roundFinance.open();
   },
-  clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden){updateDaily();updatePayments();}drawMonth();},
+  clientsUpdated(ready=false){revenueReady ||= ready;assignColors();if(!daily.hidden){updateDaily();updatePayments();}drawMonth();notifications.refresh();},
   lock(){
-   roundFinance.lock();passwords.lock();expenses.lock();expenseEntries=[];financeSummary.replaceChildren();financeStatus.textContent='';sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
+   notifications.close();roundFinance.lock();passwords.lock();expenses.lock();expenseEntries=[];financeSummary.replaceChildren();financeStatus.textContent='';sessions=[];colors.clear();calendarReady=false;revenueReady=false;lessonDay='';
    monthBody.replaceChildren();classList.replaceChildren();lesson.textContent='';excerpt.textContent='';
    paymentRows.clear();paymentList.replaceChildren();paymentMessage.textContent='';
    classStatus.textContent='';revenueValue.textContent='—';

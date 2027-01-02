@@ -12,8 +12,8 @@ export function learnerDashboardAccess(profile){
  return {assignedLevel:Number.isInteger(level)?level:null,tools:['calendar','contact','exams','exercises','material']};
 }
 
-export function learnerCalendarReminders(profile,{now=new Date(),dailyDone=false,weeklyDone=false,culture}={}){
- if(profile?.role!=='enrolled')return [];
+export function learnerCalendarReminders(profile,{now=new Date(),dailyDone=false,weeklyDone=false,culture,includeGuest=false}={}){
+ if(profile?.role!=='enrolled'&&!(includeGuest&&profile?.role==='free'))return [];
  const reminders=[],date=dateKey(now);
  if(!dailyDone)reminders.push({id:'daily:'+date,day:date,kind:'daily',section:'mission',label:'Daily Challenge',text:'A little English goes a long way.'});
  if(!weeklyDone)reminders.push({id:'weekly:'+monday(date),day:date,kind:'weekly',section:'tongue-twisters',label:'Weekly tongue twister',text:'Ready? Say it slowly, then surprise yourself.'});
